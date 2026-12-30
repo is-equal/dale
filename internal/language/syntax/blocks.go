@@ -25,7 +25,18 @@ func Blocks(step Step) (blocks []*Block) {
 		add(&s.Body)
 	case *OnExit:
 		add(&s.Body)
-	case *Assign, *EnvDecl, *EnvSet, *EnvPath, *Spawn, *Wait, *Print, *Confirm, *Needs, *Fail, *Skip, *Return, *Action, *TemporaryFolder:
+	case *Assign:
+		add(onErrorOf(s.Value))
+	case *EnvSet:
+		add(onErrorOf(s.Value))
+	case *EnvDecl, *EnvPath, *Spawn, *Wait, *Print, *Confirm, *Needs, *Fail, *Skip, *Return, *Action, *TemporaryFolder:
 	}
 	return blocks
+}
+
+func onErrorOf(value Expr) *Block {
+	if capture, ok := value.(*Capture); ok {
+		return capture.OnError
+	}
+	return nil
 }

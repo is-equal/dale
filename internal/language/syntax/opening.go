@@ -1,5 +1,7 @@
 package syntax
 
+import "slices"
+
 // NeedsOf gives the lines needs of a task, in the order of the text.
 func NeedsOf(steps []Step) []*Needs {
 	var lines []*Needs
@@ -16,20 +18,19 @@ func Prepares(step Step) bool {
 	// A forgotten step refuses the needs, which is the safe side.
 	//exhaustive:ignore
 	switch s := step.(type) {
-	case *Needs, *Print, *Confirm, *Fail, *Return:
+	case *Needs, *Print, *Confirm, *Fail, *Return, *EnvDecl:
 		return true
 	case *Assign:
 		_, creates := s.Value.(*TemporaryFolder)
-		return !creates
+		return !creates && blocksPrepare(s)
 	case *If:
-		for _, block := range Blocks(s) {
-			if preparing(block.Steps) < len(block.Steps) {
-				return false
-			}
-		}
-		return true
+		return blocksPrepare(s)
 	}
 	return false
+}
+
+func blocksPrepare(step Step) bool {
+	return !slices.ContainsFunc(Blocks(step), func(block *Block) bool { return preparing(block.Steps) < len(block.Steps) })
 }
 
 func preparing(steps []Step) int {

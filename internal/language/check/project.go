@@ -10,7 +10,7 @@ import (
 )
 
 // Project is what the check learned about the files. plan and run read it and calculate nothing of it again.
-// It is complete only if the check gave no error.
+// It is complete for a call that no error stops, see Stops.
 type Project struct {
 	// Top has the steps of the top of all files, in the order to run them: the included files come first.
 	Top []syntax.Step
@@ -21,13 +21,19 @@ type Project struct {
 	// taskNamed and functionNamed have the first one of each name.
 	taskNamed     map[string]*Task
 	functionNamed map[string]*Function
+	// takesSecret tells whether a caller of a task or a function can give it a secret.
+	takesSecret func(name string) bool
 
 	types   map[syntax.Expr]Type
 	names   map[*syntax.Name]Meaning
 	known   map[Piece]bool
 	calls   map[*syntax.Command]*Call
 	outputs map[syntax.Step]OutputUse
+	inIfs   map[*syntax.EnvDecl]bool
 	written func(diagnostic.Place) string
+
+	// calledSecret has each name of a line that gives a variable a value that reaches a secret of a called function.
+	calledSecret map[*syntax.Name]bool
 }
 
 // Piece is an expression or a question of the tree.
@@ -36,10 +42,13 @@ type Piece interface{ Place() diagnostic.Place }
 type Task struct {
 	Decl   *syntax.Task
 	Params []Variable
-	// Env has the variables that must have a value when this task runs: the ones that it declares, the ones
-	// that its functions declare, and the ones of the top that it, its functions and the lines env … = of the
-	// top use. The ones of its needs are in the tasks of Needs.
+	// Env has the variables that must have a value when this task runs: the ones that its header declares, and the ones of
+	// the top that it, its functions and the lines env … = of the top use. The ones of its needs are in the tasks of Needs.
 	Env []Variable
+	// MayNeed has the ones that an if of the task or a function declares. Only the plan knows whether a line needs them, so
+	// this is a list for --check and for the secrets to hide. Surely marks a variable of a function that each call reaches.
+	MayNeed []Variable
+	inIfs   []Variable // as in Function
 	// Needs has the tasks of all lines needs, once each, in the order of the text.
 	Needs []*Task
 	// UsesArgs tells whether the words after -- have a use.
@@ -67,12 +76,42 @@ type lines struct {
 	first, last int
 }
 
+func linesOf(definition syntax.Node, body syntax.Block) lines {
+	return lines{definition.At.File, definition.At.Line, body.End.Line}
+}
+
+func (l lines) has(at diagnostic.Place) bool {
+	return l.file == at.File && l.first <= at.Line && at.Line <= l.last
+}
+
 // Uses tells whether a place is in the task, in one of its functions or in a line of the top that they use.
 // The tasks of Needs answer for themselves.
 func (t *Task) Uses(at diagnostic.Place) bool {
-	return slices.ContainsFunc(t.parts, func(part lines) bool {
-		return part.file == at.File && part.first <= at.Line && at.Line <= part.last
-	})
+	return slices.ContainsFunc(t.parts, func(part lines) bool { return part.has(at) })
+}
+
+// reaches is Uses for the tasks that a call of this one asks for too. seen ends a cycle of needs.
+func (t *Task) reaches(at diagnostic.Place, seen map[*Task]bool) bool {
+	if seen[t] {
+		return false
+	}
+	seen[t] = true
+	return t.Uses(at) || slices.ContainsFunc(t.Needs, func(next *Task) bool { return next.reaches(at, seen) })
+}
+
+// Stops tells whether an error of the file stops the call of a task. The task is nil for a call without one, such as
+// dale --help.
+func (p *Project) Stops(d diagnostic.Problem, task *Task) bool {
+	if !d.StopsOnlyItsTask() || !p.isInDefinition(d.Place) {
+		return true
+	}
+	return task != nil && task.reaches(d.Place, map[*Task]bool{})
+}
+
+// isInDefinition tells whether a place is in a task or in a function, and not at the top.
+func (p *Project) isInDefinition(at diagnostic.Place) bool {
+	return slices.ContainsFunc(p.Tasks, func(t *Task) bool { return linesOf(t.Decl.Node, t.Decl.Body).has(at) }) ||
+		slices.ContainsFunc(p.Functions, func(f *Function) bool { return linesOf(f.Decl.Node, f.Decl.Body).has(at) })
 }
 
 type Function struct {
@@ -80,12 +119,24 @@ type Function struct {
 	Params []Variable
 	// Env has the variables that it declares.
 	Env []Variable
+	// inIfs has the ones that it declares inside an if.
+	inIfs []Variable
 	// Returns is nil if the function gives back no value.
 	Returns *Type
 	// UsesPipe tells whether a call can read @pipe.
 	UsesPipe bool
-	// startsInRoot tells whether it, or a function that it calls, starts a program without an in of its own.
-	startsInRoot bool
+	// usesArgs tells whether the words after -- in a call have a use.
+	usesArgs bool
+	// asks tells whether it, or a function that it calls, has a confirm.
+	asks bool
+	// passed has the variables that it, or a function that it calls, declares, so that a caller can give their value.
+	passed map[string]passed
+}
+
+// passed is a variable that a function gets from its caller.
+type passed struct {
+	// secretAt is the line that declares it as a secret, or 0. It is also 0 if a line below the call can give another value.
+	secretAt int
 }
 
 // Variable is a declared param or a declared variable of the environment.
@@ -95,6 +146,12 @@ type Variable struct {
 	// Default is nil if there is none.
 	Default syntax.Expr
 	Place   diagnostic.Place
+	// InIf tells whether an if declares it.
+	InIf bool
+	// IsGiven tells whether another line can give the value to the function that declares it, so that it can be missing.
+	IsGiven bool
+	// Surely tells whether each call of the task reaches the function whose header declares it.
+	Surely bool
 	// Reads has the variables of the top that the default of another one of the top reads, also through a value. They
 	// need a value only if this variable has none.
 	Reads []Variable
@@ -149,6 +206,12 @@ func (p *Project) LooksLikeATask(command *syntax.Command, inTask string) bool {
 // patterns and of words.
 func (p *Project) MeaningOf(name *syntax.Name) Meaning { return p.names[name] }
 
+// OptionIn gives the option of a choice that a written number, a version or another word is in its place, such as 3.10.
+func (p *Project) OptionIn(e syntax.Expr) (option string, ok bool) {
+	option, ok = optionOf(e)
+	return option, ok && p.types[e].Kind == syntax.ChoiceType
+}
+
 // IsSecret tells whether dale hides the value of an expression.
 func (p *Project) IsSecret(e syntax.Expr) bool {
 	if name, ok := e.(*syntax.Name); ok {
@@ -157,8 +220,12 @@ func (p *Project) IsSecret(e syntax.Expr) bool {
 	return p.types[e].Secret
 }
 
-// IsOption tells whether a yes or a no is an option of a choice in its place, as in auto or yes or no.
-func (p *Project) IsOption(e *syntax.YesNo) bool { return p.types[e].Kind == syntax.ChoiceType }
+// IsCalledSecret tells whether a line gives this variable a value that a function that the task or the function calls
+// declares secret. The name is then a secret from its first line on, as if its own task or function declared it so.
+func (p *Project) IsCalledSecret(name *syntax.Name) bool { return p.calledSecret[name] }
+
+// KindOf gives the kind of an expression in its place, where a yes or a written text can be an option of a choice.
+func (p *Project) KindOf(e syntax.Expr) syntax.Kind { return p.types[e].Kind }
 
 // Known tells whether an expression or a question has its value before the first program starts, so that the
 // plan can calculate it. In a function, a param counts as known: the call says whether it really is.
@@ -178,6 +245,9 @@ func (p *Project) knownParts(parts []syntax.Part) bool {
 
 // CallOf gives nil if the command starts a program. The command is the field of a Run, a Capture or a Check.
 func (p *Project) CallOf(command *syntax.Command) *Call { return p.calls[command] }
+
+// ReadsInIf tells whether env NAME: type is inside an if, and only inside ifs. Another block takes none.
+func (p *Project) ReadsInIf(decl *syntax.EnvDecl) bool { return p.inIfs[decl] }
 
 // OutputUse says what the block of a Run or of a Check does with its @output.
 type OutputUse struct {

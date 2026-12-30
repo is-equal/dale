@@ -29,6 +29,10 @@ type checker struct {
 	// inCycle has the functions that call themselves, whose type nobody can know.
 	inCycle map[*Function]bool
 	changes int
+	// others has the lists that began with [] and get something that is not a yes or no. It becomes facts, which need one
+	// more pass over all the files, only if asksItem says that a question takes an item of such a list alone.
+	others   []fact
+	asksItem bool
 }
 
 type fact struct {
@@ -42,11 +46,13 @@ type factKind int
 const (
 	isSecret factKind = iota
 	canBeNil
+	// getsOther is about a list that began with [] and gets something that is not a yes or no.
+	getsOther
 )
 
 // Check looks at a whole project: tasks.dale first, and then the files that it includes, in the order of the
-// lines include. The files have no error of syntax. The diagnostics are in the order of the files and have the
-// warnings too, whose texts dale shows only in --check.
+// lines include. The files have no error of syntax, except for one that stops only its task. The diagnostics are in the
+// order of the files and have the warnings too, whose texts dale shows only in --check.
 func Check(files ...*syntax.File) (*Project, []diagnostic.Problem) {
 	c := &checker{lines: map[string][]string{}, facts: map[fact]bool{}}
 	for _, file := range files {
@@ -64,6 +70,7 @@ func Check(files ...*syntax.File) (*Project, []diagnostic.Problem) {
 
 func (c *checker) pass(files []*syntax.File) {
 	c.found, c.topVariables = nil, nil
+	c.others, c.asksItem = nil, false
 	c.top = state{own: map[string]holding{}}
 	c.topUsed, c.topEnv = map[string]bool{}, map[string]bool{}
 	c.topReads = map[string]map[string]bool{}
@@ -73,10 +80,12 @@ func (c *checker) pass(files []*syntax.File) {
 		known:   map[Piece]bool{},
 		calls:   map[*syntax.Command]*Call{},
 		outputs: map[syntax.Step]OutputUse{},
+		inIfs:   map[*syntax.EnvDecl]bool{},
 		written: c.raw,
 
 		taskNamed:     map[string]*Task{},
 		functionNamed: map[string]*Function{},
+		calledSecret:  map[*syntax.Name]bool{},
 	}
 	c.collect(files)
 	order := c.functionOrder()
@@ -92,11 +101,17 @@ func (c *checker) pass(files []*syntax.File) {
 	c.checkNeeds()
 	c.checkTopUse()
 	c.connect(functions, tasks)
+	if c.asksItem {
+		for _, other := range c.others {
+			c.facts[other] = true
+		}
+	}
 }
 
 func (c *checker) report(d diagnostic.Problem) { c.found = append(c.found, d) }
 
-// inOrder sorts by place, and keeps one diagnostic of each place, because one mistake gives one error.
+// inOrder sorts by place, and keeps one diagnostic of each place, because one mistake gives one error. An error that
+// stops each call wins over one that stops only its task.
 func inOrder(files []*syntax.File, found []diagnostic.Problem) []diagnostic.Problem {
 	order := map[string]int{}
 	for i, file := range files {
@@ -108,9 +123,21 @@ func inOrder(files []*syntax.File, found []diagnostic.Problem) []diagnostic.Prob
 			cmp.Compare(a.Place.Line, b.Place.Line),
 			cmp.Compare(a.Place.Column, b.Place.Column),
 			cmp.Compare(a.Severity, b.Severity),
+			compareYes(a.StopsOnlyItsTask(), b.StopsOnlyItsTask()),
 		)
 	})
 	return slices.CompactFunc(found, func(a, b diagnostic.Problem) bool {
 		return a.Place.File == b.Place.File && a.Place.Line == b.Place.Line && a.Place.Column == b.Place.Column
 	})
+}
+
+// compareYes puts no before yes.
+func compareYes(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case b:
+		return -1
+	}
+	return 1
 }

@@ -15,10 +15,29 @@ type named struct {
 	role Role
 	typ  Type
 	at   diagnostic.Place
+	// decl is the line env NAME: type that created it, or nil.
+	decl *syntax.EnvDecl
 	// fixed says why the value cannot change. It is empty if it can.
 	fixed string
 	// scope is the task or the function that has the name, or empty for the top of the files.
 	scope string
+	// onlyYesNo is for a list that began with [] and gets only yes and no, and for the name of a for over it. The item is a
+	// text, and a question can take it alone. No other name gets this mark, because it could also get a text.
+	onlyYesNo bool
+	// hasSecretType tells that the file declares the name as a secret. A name can also only hold one, as key in key = TOKEN.
+	hasSecretType bool
+	// first is the value of the line that created the name, or nil if a param or a variable has no default.
+	first syntax.Expr
+}
+
+// onlyYesNo tells whether a value is a name with that mark.
+func onlyYesNo(e syntax.Expr, st state) bool {
+	name, ok := e.(*syntax.Name)
+	if !ok {
+		return false
+	}
+	h, exists := st.get(name.Name)
+	return exists && h.value.onlyYesNo
 }
 
 // holding is what a value has at one point of the steps.
@@ -31,12 +50,22 @@ type holding struct {
 	known      bool
 	// constant is the text of a version that the file writes, or empty.
 	constant string
+	// only has the options that a param can have here, after the questions about it. It is nil for all of them. A param
+	// keeps its value, so no line makes it wrong.
+	only []string
 	// change is a new number after each change of the value.
 	change int
-	// output is the line that gave the output of a program to a text, or nil.
-	output *syntax.Assign
+	// output is the line that gave the output of a program to a text or to a variable, or nil.
+	output *output
 	// own tells whether the task itself gave a value to a variable of the top.
 	own bool
+}
+
+// output is a line whose value is the output of a program.
+type output struct {
+	name syntax.Name
+	// marked has the lines that make a secret of the same output.
+	marked string
 }
 
 // state is what each name holds at one point of the steps. A block has its own state above the one before it, so
@@ -188,6 +217,7 @@ func join(a, b holding) holding {
 	if a.output != b.output {
 		a.output = nil
 	}
+	a.only = eitherOption(a.only, b.only)
 	a.known, a.own = a.known && b.known, a.own && b.own
 	a.change = max(a.change, b.change)
 	if a.value == b.value {
@@ -199,9 +229,49 @@ func join(a, b holding) holding {
 		return a
 	}
 	joined := *a.value
-	joined.typ = typ
+	joined.typ, joined.onlyYesNo = typ, false
 	a.value = &joined
 	return a
+}
+
+func eitherOption(a, b []string) []string {
+	if a == nil || b == nil {
+		return nil
+	}
+	return bothOptions(a, b)
+}
+
+// narrow keeps what the answer of "name is option" says about a choice. options has all of its type.
+func narrow(name, option string, options []string, is, isNot state) {
+	h, exists := is.get(name)
+	if !exists {
+		return
+	}
+	if h.only != nil {
+		options = h.only
+	}
+	h.only = []string{option}
+	is.set(name, h)
+	h.only = slices.DeleteFunc(slices.Clone(options), func(other string) bool { return other == option })
+	isNot.set(name, h)
+}
+
+// afterAny gives a copy with the options that each name can have after one of several ways, such as the parts of an or.
+func (s state) afterAny(ways []state) state {
+	after := s.copy()
+	for name := range ways[0].changes(s) {
+		h, exists := s.get(name)
+		if !exists {
+			continue
+		}
+		h.only = []string{}
+		for _, way := range ways {
+			other, _ := way.get(name)
+			h.only = eitherOption(h.only, other.only)
+		}
+		after.set(name, h)
+	}
+	return after
 }
 
 func whenMissing(name string, with, without []path) string {
@@ -234,21 +304,40 @@ func (s state) copy() state {
 	return copied
 }
 
-// assigned gives the place where each name first gets a value in the steps, and why it can be nil.
-func assigned(steps []syntax.Step) (first map[string]diagnostic.Place, nils map[string]string) {
-	first, nils = map[string]diagnostic.Place{}, map[string]string{}
-	walk(steps, func(step syntax.Step) {
-		changed := syntax.Changed(step)
-		if changed == nil {
-			return
+// firstValue is the first line that gives a value to a name.
+type firstValue struct {
+	at diagnostic.Place
+	// opener and end are the first and the last line of the block that has the name. They are 0 in the body itself.
+	opener, end int
+	// onlyAdds tells whether the lines only add to a list, which must already exist.
+	onlyAdds bool
+}
+
+// assigned gives the first value of each name in the steps, and why the name can be nil.
+func assigned(steps []syntax.Step) (first map[string]firstValue, nils map[string]string) {
+	first, nils = map[string]firstValue{}, map[string]string{}
+	var look func(steps []syntax.Step, opener, end int)
+	look = func(steps []syntax.Step, opener, end int) {
+		for _, step := range steps {
+			if changed := syntax.Changed(step); changed != nil {
+				_, adds := step.(*syntax.Action)
+				value := firstValue{step.Place(), opener, end, adds}
+				if loop, isFor := step.(*syntax.For); isFor { // its name exists only in its own block
+					value.opener, value.end = value.at.Line, loop.Body.End.Line
+				}
+				if before, seen := first[changed.Name]; !seen || before.onlyAdds && !adds {
+					first[changed.Name] = value
+				}
+				if s, ok := step.(*syntax.Assign); ok && nilReason(s.Value) != "" {
+					nils[changed.Name] = nilReason(s.Value)
+				}
+			}
+			for _, block := range syntax.Blocks(step) {
+				look(block.Steps, block.At.Line, block.End.Line)
+			}
 		}
-		if _, seen := first[changed.Name]; !seen {
-			first[changed.Name] = step.Place()
-		}
-		if s, ok := step.(*syntax.Assign); ok && nilReason(s.Value) != "" {
-			nils[changed.Name] = nilReason(s.Value)
-		}
-	})
+	}
+	look(steps, 0, 0)
 	return first, nils
 }
 

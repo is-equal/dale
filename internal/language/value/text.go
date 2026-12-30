@@ -1,6 +1,7 @@
 package value
 
 import (
+	"iter"
 	"strings"
 	"unicode/utf8"
 
@@ -16,27 +17,26 @@ func Contains(text, search Value) (Value, error) {
 
 // Lines splits at \n and \r\n. The line break at the end adds no item.
 func Lines(text Value) Value {
-	return derive(textList(splitLines(text.Reveal())), text)
-}
-
-func splitLines(s string) []string {
-	var lines []string
-	for line := range strings.Lines(s) {
-		// A \r at the end of the text has no \n, so it is not a line break.
-		if text, ended := strings.CutSuffix(line, "\n"); ended {
-			line = strings.TrimSuffix(text, "\r")
-		}
+	s := text.Reveal()
+	lines := make([]string, 0, strings.Count(s, "\n")+1)
+	for line := range splitLines(s) {
 		lines = append(lines, line)
 	}
-	return lines
+	return textList(lines, text)
 }
 
-func textList(texts []string) Value {
-	items := make([]Value, len(texts))
-	for i, t := range texts {
-		items[i] = NewText(t)
+func splitLines(s string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for line := range strings.Lines(s) {
+			// A \r at the end of the text has no \n, so it is not a line break.
+			if text, ended := strings.CutSuffix(line, "\n"); ended {
+				line = strings.TrimSuffix(text, "\r")
+			}
+			if !yield(line) {
+				return
+			}
+		}
 	}
-	return NewList(items...)
 }
 
 func Split(text, separator Value) (Value, error) {
@@ -46,7 +46,7 @@ func Split(text, separator Value) (Value, error) {
 	if text.Reveal() == "" {
 		return NewList(), nil
 	}
-	return derive(textList(strings.Split(text.Reveal(), separator.Reveal())), text, separator), nil
+	return textList(strings.Split(text.Reveal(), separator.Reveal()), text, separator), nil
 }
 
 // Find gives the whole lines that contain the exact text.
@@ -61,12 +61,12 @@ func Find(text, search Value) (Value, error) {
 
 func findLines(text, search Value, matches func(string) bool) Value {
 	var found []string
-	for _, line := range splitLines(text.Reveal()) {
+	for line := range splitLines(text.Reveal()) {
 		if matches(line) {
 			found = append(found, line)
 		}
 	}
-	return derive(textList(found), text, search)
+	return textList(found, text, search)
 }
 
 // Replace changes every occurrence of the exact text.

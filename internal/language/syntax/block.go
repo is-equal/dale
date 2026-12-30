@@ -3,7 +3,6 @@ package syntax
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -14,7 +13,7 @@ const maxDepth = 100
 
 func (p *parser) enter() bool {
 	if p.depth == maxDepth {
-		p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(p.peek()), "another level").Because("a file has at most 100 levels"))
+		p.fail(diagnostic.Unexpected(p.placeOf(p.peek()), "another level").Because("a file has at most 100 levels"))
 		return false
 	}
 	p.depth++
@@ -28,6 +27,10 @@ type opener struct {
 	from   int
 	brace  Node
 	isOpen bool
+	// isInline tells whether something comes after the {, so that the } goes on the same line.
+	isInline bool
+	// around is what inline was before the block.
+	around int
 	// known and mistakes count the diagnostics and the mistakes from before the block.
 	known, mistakes int
 }
@@ -41,31 +44,41 @@ func (p *parser) hasBlock() bool {
 	return p.peek().is("{")
 }
 
-// blockLines is the cause of the error of a block in one line.
-const blockLines = "{ is the last sign of its line, and each step has its own line"
+// oneStep is the cause of the error of a second step in a block of one line.
+const oneStep = "a block on one line has one step. For more, give each step its own line, and close the block with } below them"
 
-// openBlock reads the { of a statement and goes to the next line. from is where the statement starts. If the { is
-// missing but the lines below look like a block, the block counts as open.
+const questionLines = "a question that takes several lines goes inside ( )"
+
+// isLineOver tells whether nothing comes after pos on its line, not even the } of a block that opened there.
+func (p *parser) isLineOver(pos int) bool { return p.isEnd(p.gap(pos)) }
+
+// openBlock reads the { of a statement. If nothing comes after it, it also goes to the next line. from is where the
+// statement starts. If the { is missing but the lines below look like a block, the block counts as open.
 func (p *parser) openBlock(from int) opener {
-	o := opener{from: from, isOpen: p.hasBlock(), known: len(p.diagnostics), mistakes: p.mistakes}
+	o := opener{from: from, isOpen: p.hasBlock(), around: p.inline, known: len(p.diagnostics), mistakes: p.mistakes}
 	t := p.peek()
 	switch {
 	case p.broken:
 	case t.is("{"):
 		p.next()
 		o.brace = p.nodeOf(t)
-		if rest := p.peek(); rest.kind != end {
-			p.unexpected(rest, blockLines)
-			_, last := p.restOfLine()
-			o.isOpen, p.closed = last != '}', false
+		if !p.isLineOver(p.pos) {
+			o.isInline = true
+			return o
+		}
+		if p.inline > 0 {
+			p.reportOpenLine()
 		}
 	case t.kind == end:
 		cause := "a block opens with { at the end of the line"
 		if statement := p.scan(from); statement.is("task", "function") {
 			cause = "a " + statement.text + " keeps its steps inside { }"
 		}
-		o.isOpen = p.blockFollows(from)
-		p.fail(diagnostic.New(diagnostic.NoBlock, p.place(from, p.pos), p.piece(from, p.pos)).Because(cause))
+		o.isOpen = p.isLineOver(p.pos) && p.blockFollows(from)
+		if below := p.scan(p.nextLine(p.gap(p.pos))); o.isOpen && below.is("and", "or") {
+			cause, o.isOpen = questionLines, false // that line has the { of the block
+		}
+		p.fail(diagnostic.New(diagnostic.NoBlock, p.place(from, p.pos), p.piece(from, p.pos)).WithCause(diagnostic.Outside(cause)))
 	default:
 		cause := "the line ends with { here"
 		if p.scan(from).is("needs") {
@@ -73,6 +86,9 @@ func (p *parser) openBlock(from int) opener {
 		}
 		p.unexpected(t, cause)
 		o.isOpen = p.hasBlock()
+	}
+	if o.isOpen {
+		p.inline = 0
 	}
 	p.endLine()
 	if start := p.scan(p.pos); o.isOpen && start.is("{") && p.scan(start.to).kind == end {
@@ -86,14 +102,14 @@ func (p *parser) openBlock(from int) opener {
 	return o
 }
 
-// blockFollows tells whether the next line is a { alone, or has more indentation than the statement.
+// blockFollows tells whether the next line is a { alone or the } of the statement, or has more indentation than it.
 func (p *parser) blockFollows(from int) bool {
 	pos := p.nextLine(p.gap(p.pos))
 	for pos < len(p.text) && p.isEnd(p.skipBlanks(pos)) {
 		pos = p.nextLine(pos)
 	}
 	start := p.skipBlanks(pos)
-	return p.at(start) == '{' || p.column(start) > p.indentation(from)
+	return p.at(start) == '{' || p.at(start) == '}' && p.column(start) == p.indentation(from) || p.column(start) > p.indentation(from)
 }
 
 func (p *parser) column(pos int) int {
@@ -106,12 +122,14 @@ func (p *parser) indentation(pos int) int {
 
 // readLines reads the lines of an open block, up to its }, and gives the place of the }.
 func (p *parser) readLines(o opener, readLine func()) diagnostic.Place {
+	defer func() { p.inline = o.around }()
 	if !o.isOpen {
 		return o.brace.At
 	}
 	if !p.enter() {
 		// Nothing after so many blocks has a sense.
-		p.pos, p.stopped, p.lineEnded = len(p.text), true, true
+		p.stop(p.pos)
+		p.lineEnded = true
 		return o.brace.At
 	}
 	defer p.leave()
@@ -120,13 +138,18 @@ func (p *parser) readLines(o opener, readLine func()) diagnostic.Place {
 		p.reported = false
 		defer func() { p.reported = around }()
 	}
+	if o.isInline {
+		if at, isOver := p.readInline(o, readLine); isOver {
+			return at
+		}
+	}
 	for {
 		if p.closed {
 			p.closed, p.lineEnded = false, true
 			return p.place(p.pos, p.pos)
 		}
 		p.skipEmptyLines()
-		if p.pos >= len(p.text) || p.startsDefinition() {
+		if p.pos >= len(p.text) || p.startsDefinition() && !p.isInside(o) {
 			p.reportUnclosed(o)
 			p.lineEnded = true
 			return p.place(p.pos, p.pos)
@@ -142,19 +165,63 @@ func (p *parser) readLines(o opener, readLine func()) diagnostic.Place {
 	}
 }
 
+// readInline reads the step of a block on one line and its }. If the } is missing and the lines below still belong to the
+// block, it goes to them, and isOver is false.
+func (p *parser) readInline(o opener, readLine func()) (at diagnostic.Place, isOver bool) {
+	p.inline++
+	if p.at(p.gap(p.pos)) != '}' {
+		p.readStatement(readLine)
+	}
+	to := p.gap(p.pos)
+	if p.at(to) == '}' {
+		p.pos = to + 1
+		return p.place(to, to+1), true
+	}
+	p.reportOpenLine()
+	if !p.blockFollows(o.from) {
+		return p.place(p.pos, p.pos), true
+	}
+	p.inline = 0
+	p.endLine()
+	return diagnostic.Place{}, false
+}
+
+// reportOpenLine reports a line that opens a block, has a step after the { and does not close it.
+func (p *parser) reportOpenLine() {
+	to := p.gap(p.pos)
+	p.report(diagnostic.New(diagnostic.MissingPart, p.place(to, to+1), "}").
+		Because("a block with a step beside its { ends on the same line. For more steps, give each one its own line"))
+}
+
 // readStatement reads a statement, and goes over its line if the reader did not move.
 func (p *parser) readStatement(read func()) {
 	start := p.pos
+	defer func(around int, contexts []context) { p.statement, p.contexts = around, contexts }(p.statement, p.contexts)
+	p.statement, p.contexts = p.skipBlanks(start), nil
+	// A step in a block of one line can come after the end of the statement around it, which owns the line.
+	isFirst := p.skipBlanks(p.lineStarts[p.lineOf(p.statement)-1]) == p.statement
+	if line := p.lineOf(p.statement); isFirst && !p.inJSON && (len(p.lineScopes) == 0 || p.lineScopes[len(p.lineScopes)-1].line < line) {
+		p.lineScopes = append(p.lineScopes, lineScope{line, p.scope})
+	}
+	before, laterForms := p.mistakes, p.laterForms
 	read()
+	p.closeContexts(before, laterForms)
 	if p.pos == start {
 		p.broken = true
 		p.endLine()
 	}
 }
 
-// startsDefinition tells whether a task or a function starts here. Inside a block, it means that a } is missing.
+// startsDefinition tells whether a task or a function starts here. Inside a block, it means that a } is missing, unless
+// the line is inside the block.
 func (p *parser) startsDefinition() bool {
 	return p.peek().is("task", "function") && p.look(1).kind == word
+}
+
+// isInside tells whether the line here has more indentation than the line that opens the block. A task written there is
+// inside another one, and its } is not missing.
+func (p *parser) isInside(o opener) bool {
+	return p.indentation(p.pos) > p.indentation(o.from)
 }
 
 func (p *parser) reportUnclosed(o opener) {
@@ -178,7 +245,7 @@ func (p *parser) reportUnclosed(o opener) {
 	}
 	// The } explains the other errors of the block.
 	p.reported = false
-	p.report(diagnostic.New(diagnostic.OpenBlock, p.place(o.from, p.lineEnd(o.from)), strconv.Itoa(line)).Because(cause))
+	p.report(diagnostic.Make(diagnostic.OpenBlock, p.place(o.from, p.lineEnd(o.from)), diagnostic.Count(line)).WithCause(diagnostic.Outside(cause)))
 }
 
 // readBlock reads the lines of a block that must have one or more. name is its statement, for the error of an empty
@@ -193,6 +260,9 @@ func (p *parser) readBlock(o opener, name string, readLine func()) Block {
 		empty := diagnostic.New(diagnostic.EmptyBlock, p.place(o.from, o.from+len(name)), name)
 		if name == "on error" {
 			empty = empty.Because("the failure would disappear")
+		}
+		if name == "check" {
+			empty = empty.Because("a check needs a timeout, as in timeout 1m")
 		}
 		p.report(empty)
 	}
@@ -217,7 +287,8 @@ func appendRight[T any](p *parser, pieces []T, read func() T) []T {
 	return append(pieces, piece)
 }
 
-// skipStatement goes over a line that already has its error, with its block if it opens one.
+// skipStatement goes over a line that already has its error, with its block if it opens one. Each line of it ends broken,
+// so endLine notes what it does not read.
 func (p *parser) skipStatement() {
 	around := p.skipping
 	p.skipping = true
@@ -225,6 +296,7 @@ func (p *parser) skipStatement() {
 	for {
 		p.broken = true
 		p.readLines(p.openBlock(p.pos), p.skipStatement)
+		p.goToElse()
 		if !p.peek().is("else") {
 			p.endLine()
 			return
@@ -265,7 +337,12 @@ func (p *parser) readSettings(from int, owner string, takesSteps bool, taken ...
 	if !p.hasBlock() {
 		return s
 	}
-	seen, inCommand := map[string]bool{}, p.inCommand
+	if p.hasWrongBlock { // its steps are of an on error, so an error about them says nothing new
+		around := p.skipping
+		p.skipping, p.hasWrongBlock = true, false
+		defer func() { p.skipping = around }()
+	}
+	seen, inCommand, assignStart := map[string]bool{}, p.inCommand, p.assignStart
 	shown := strings.Join(slices.DeleteFunc(slices.Clone(taken), func(word string) bool {
 		return word == "stdout" && !Arrived(FormStdoutFile)
 	}), ", ")
@@ -275,14 +352,18 @@ func (p *parser) readSettings(from int, owner string, takesSteps bool, taken ...
 	block := p.readBlock(o, p.scan(from).text, func() {
 		p.inCommand = true
 		t, word := p.peek(), p.nextSetting()
+		if o.isInline && word == "" && !isStepWord(t.text) && !p.isAssignment() {
+			p.fail(diagnostic.Unexpected(o.brace.At, "{").WithCause(diagnostic.Concat(diagnostic.Say("here { opens the block of the command, and "), diagnostic.Outside(p.piece(t.from, max(t.to, t.from+1))), diagnostic.Say(" is no step. A program needs run before its name, and a { of the program needs quotes"))))
+			return
+		}
 		if word == "" && takesSteps {
 			steps, hasStep = appendRight(p, steps, p.readStep), true
 			return
 		}
 		if !slices.Contains(taken, word) {
 			next := diagnostic.Text{}
-			if hasBrace := o.brace.At.Line > 0; hasBrace && owner == captureOwner && (word == "on error" || word == "stdin") {
-				next = p.outputInBlock(from, p.posOf(o.brace.At), word)
+			if hasBrace := o.brace.At.Line > 0; hasBrace && owner == captureOwner && word == "stdin" {
+				next = p.stdinInBlock(p.code(assignStart, from), from, p.posOf(o.brace.At))
 			}
 			p.refuseSetting(t, word, owner+" takes only "+shown, next)
 			return
@@ -292,7 +373,7 @@ func (p *parser) readSettings(from int, owner string, takesSteps bool, taken ...
 		}
 		if hasStep {
 			p.report(diagnostic.New(diagnostic.ParamLate, p.placeOf(t), word).
-				Because("the steps of the block run after the command, so " + shown + " go before them"))
+				WithCause(diagnostic.Concat(diagnostic.Say("the steps of the block run after the command, so "), diagnostic.Outside(shown), diagnostic.Say(" go before them"))))
 		}
 		seen[word] = true
 		p.readSetting(&s, word)
@@ -308,23 +389,20 @@ func (p *parser) refuseSetting(t token, word, cause string, next diagnostic.Text
 		p.fail(diagnostic.New(diagnostic.NoStdinHere, p.placeOf(t), word, cause).WithNext(next))
 	}
 	if word == "on error" {
-		p.fail(diagnostic.New(diagnostic.NotExpected, p.place(t.from, p.look(1).to), word).Because(cause).WithNext(next))
+		p.fail(diagnostic.Unexpected(p.place(t.from, p.look(1).to), "on error").WithCause(diagnostic.Outside(cause)).WithNext(next))
 	}
 	p.unexpected(t, cause)
 	p.skipStatement()
 }
 
-// outputInBlock gives the lines that do the same as name = run … { with a setting that only a run alone takes. from is
-// where the command starts, and to is its {.
-func (p *parser) outputInBlock(from, to int, word string) diagnostic.Text {
-	name := strings.TrimSpace(p.piece(p.lineStarts[p.lineOf(from)-1], from))
-	setting := "on error {\n    " + name + ` "…"` + "\n  }"
-	if word == "stdin" {
-		at := p.peek().from
-		setting = strings.TrimSpace(p.piece(at, p.lineEnd(at)))
-	}
-	return diagnostic.FromFile("start the program in its own line, and take its output in the block:\n" +
-		strings.TrimSpace(p.piece(from, to)) + " {\n  " + setting + "\n  " + name + " @output\n}")
+// stdinInBlock gives the lines that do the same as name = run … { with a stdin, which only a run alone takes. name goes up
+// to the =, from is where the command starts, and to is its {.
+func (p *parser) stdinInBlock(name string, from, to int) diagnostic.Text {
+	end, _ := p.restOfLine()
+	setting := p.code(p.peek().from, end)
+	// The parser does not know the functions of the file. A function takes no stdin and has no @output.
+	return diagnostic.FromFile("if run calls a function, put stdin inside the function. If it starts a program, keep the other lines of the block and write:\n" +
+		p.code(from, to) + " {\n  " + setting + "\n  " + name + " @output\n}")
 }
 
 func (p *parser) readSetting(s *settings, word string) {
@@ -364,7 +442,7 @@ func (p *parser) readStdout(t token) Expr {
 		}
 		d := diagnostic.New(diagnostic.StdoutForm, p.placeOf(t), path)
 		if !Arrived(FormStdoutFile) {
-			d = d.Because(Advice("a program writes to a file with stdout file "+path, FormStdoutFile)).Suggest("")
+			d = d.WithCause(diagnostic.Outside(Advice("a program writes to a file with stdout file "+path, FormStdoutFile))).Suggest("")
 		}
 		p.fail(d)
 	}

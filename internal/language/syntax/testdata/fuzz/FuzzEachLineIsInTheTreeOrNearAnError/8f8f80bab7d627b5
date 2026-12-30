@@ -1,0 +1,2 @@
+go test fuzz v1
+string("task a { @x  \"\"\"son {\n  @x = json b = \"d\"\n     \n  @x  \"\"\"\n    d\x80\x00 nBB\n  }\n\n    d}\n")

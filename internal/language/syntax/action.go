@@ -32,7 +32,13 @@ func (p *parser) isAction() bool {
 		return second.kind == quoted || second.kind == end && !p.isOption(family)
 	case "env":
 		return isName && (third.is("exists") || second.is("PATH") && third.is("contains"))
-	case "file", "folder", "program":
+	case "program":
+		// The name of a program can start with a digit, such as 7z.
+		if slices.Contains([]kind{number, version, wildcard, duration, badNumber}, second.kind) {
+			return true
+		}
+		fallthrough
+	case "file", "folder":
 		return isName || second.kind == quoted || second.is("/", ".", "~", "$") && !p.isGap(second.to)
 	case "text", "list", "json", "version":
 		return isName || second.kind == quoted || second.is("$") && !p.isGap(second.to)
@@ -52,7 +58,15 @@ func (p *parser) readAction(place actionPlace) *Action {
 	default:
 		p.readSubject(a, family)
 		verb := p.readVerb(a, family)
+		list, isList := a.Subject.(*Name)
+		if !isList || family != "list" || verb != "" && a.Form != ListAdd {
+			p.readRest(a, verb, place)
+			break
+		}
+		// add gives the list an item, and so can a wrong verb.
+		item := p.openValue(target{name: list.Name, scope: p.scope}, p.gap(p.pos))
 		p.readRest(a, verb, place)
+		p.closeValue(item, a.Argument)
 	}
 	if a.FromFile || first.is("now", "program", "file", "folder") {
 		p.refuseAtTop(first)
@@ -65,7 +79,7 @@ func (p *parser) readAction(place actionPlace) *Action {
 func (p *parser) readNow(a *Action, now token) {
 	a.Form, a.Verb = Now, p.placeOf(now)
 	if p.peek().kind == end {
-		p.fail(diagnostic.New(diagnostic.NowForm, a.Verb).Because(NowForms()))
+		p.fail(diagnostic.New(diagnostic.NowForm, a.Verb).WithCause(diagnostic.Outside(NowForms())))
 		return
 	}
 	a.Argument = p.readText()
@@ -109,10 +123,6 @@ func (p *parser) readSubject(a *Action, family string) {
 
 func (p *parser) readProgramName() Expr {
 	p.cross()
-	if t := p.peek(); t.kind == quoted {
-		p.fail(diagnostic.New(diagnostic.ProgramQuotes, p.placeOf(t), strings.Trim(p.piece(t.from, t.to), `"`), p.look(1).text))
-		return nil
-	}
 	program := p.readWord()
 	if len(program.Parts) == 1 && program.Parts[0].Name != nil {
 		return program.Parts[0].Name
@@ -133,7 +143,7 @@ func (p *parser) readSubjectName(family string) Expr {
 	if p.isGlued(t.to) {
 		to := p.looseEnd(t.to)
 		p.fail(diagnostic.New(diagnostic.NotAValue, p.place(t.from, to), p.piece(t.from, to)).
-			Because(family + " works on a value, and this is not its name. To read a file, use file read first").Suggest(""))
+			WithCause(diagnostic.Concat(diagnostic.Outside(family), diagnostic.Say(" works on a value, and this is not its name. To read a file, use file read first"))).Suggest(""))
 		return nil
 	}
 	p.next()
@@ -177,11 +187,22 @@ func (p *parser) failVerb(t token, family, has string) {
 	if other := otherVerbs[t.text]; slices.Contains(Verbs(family), other) {
 		suggestion = other
 	}
-	d := diagnostic.New(diagnostic.UnknownAction, p.placeOf(t), t.text, family).Suggest(suggestion)
+	d := diagnostic.New(diagnostic.UnknownAction, p.placeOf(t), t.text, familyWord(family)).Suggest(suggestion)
 	if suggestion == "" || !Arrived(FormOf(family, suggestion)) {
-		d = d.Because(has).Suggest("")
+		d = d.WithCause(diagnostic.Outside(has)).Suggest("")
 	}
 	p.fail(d)
+}
+
+// familyWord gives the family as the table of the starters writes it, and not as the file does, because a statement that
+// names a secret shows only the words of dale.
+func familyWord(family string) string {
+	for word, verbs := range starters {
+		if word == family && len(verbs) > 0 {
+			return word
+		}
+	}
+	return ""
 }
 
 // readRest reads what comes after the verb.
@@ -191,7 +212,9 @@ func (p *parser) readRest(a *Action, verb string, place actionPlace) {
 		p.unexpected(p.peek(), "folder temporary has no path, because dale chooses one")
 	case FolderGlob:
 		a.Argument = p.readOperand(verb)
-	case FileWrite, FileAppend, ListContains, ListAdd:
+	case FileWrite, FileAppend, ListAdd:
+		a.Argument = p.readPlainValue(verb)
+	case ListContains:
 		a.Argument = p.readAtom(verb)
 	case FileCopy, FileMove, FolderCopy, FolderMove:
 		p.readJoint("to", "the new path comes after to")
@@ -311,7 +334,7 @@ func (p *parser) readPad(a *Action) {
 	a.Form = Form("text pad " + side.text)
 	a.Argument = p.readTerm(side.text)
 	p.readJoint("with", "the character that fills the space comes after with")
-	a.With = p.readOnlyText("with", "")
+	a.With = p.readOnlyTextValue("with", "")
 }
 
 func (p *parser) readWhere(a *Action, place actionPlace) {
@@ -363,6 +386,6 @@ func (p *parser) readBump(a *Action) {
 	}
 	a.Part = p.next().text
 	if p.accept("with") {
-		a.With = p.readOnlyText("with", "")
+		a.With = p.readOnlyTextValue("with", "")
 	}
 }

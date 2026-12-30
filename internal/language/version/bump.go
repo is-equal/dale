@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // Step is what a bump raises.
@@ -19,7 +20,7 @@ const (
 	Release
 )
 
-var nameForm = regexp.MustCompile(`^` + buildID + `$`)
+var nameForm = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^` + buildID + `$`) })
 
 // The first pre-release is rc.1, as in the examples of semver.org, not rc.0 as in npm.
 const firstPre = "1"
@@ -27,7 +28,7 @@ const firstPre = "1"
 // ValidName tells if a text can name a pre-release, such as "rc" or "beta". It is
 // one identifier of semver with at least one letter or "-".
 func ValidName(name string) bool {
-	return nameForm.MatchString(name) && !isNumber(name)
+	return nameForm().MatchString(name) && !isNumber(name)
 }
 
 // Bump gives the next version, which is always higher than v. It keeps the "v"

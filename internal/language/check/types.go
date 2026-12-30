@@ -173,6 +173,14 @@ func (t Type) accepts(name string) string {
 	return name + " accepts a " + t.String()
 }
 
+// asWritten gives a wrong value for an error. A wrong option has no quotes there, because its quotes change nothing.
+func (t Type) asWritten(raw string) string {
+	if word := strings.Trim(raw, `"`); t.Kind == syntax.ChoiceType && !t.List && syntax.IsWord(word) {
+		return word
+	}
+	return raw
+}
+
 // nearest gives the option that a person could have wanted with a wrong value, or nothing.
 func (t Type) nearest(written string) string {
 	written = strings.Trim(written, `"`)
@@ -185,6 +193,22 @@ func (t Type) nearest(written string) string {
 	return diagnostic.Nearest(written, t.Options)
 }
 
+// wordsOf gives each value of a choice or of a yes or no, and nothing for another type.
+func wordsOf(t Type) []string {
+	if t.Kind == syntax.YesNoType {
+		return []string{"yes", "no"}
+	}
+	return t.Options
+}
+
+// acceptsOutside is accepts for a value of the call or of the environment, where a yes or no has more forms than in the file.
+func (t Type) acceptsOutside(name string) string {
+	if t.Kind == syntax.YesNoType && !t.List {
+		return name + " accepts yes, no, true, false, 1, 0"
+	}
+	return t.accepts(name)
+}
+
 // readsVariable is reads for a variable of the environment, where a yes or no also takes true, false, 1 and 0.
 func (t Type) readsVariable(text string) bool {
 	if t.Kind == syntax.YesNoType {
@@ -195,10 +219,7 @@ func (t Type) readsVariable(text string) bool {
 
 // canBecome tells whether at least one value of the type can be read in another one. Only the run knows what a text has.
 func (t Type) canBecome(want Type) bool {
-	words := t.Options
-	if t.Kind == syntax.YesNoType {
-		words = []string{"yes", "no"}
-	}
+	words := wordsOf(t)
 	switch {
 	case t.unknown() || want.unknown() || t.Kind == syntax.TextType || want.Kind == syntax.TextType:
 		return true

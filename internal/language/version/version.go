@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // Version keeps its numbers as written, so that 24.04 does not become 24.4 and a
@@ -24,15 +25,17 @@ const (
 )
 
 var (
-	versionForm  = regexp.MustCompile(`^v?([0-9]+(?:\.[0-9]+){0,3})(?:-(` + preID + `(?:\.` + preID + `)*))?(?:\+` + buildID + `(?:\.` + buildID + `)*)?$`)
-	wildcardForm = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+){0,2})\.x$`)
+	versionForm = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^v?([0-9]+(?:\.[0-9]+){0,3})(?:-(` + preID + `(?:\.` + preID + `)*))?(?:\+` + buildID + `(?:\.` + buildID + `)*)?$`)
+	})
+	wildcardForm = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^([0-9]+(?:\.[0-9]+){0,2})\.x$`) })
 )
 
 // Parse reads a whole text as a version. It ignores the spaces around it, and it
 // does not search for a version inside a longer text.
 func Parse(text string) (Version, error) {
 	text = strings.TrimSpace(text)
-	found := versionForm.FindStringSubmatch(text)
+	found := versionForm().FindStringSubmatch(text)
 	if found == nil {
 		return Version{}, &Error{Kind: NotVersion, Text: text}
 	}
@@ -119,7 +122,7 @@ type Wildcard struct{ numbers []string }
 
 // ParseWildcard reads 1 to 3 numbers followed by ".x".
 func ParseWildcard(text string) (Wildcard, error) {
-	found := wildcardForm.FindStringSubmatch(text)
+	found := wildcardForm().FindStringSubmatch(text)
 	if found == nil {
 		return Wildcard{}, &Error{Kind: NotWildcard, Text: text}
 	}

@@ -3,6 +3,7 @@ package syntax
 import (
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 )
@@ -65,7 +66,7 @@ func (p *parser) readText() *Text {
 	if !whole && long {
 		p.fail(diagnostic.New(diagnostic.OpenLong, p.place(from, from+3)))
 		// The rest of the file is inside the text, so an error after this one has no sense.
-		p.pos, p.stopped = to, true
+		p.stop(from)
 		return &Text{Node: p.node(from, from+3), Long: true}
 	}
 	if !whole {
@@ -93,15 +94,20 @@ func (p *parser) refuseNUL(from, to int) {
 // failOpenQuote tells a text of several lines from a text whose " somebody forgot.
 func (p *parser) failOpenQuote(from, to int) {
 	to = p.trimmed(from, to)
-	if p.at(to-1) == '{' && isBlank(p.at(to-2)) {
+	for isBlank(p.at(to-2)) && (p.at(to-1) == '{' || p.at(to-1) == '}' && p.inline > 0) {
 		to = p.trimmed(from, to-1)
 	}
 	if last := p.closingLine(from); last > 0 {
 		p.fail(diagnostic.New(diagnostic.OpenQuote, p.place(from, to)))
+		p.passOver(from, last)
 		p.pos = last
 		return
 	}
-	p.fail(diagnostic.New(diagnostic.OpenQuote, p.place(from, to)).Because("").Suggest(p.piece(from, to) + `"`))
+	suggestion := p.code(from, to) + `"`
+	if raw := p.raw(from, to); strings.Contains(raw, " #") || strings.Contains(raw, "\t#") {
+		suggestion = "" // a # can be of the text or start a comment
+	}
+	p.fail(diagnostic.New(diagnostic.OpenQuote, p.place(from, to)).Because("").Suggest(suggestion))
 }
 
 // closingLine finds a line below that only ends the text of the line of pos, or gives 0.
@@ -287,15 +293,27 @@ const (
 	asPlainValue
 )
 
+// plainDollar says how to write a $ that is not for dale, as in a script in a long text.
+func plainDollar(where dollarPlace) string {
+	if where == inText {
+		return `. For a $ that is only text, write \$`
+	}
+	return `. For a $ that is only text, write \$ in quotes`
+}
+
 func (p *parser) dollar(runes []rune, at int, where dollarPlace) dollar {
 	r := runeAt(runes, 1)
 	if r == '{' {
-		return p.braces(runes, at)
+		return p.braces(runes, at, where)
 	}
 	if r == '(' {
 		length := closing(runes, '(', ')')
+		if runeAt(runes, 2) == '(' {
+			p.report(shellMath(p.place(at, at+length), where))
+			return dollar{length: length}
+		}
 		p.report(diagnostic.New(diagnostic.ShellSign, p.place(at, at+length), "$( )").
-			Because("there is no shell here, and run calls the program").Suggest("name = run …"))
+			WithCause(diagnostic.Concat(diagnostic.Say("there is no shell here, and run calls the program"), diagnostic.Outside(plainDollar(where)))).Suggest("name = run …"))
 		return dollar{length: length}
 	}
 	isReady := r == '@' && isLetter(runeAt(runes, 2))
@@ -312,42 +330,65 @@ func (p *parser) dollar(runes []rune, at int, where dollarPlace) dollar {
 	}
 	p.countMistake(p.lineOf(at))
 	if p.takesError() {
-		p.shellNames = append(p.shellNames, shellName{string(runes[1:length]), p.place(at, at+length), p.scope, false})
+		p.shellNames = append(p.shellNames, shellName{string(runes[1:length]), p.place(at, at+length), p.scope, false, where, p.making})
 	}
 	return dollar{length: length}
 }
 
-// shellWord completes the error of $1, $@ or $?. In a text, the $ can also be for the program, as in awk "{print $1}".
+// shellMath is the error of $((1 + 1)).
+func shellMath(at diagnostic.Place, where dollarPlace) diagnostic.Problem {
+	return diagnostic.New(diagnostic.ShellSign, at, "$(( ))").
+		WithCause(diagnostic.Outside(Advice("a calculation has its own line, as in total = 1 + 1", FormMath) + plainDollar(where)))
+}
+
+// shellWord completes the error of $1, $@ or $?. Only the words after -- have another form in dale. The others are values of a
+// shell, or a $ that is for the program, as in awk "{print $1}", so they have only the cause.
 func shellWord(d diagnostic.Problem, r rune, where dollarPlace) diagnostic.Problem {
-	isAll := r == '@' || r == '*'
+	d = d.WithCause(diagnostic.Outside(d.Cause + plainDollar(where))).Suggest("")
 	switch {
 	case r == '?':
-		return d.Because(shellSigns["||"]).Suggest("")
-	case where == inText && isAll:
-		return d.Because("the words after -- are a list, and a list goes outside the quotes").Suggest("${@args...}")
+		return d.WithCause(diagnostic.Outside(shellSigns["||"] + plainDollar(where)))
+	case r != '@' && r != '*':
+		return d
 	case where == inText:
-		return d.Because(`dale does not read shell variables. For a $ that is only text, write \$`).Suggest(`\$` + string(r))
-	case !isAll && r != '1':
-		return d.Suggest("")
+		return d.WithCause(diagnostic.Concat(diagnostic.Say("the words after -- are a list, and a list goes outside the quotes"), diagnostic.Outside(plainDollar(where)))).Suggest("${@args...}")
 	case where == asPlainValue:
 		return d.Suggest("@args")
 	}
 	return d.Suggest("${@args...}")
 }
 
-func (p *parser) braces(runes []rune, at int) dollar {
+func (p *parser) braces(runes []rune, at int, where dollarPlace) dollar {
 	length := closing(runes, '{', '}')
 	place := p.place(at, at+length)
 	inside, isClosed := strings.CutSuffix(string(runes[2:length]), "}")
 	name, spread := strings.CutSuffix(inside, "...")
 	if !isClosed || !isValueName(name) {
-		p.report(diagnostic.New(diagnostic.OnlyNameInBraces, place).Because(causeInBraces(inside)))
+		d := diagnostic.New(diagnostic.OnlyNameInBraces, place).WithCause(diagnostic.Outside(causeInBraces(inside, where)))
+		if right := withoutSpaces(inside); isClosed && right != "" && where == asPlainValue {
+			d = d.Because("the name goes without spaces, and here also without ${ }").Suggest(strings.TrimSuffix(right, "..."))
+		} else if isClosed && right != "" {
+			d = d.Because("the name goes without spaces inside ${ }").Suggest("${" + right + "}")
+		}
+		p.report(d)
 		return dollar{length: length}
 	}
 	return dollar{name: &Name{At: place, Name: name}, spread: spread, length: length}
 }
 
-func causeInBraces(inside string) string {
+// withoutSpaces gives the name of ${ name } or of ${ name ... }, or "" if something else is inside.
+func withoutSpaces(inside string) string {
+	words := strings.Fields(inside)
+	if len(words) == 2 && words[1] == "..." {
+		words = []string{words[0] + "..."}
+	}
+	if len(words) != 1 || !isValueName(strings.TrimSuffix(words[0], "...")) {
+		return ""
+	}
+	return words[0]
+}
+
+func causeInBraces(inside string, where dollarPlace) string {
 	words := strings.Fields(inside)
 	if len(words) == 0 {
 		return "the name of a value goes there, as in ${name}"
@@ -355,12 +396,16 @@ func causeInBraces(inside string) string {
 	if len(words) > 2 && slices.Contains(Verbs(words[0]), words[2]) {
 		return words[0] + " " + words[2] + " gives back a value, so give it a name first"
 	}
-	return "a value that is not a name yet gets one in the line before"
+	return "a value that is not a name yet gets one in the line before" + plainDollar(where)
 }
 
-// closing gives the length up to the sign that closes the one at 1, or up to the end of the line or of the text.
+// closing gives the length up to the sign that closes the one at 1, or up to the end of the line or of the text. Outside
+// quotes, the piece can have whole texts inside, as in ${folder "src" glob "*"}.
 func closing(runes []rune, open, shut rune) int {
 	depth := 0
+	if length := closingAfterTexts(runes, open, shut); length > 0 {
+		return length
+	}
 	for i := 1; i < len(runes); i++ {
 		switch runes[i] {
 		case open:
@@ -377,6 +422,27 @@ func closing(runes []rune, open, shut rune) int {
 	return len(runes)
 }
 
+// closingAfterTexts goes over each whole text in quotes. It gives 0 if a text or the piece does not end in the line, because
+// the quote then ends the text around the piece, as in "${name".
+func closingAfterTexts(runes []rune, open, shut rune) int {
+	depth, isInText := 0, false
+	for i := 1; i < len(runes) && runes[i] != '\n' && runes[i] != '\r'; i++ {
+		switch {
+		case runes[i] == '"':
+			isInText = !isInText
+		case isInText:
+		case runes[i] == open:
+			depth++
+		case runes[i] == shut:
+			depth--
+			if depth == 0 {
+				return i + 1
+			}
+		}
+	}
+	return 0
+}
+
 func isAnyName(text string) bool {
 	for i, r := range text {
 		if i == 0 && !isLetter(r) && r != '_' || !isNamed(r) {
@@ -385,6 +451,9 @@ func isAnyName(text string) bool {
 	}
 	return text != ""
 }
+
+// IsWord tells whether a text can be an option without quotes.
+func IsWord(text string) bool { return isAnyName(text) }
 
 // isValueName tells whether a text can be the name of a value, also of a ready one such as @root.
 func isValueName(text string) bool { return isAnyName(strings.TrimPrefix(text, "@")) }
@@ -400,7 +469,7 @@ func (p *parser) readPattern() *Pattern {
 	}
 	if whole := p.wholePattern(from, to); whole > to {
 		inside := strings.ReplaceAll(strings.ReplaceAll(p.raw(from+1, whole), `\/`, "/"), "/", `\/`)
-		p.fail(diagnostic.New(diagnostic.NotExpected, p.place(to, to+1), "/").
+		p.fail(diagnostic.Unexpected(p.place(to, to+1), "/").
 			Because(`a / inside a pattern is written \/`).Suggest("/" + inside + "/" + p.patternLetters(whole+1)))
 		return nil
 	}
@@ -523,9 +592,18 @@ func (p *parser) readSingleQuotes(asPattern bool) *Text {
 	}
 	inside := p.raw(from+1, to)
 	to++
-	p.report(diagnostic.New(diagnostic.SingleQuote, p.place(from, to), inOtherQuotes(inside, asPattern)))
+	d := diagnostic.New(diagnostic.SingleQuote, p.place(from, to), inOtherQuotes(inside, asPattern))
+	if isInWord(p.at(from-1)) || isInWord(p.at(to)) {
+		d = d.Because(`a text with a ' goes whole in " "`).Suggest("")
+	}
+	p.report(d)
 	p.pos = to
 	return &Text{Node: p.node(from, to), Raw: p.raw(from, to)}
+}
+
+// isInWord tells whether a ' next to this sign is a piece of a word, as in don't, and not the start or the end of a text.
+func isInWord(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '\'' || r == '\\'
 }
 
 func inOtherQuotes(inside string, asPattern bool) string {

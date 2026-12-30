@@ -304,9 +304,6 @@ func TestToAddEachItemOfAForCostsAFewTimesTheSizeOfTheList(t *testing.T) {
 
 func TestListActions(t *testing.T) {
 	list := NewList(text("b"), text("a"), text("B"))
-	if got := Add(list, text("c")); len(got.Items()) != 4 || len(list.Items()) != 3 {
-		t.Errorf("add = %v, old = %v", got, list)
-	}
 	if got := Join(list, text(", ")).Reveal(); got != "b, a, B" {
 		t.Errorf("join = %q", got)
 	}
@@ -583,4 +580,12 @@ func FuzzPattern(f *testing.F) {
 		_, _ = Extract(text(in), p)
 		_, _ = ReplacePattern(text(in), p, text(with))
 	})
+}
+
+// The screen hides a secret only in what is from outside.
+func TestAPathThatTheDiskGaveIsFromOutsideAlsoIfTheFileHasTheWholeSearch(t *testing.T) {
+	found := NewFound(diagnostic.Say("dist/*"), []string{"dist/a"}, NewWritten("dist"), NewWritten("*"))
+	if found.Items()[0].Text().IsFromDale() {
+		t.Error("the path counts as a text of tasks.dale")
+	}
 }

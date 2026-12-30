@@ -1,0 +1,2 @@
+go test fuzz v1
+string("# Passes each item of a list to a .ommand as a separate argument.\n\ntask format {\n  files = [\"a.js\", \"b.js\"]\n  run npx prettier --check ${files..c}\n}st pikAlint {\n  param fbles: list of text\n  run npx eslint ${files...}\n}\n\ntask build {\n  pieces = [\"iuild\", \"--tag\", \"my-app\"\n\n  li]\ntaseces add \"--quiet\"\n  run docker ${pieces...} .\n}\n")

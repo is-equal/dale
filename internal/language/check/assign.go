@@ -26,7 +26,7 @@ func (b *body) assign(s *syntax.Assign, st state) {
 		typ = b.convert(s, typ, want)
 	}
 	if literal, ok := s.Value.(*syntax.Version); ok && want.Kind != syntax.VersionType {
-		b.report(diagnostic.New(diagnostic.NoType, literal.At, name).Because("a type comes before =, like " + name + ": version = " + literal.Raw))
+		b.report(diagnostic.New(diagnostic.NoType, literal.At, name).WithCause(diagnostic.Say("a type comes before =, like <name>: version = <value>", diagnostic.Outside(name), diagnostic.Outside(literal.Raw))))
 	}
 	if name == "PATH" {
 		b.reportPathEquals(s.Name.At)
@@ -40,7 +40,7 @@ func (b *body) assign(s *syntax.Assign, st state) {
 	}
 	typ.CanBeNil = false
 	if typ.Kind == syntax.TextType && b.showsAfterFailure(s.Value) {
-		now.output = s
+		now.output = &output{s.Name, b.secretLine(name, s.Value)}
 	}
 	lines := b.linesForSecret(s.Name, s.Value, st, false)
 	if !exists {
@@ -49,12 +49,17 @@ func (b *body) assign(s *syntax.Assign, st state) {
 		if b.scope == "" {
 			role = TopValue
 		}
-		b.create(st, &named{name: name, role: role, typ: typ, at: s.Name.At}, now)
+		empty := isEmptyList(s.Value) && s.Type == nil
+		b.beganEmpty[name] = b.beganEmpty[name] || empty
+		onlyYesNo := empty && !b.facts[fact{getsOther, b.scope, name}]
+		b.create(st, &named{name: name, role: role, typ: typ, at: s.Name.At, onlyYesNo: onlyYesNo, hasSecretType: s.Type != nil && want.Secret, first: s.Value}, now)
 		b.mean(&s.Name, role, st.value(name).typ, now.known)
+		b.runFails(s, s.Value, holding{}, st)
 		return
 	}
 	if b.canAssign(s, old.value, st) {
 		b.store(name, typ, s.Value, st, now)
+		b.runFails(s, s.Value, old, st)
 		if old.value.scope != "" { // a variable of the top has its warning there
 			b.warnSecretName(s.Name, st.value(name).typ, lines)
 		}
@@ -62,16 +67,78 @@ func (b *body) assign(s *syntax.Assign, st state) {
 	b.mean(&s.Name, old.value.role, st.value(name).typ, now.known)
 }
 
+// runFails checks the on error of name = run …, if it has one. The name has its new type already, so that each value of the
+// block must be of that type. before is what the name held above the line, or the zero holding.
+func (b *body) runFails(step syntax.Step, value syntax.Expr, before holding, st state) {
+	capture, ok := value.(*syntax.Capture)
+	if !ok || capture.OnError == nil {
+		return
+	}
+	name, command := syntax.Changed(step).Name, capture.Written()
+	works, _ := st.get(name)
+	inside := st.copy()
+	if before.value == nil {
+		before = works
+		before.missing = name + " gets a value here only if " + command + " works"
+	}
+	before.value = works.value
+	inside.set(name, before)
+	failed := b.onError(capture.OnError, inside, command, step)
+	if !failed.ends && !GivesValue(capture.OnError.Steps, name) {
+		if len(capture.OnError.Steps) > 0 { // an empty one already has its error
+			b.report(diagnostic.New(diagnostic.MaybeNoValue, b.wordIn(capture.OnError.At, "on error"), name).
+				WithCause(diagnostic.Concat(diagnostic.Say("if "), diagnostic.Outside(command), diagnostic.Say(" fails, this on error can end without a new value for "), diagnostic.Outside(name))).
+				WithNext(diagnostic.FromFile("give " + name + " a value in each way through it, or end with " + waysOut())))
+		}
+		h, _ := failed.state.get(name)
+		h.missing = ""
+		failed.state.set(name, h)
+	}
+	after, _ := st.merge(false, path{state: st.copy(), when: "if " + command + " works"}, failed)
+	h, _ := after.get(name)
+	h.output = works.output // the name still has the output if the command works, see warnLateSecret
+	after.set(name, h)
+}
+
+// waysOut gives the steps of this version that end a block, as in "fail or return".
+func waysOut() string {
+	words := syntax.WordsNow([]string{"fail", "return", "skip"})
+	last := len(words) - 1
+	return strings.Join(words[:last], ", ") + " or " + words[last]
+}
+
+// GivesValue tells whether each way through the steps gives the name a value, or leaves the block.
+func GivesValue(steps []syntax.Step, name string) bool {
+	return slices.ContainsFunc(steps, func(step syntax.Step) bool {
+		if syntax.Ends(step) != syntax.NoEnding {
+			return true
+		}
+		all := func(blocks ...*syntax.Block) bool {
+			return !slices.ContainsFunc(blocks, func(block *syntax.Block) bool { return block == nil || !GivesValue(block.Steps, name) })
+		}
+		// Any other step gives no value to a name, or may not run.
+		//exhaustive:ignore
+		switch s := step.(type) {
+		case *syntax.Assign, *syntax.EnvSet:
+			return syntax.Changed(s).Name == name
+		case *syntax.EnvDecl:
+			text, isText := constantText(s.Default)
+			return s.Name.Name == name && s.Default != nil && (!isText || text != "") // an empty one creates no variable
+		case *syntax.In:
+			return all(&s.Body)
+		case *syntax.If:
+			return s.Else != nil && all(syntax.Blocks(s)...)
+		case *syntax.Run:
+			return all(s.Then) && (s.OnError == nil || all(s.OnError))
+		}
+		return false
+	})
+}
+
 // convert gives the type of "name: type = value", and reports a value that dale can never read in the type.
 func (b *body) convert(s *syntax.Assign, got, want Type) Type {
 	result := want.hiddenLike(got)
 	result.CanBeNil = got.CanBeNil
-	if want.Secret && isWritten(s.Value) {
-		d := diagnostic.New(diagnostic.BadDefault, s.Value.Place())
-		d.Message = "a secret has no written value"
-		b.report(d)
-		return result
-	}
 	if got.unknown() || want.unknown() {
 		return result
 	}
@@ -95,23 +162,6 @@ func (b *body) convert(s *syntax.Assign, got, want Type) Type {
 	return result
 }
 
-// isWritten tells whether the file has the value itself, and it is not empty. One item of a list or one
-// side of an if is enough.
-func isWritten(e syntax.Expr) bool {
-	// constantText below knows the texts. A yes or no tells no secret, and every other value has its content elsewhere.
-	//exhaustive:ignore
-	switch e := e.(type) {
-	case *syntax.List:
-		return slices.ContainsFunc(e.Items, isWritten)
-	case *syntax.Conditional:
-		return isWritten(e.Then) || isWritten(e.Else)
-	case *syntax.Number, *syntax.Version:
-		return true
-	}
-	text, constant := constantText(e)
-	return constant && text != ""
-}
-
 // cannotRead is the error of a written text that is not of the type. raw is the text as the file has it.
 func cannotRead(at diagnostic.Place, name, raw, text string, want Type) diagnostic.Problem {
 	switch want.Kind {
@@ -120,9 +170,9 @@ func cannotRead(at diagnostic.Place, name, raw, text string, want Type) diagnost
 	case syntax.VersionType:
 		return diagnostic.New(diagnostic.NotVersion, at, name, raw)
 	}
-	d := diagnostic.New(diagnostic.NotAValueOf, at)
-	d.Message = raw + " is not a value of " + name
-	return d.Because(want.accepts(name)).Suggest(want.nearest(text))
+	d := diagnostic.New(diagnostic.NotAValueOf, at).
+		WithMessage(diagnostic.Say("<value> is not a value of <name>", diagnostic.FromFile(raw), diagnostic.FromFile(name)))
+	return d.WithCause(diagnostic.Outside(want.accepts(name))).Suggest(want.nearest(text))
 }
 
 func (b *body) canAssign(s *syntax.Assign, old *named, st state) bool {
@@ -142,7 +192,7 @@ func (b *body) canChange(name *syntax.Name, old *named, st state) bool {
 		for b.isTaken(free, st) {
 			free = "new_" + free
 		}
-		d := diagnostic.New(diagnostic.CannotChange, name.At, name.Name).Because(old.fixed)
+		d := diagnostic.New(diagnostic.CannotChange, name.At, name.Name).WithCause(diagnostic.Outside(old.fixed))
 		switch {
 		case old.role == ParamValue:
 			d = d.WithNext(diagnostic.FromFile("write " + free + " = " + name.Name + " before the other steps, and change " + free))
@@ -161,16 +211,20 @@ func (b *body) canChange(name *syntax.Name, old *named, st state) bool {
 // store gives a value to a name that already has a type.
 func (b *body) store(name string, typ Type, e syntax.Expr, st state, now holding) {
 	v := st.value(name)
+	b.noteItems(name, e)
 	joined, same := unify(v.typ, typ)
-	if !same || v.typ.Kind == syntax.ChoiceType && typ.Kind == syntax.TextType {
+	if text, constant := constantText(e); constant && text != "" && v.typ.Kind == syntax.ChoiceType && !v.typ.List && !v.typ.reads(text) {
+		b.reportNeverChoice(e.Place(), "this value", text, v.typ)
+		joined = v.typ
+	} else if !same || v.typ.Kind == syntax.ChoiceType && typ.Kind == syntax.TextType {
 		b.report(diagnostic.New(diagnostic.TwoTypes, e.Place(), name, v.typ.String(), b.raw(e.Place()), typ.String()))
 		joined = v.typ
 	} else if v.role == EnvValue && v.typ.Kind == syntax.ChoiceType {
 		// A variable keeps its declared options, and the run reads the value in them.
 		if !typ.canBecome(v.typ) {
-			d := diagnostic.New(diagnostic.TwoTypes, e.Place()).Because(v.typ.accepts(name))
-			d.Message = name + " is " + v.typ.options() + ", and " + b.raw(e.Place()) + " is " + typ.options()
-			b.report(d)
+			d := diagnostic.New(diagnostic.TwoTypes, e.Place()).WithCause(diagnostic.Outside(v.typ.accepts(name)))
+			b.report(d.WithMessage(diagnostic.Say("<name> is <type>, and <value> is <other>", diagnostic.FromFile(name),
+				diagnostic.FromFile(v.typ.options()), diagnostic.FromFile(b.raw(e.Place())), diagnostic.FromFile(typ.options()))))
 		}
 		joined = v.typ
 	}
@@ -196,11 +250,14 @@ func (b *body) put(st state, name string, h holding) {
 
 func (b *body) envSet(s *syntax.EnvSet, st state) {
 	name := s.Name.Name
+	old, exists := st.get(name)
 	if name == "PATH" {
 		b.reportPathEquals(s.Name.At)
+		if !exists { // so that a line that reads it has no second error
+			b.create(st, &named{name: name, role: EnvValue, typ: textType, at: s.Name.At}, holding{})
+		}
 		return
 	}
-	old, exists := st.get(name)
 	declared := textType
 	if exists && old.value.role == EnvValue && old.value.scope == b.scope {
 		declared = old.value.typ
@@ -217,20 +274,28 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	if exists && old.value.scope == "" && b.scope != "" {
 		d := diagnostic.New(diagnostic.AtTop, through(s.At, s.Name.At), name)
 		if old.value.role == EnvValue && old.value.fixed == "" {
-			d = d.Because("to change it in this task, write " + name + " = " + b.raw(s.Value.Place()))
+			// Only a text on one line is short and whole here. A person would copy a run without its last words.
+			d = d.Because("to change it in this task, write the same line without env")
+			if raw := b.raw(s.Value.Place()); isWholeText(s.Value) && !strings.HasPrefix(raw, `"""`) {
+				d = d.WithCause(diagnostic.Say("to change it in this task, write <name> = <value>", diagnostic.Outside(name), diagnostic.Outside(raw)))
+			}
 		}
 		b.report(d)
 		return
 	}
 	now := holding{known: b.known(s.Value)}
 	lines := b.linesForSecret(s.Name, s.Value, st, true)
+	if b.showsAfterFailure(s.Value) {
+		now.output = &output{s.Name, lines}
+	}
 	if !exists {
 		b.warnSecretName(s.Name, typ, lines)
-		set := &named{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At}
+		set := &named{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At, first: s.Value}
 		if b.scope == "" {
 			set.fixed = "the top of the file gives its value"
 		}
 		b.create(st, set, now)
+		b.runFails(s, s.Value, holding{}, st)
 	}
 	if exists && (old.value.role != EnvValue || b.scope == "") {
 		b.isFree(st, s.Name, "variable")
@@ -238,6 +303,7 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	}
 	if exists {
 		b.store(name, old.value.typ.hiddenLike(typ), s.Value, st, now)
+		b.runFails(s, s.Value, old, st)
 		b.warnSecretName(s.Name, st.value(name).typ, lines)
 	}
 	b.mean(&s.Name, EnvValue, st.value(name).typ, now.known)
@@ -270,7 +336,7 @@ func (b *body) checkVariable(name string, e syntax.Expr, declared Type) {
 		fits = text == "" || declared.readsVariable(text) // an empty text empties the variable for the programs
 	}
 	if !fits {
-		raw := b.raw(e.Place())
+		raw := declared.asWritten(b.raw(e.Place()))
 		b.report(wrongDefault(e.Place(), raw, name, &named{role: EnvValue, typ: declared}))
 	}
 }
@@ -288,7 +354,7 @@ func (b *body) reportEnvList(at diagnostic.Place) {
 func (b *body) reportPathEquals(name diagnostic.Place) {
 	d := diagnostic.New(diagnostic.PathEquals, b.wordIn(name, "="))
 	if !syntax.Arrived(syntax.FormEnvPathPrepend) {
-		d = d.Because(syntax.Advice("env PATH prepend adds a folder to the others", syntax.FormEnvPathPrepend)).Suggest("")
+		d = d.WithCause(diagnostic.Outside(syntax.Advice("env PATH prepend adds a folder to the others", syntax.FormEnvPathPrepend))).Suggest("")
 	}
 	b.report(d)
 }
@@ -300,4 +366,9 @@ func (b *body) envPath(s *syntax.EnvPath, st state) {
 	if constant && (strings.Contains(folder, ";") || strings.LastIndex(folder, ":") > 1) {
 		b.report(diagnostic.New(diagnostic.PathSeparator, s.Folder.Place()))
 	}
+}
+
+func isWholeText(e syntax.Expr) bool {
+	_, isText := e.(*syntax.Text)
+	return isText
 }

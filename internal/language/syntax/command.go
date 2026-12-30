@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -73,35 +74,68 @@ func (p *parser) readRunWords(from int, folder Expr) (Node, Command) {
 
 // readCommand reads the words after run or check.
 func (p *parser) readCommand(keyword token) []Word {
-	words := p.readWords()
+	p.hasWrongBlock = false
+	words, broken := p.readWords()
 	if len(words) == 0 {
 		p.fail(diagnostic.New(diagnostic.NoCommand, p.placeOf(keyword), keyword.text))
 		return nil
 	}
 	if name, value, ok := strings.Cut(words[0].Raw, "="); ok && isAnyName(name) {
-		if !strings.HasPrefix(value, `"`) {
-			value = `"` + value + `"`
-		}
-		p.fail(diagnostic.New(diagnostic.AssignInRun, words[0].At, words[0].Raw, "env "+name+" = "+value))
+		p.failAssign(words[0].At, words[0].Raw, name, value)
 	}
+	p.openAssignInRun(words)
+	// A callee is the whole first word, because a part of a path, as deploy in deploy.sh, names no task.
+	if isAnyName(words[0].Raw) {
+		p.openCall(callee{name: words[0].Raw, onlyFunction: true}, words[1:], broken[1:])
+	}
+	p.refuseBlockAsWords(words)
 	return words
 }
 
-// readWords reads the arguments of a command, up to the end of the line or to the { that opens its block.
-func (p *parser) readWords() []Word {
-	var words []Word
+// refuseBlockAsWords reports run ./build on error { … }. The program would get the two words, and the block would run also
+// after a success. A program that needs them gets them in quotes.
+func (p *parser) refuseBlockAsWords(words []Word) {
+	last := len(words) - 1
+	if p.broken || last < 2 || words[last-1].Raw != "on" || !p.hasBlock() {
+		return
+	}
+	p.failBlockAsWords(upTo(words[last-1].At, words[last].At), words[last].Raw)
+}
+
+// failBlockAsWords reports the word after on, if on error or on exit is among the words of a command. It tells whether it
+// reported one.
+func (p *parser) failBlockAsWords(at diagnostic.Place, word string) bool {
+	switch word {
+	case "error":
+		p.fail(diagnostic.New(diagnostic.OnErrorOutside, at).
+			Because("open the { } of the command, and write on error { … } inside it"))
+	case "exit":
+		p.fail(diagnostic.Unexpected(at, "on exit").
+			Because("on exit is a block of the task, in a line of its own"))
+	default:
+		return false
+	}
+	p.hasWrongBlock = true
+	return true
+}
+
+// readWords reads the arguments of a command, up to the end of the line, to the { that opens its block or to the } of a
+// block on one line. broken tells for each word whether it has an error, so that only its raw text tells its value.
+func (p *parser) readWords() (words []Word, broken []bool) {
 	for !p.wordsEnd() {
 		if p.cross(); p.broken {
 			break
 		}
+		before := p.mistakes
 		words = append(words, p.readWord())
+		broken = append(broken, p.mistakes != before)
 	}
-	return words
+	return words, broken
 }
 
 func (p *parser) wordsEnd() bool {
 	pos := p.gap(p.pos)
-	return p.broken || p.isEnd(pos) || p.at(pos) == '{' && p.isEnd(p.gap(pos+1))
+	return p.broken || p.isEnd(pos) || p.isGap(pos+1) && (p.at(pos) == '{' || p.at(pos) == '}' && p.inline > 0)
 }
 
 func (p *parser) readWord() Word {
@@ -124,6 +158,8 @@ func (p *parser) readWord() Word {
 			if d.spread {
 				spread = d.name
 			}
+		case r == '\\' && p.at(at+1) == '$':
+			p.reportDollarOutside(at)
 		case r == '\\':
 			p.report(diagnostic.New(diagnostic.BadEscape, p.place(at, at+2), p.piece(at, at+2)).
 				Because(`outside quotes, a \ only joins the next line. In quotes, a \ is written \\`))
@@ -143,6 +179,22 @@ func (p *parser) readWord() Word {
 		p.fail(diagnostic.New(diagnostic.WholeArgument, spread.At, spread.Name))
 	}
 	return w
+}
+
+// reportDollarOutside reports \$5 without quotes, and goes over it.
+func (p *parser) reportDollarOutside(at int) {
+	to := at
+	for !p.isGap(to) && p.at(to) != '"' {
+		to++
+	}
+	plain := strings.ReplaceAll(strings.ReplaceAll(p.raw(at, to), `\$`, "$"), "$", `\$`)
+	d := diagnostic.New(diagnostic.BadEscape, p.place(at, to), `\$`).
+		WithCause(diagnostic.Concat(diagnostic.Say(`outside quotes, a \ only joins the next line`), diagnostic.Outside(plainDollar(inWord))))
+	if strings.Count(plain, `\`) == strings.Count(plain, "$") {
+		d = d.Suggest(`"` + plain + `"`)
+	}
+	p.report(d)
+	p.pos = to
 }
 
 func (w Word) isWholeSpread() bool {
@@ -175,33 +227,40 @@ const piecesOfWords = "*?{}"
 
 // failShell reports a sign of a shell. word is the whole word around the sign, or "".
 func (p *parser) failShell(at diagnostic.Place, found, word string) {
-	d := diagnostic.New(diagnostic.ShellSign, at, found).Because(shellSigns[found])
+	d := diagnostic.New(diagnostic.ShellSign, at, found).WithCause(diagnostic.Outside(shellSigns[found]))
 	if strings.Contains(piecesOfWords, found) {
-		d.Message = found + " does not work in run without quotes"
-		d = d.Suggest(withoutShell(word))
+		d = d.WithMessage(diagnostic.Say("<sign> does not work in run without quotes", diagnostic.FromFile(found)))
+		files := p.newName("files")
+		inQuotes, glob := withoutShell(word)
+		d = d.Suggest(inQuotes)
+		if glob != "" {
+			// A line in the place of a word would be other words of the program, as in rm -rf files = folder "src".
+			d = d.WithCause(diagnostic.Outside("run has no shell to look for the files. Write " + files + " = " + glob + " in the line above, and ${" + files + "...} here. A text with * needs quotes"))
+		}
 	}
 	p.fail(d)
 }
 
-// withoutShell gives what does the work of a word that a shell changes, or "". It gives the word in quotes only if a shell
-// does not look for files or repeat the word either, because rm -f "dist/*.js" deletes nothing and gives no error.
-func withoutShell(word string) string {
+// withoutShell gives what does the work of a word that a shell changes: the word in quotes, or the search for its
+// files. It gives the word in quotes only if a shell does not look for files or repeat the word either, because
+// rm -f "dist/*.js" deletes nothing and gives no error.
+func withoutShell(word string) (inQuotes, glob string) {
 	hasBraces := strings.ContainsAny(word, "{}")
 	switch {
 	case word == "" || strings.ContainsAny(word, `"'$…`): // piece cuts a long word with a …, and can cut its * too
-		return ""
+		return "", ""
 	case hasBraces && (strings.Contains(word, ",") || strings.Contains(word, "..")):
-		return ""
-	case hasBraces || strings.HasPrefix(word, "-") || strings.Contains(word, "://"):
-		return `"` + word + `"`
-	case strings.ContainsAny(word, "?[]"): // glob does not take them
-		return ""
+		return "", ""
+	case hasBraces || strings.HasPrefix(word, "-") || strings.Contains(word, "://") || strings.Index(word, ":") > 1: // host:path is of another computer
+		return `"` + word + `"`, ""
+	case strings.ContainsAny(word, "?[]="): // glob does not take the first three, and NAME=src/* is a word of the program
+		return "", ""
 	}
 	folder, pattern := ".", word
 	if slash := strings.LastIndex(word[:strings.Index(word, "*")], "/"); slash >= 0 {
 		folder, pattern = word[:max(slash, 1)], word[slash+1:]
 	}
-	return `files = folder "` + folder + `" glob "` + pattern + `"`
+	return "", `folder "` + folder + `" glob "` + pattern + `"`
 }
 
 func (p *parser) shellSignAt(pos int) string {
@@ -213,10 +272,39 @@ func (p *parser) shellSignAt(pos int) string {
 	return ""
 }
 
+// onBefore gives the start of the word on, if it is the word of the line right before wordStart.
+func (p *parser) onBefore(wordStart int) (int, bool) {
+	line := p.lineStarts[p.lineOf(wordStart)-1]
+	before := strings.TrimRight(p.raw(line, wordStart), " \t")
+	on := line + len(before) - len("on")
+	if !strings.HasSuffix(before, "on") || on > line && !p.isGap(on-1) {
+		return 0, false
+	}
+	return on, true
+}
+
 // failShellSign marks the whole word for the signs that are part of one, such as src/*.ts.
 func (p *parser) failShellSign(wordStart int, found string) {
-	if found == "{" && wordStart == p.pos && p.isGap(p.pos+1) {
-		p.fail(diagnostic.New(diagnostic.NotExpected, p.place(p.pos, p.pos+1), found).Because(blockLines + ". A { of the program needs quotes"))
+	if braces := p.closingBraces(p.pos); p.inline > 0 && braces > 0 {
+		p.fail(diagnostic.New(diagnostic.NotExpected, p.place(wordStart, p.pos+braces), p.piece(wordStart, p.pos+braces)).
+			Because("each } that closes a block has a space before it. A } of the program needs quotes").
+			Suggest(strings.TrimSpace(p.code(wordStart, p.pos) + strings.Repeat(" }", braces))))
+		return
+	}
+	if on, isAfterOn := p.onBefore(wordStart); found == "{" && p.isGap(p.pos+1) && isAfterOn &&
+		p.failBlockAsWords(p.place(on, p.pos), p.code(wordStart, p.pos)) {
+		return // a space before the { would give that error too
+	}
+	if found == "{" && p.isGap(p.pos+1) {
+		p.fail(diagnostic.New(diagnostic.NotExpected, p.place(wordStart, p.pos+1), p.piece(wordStart, p.pos+1)).
+			Because("the { that opens a block has a space before it. A { of the program needs quotes").
+			Suggest(p.code(wordStart, p.pos) + " {"))
+		return
+	}
+	if setting := p.scan(p.pos + 1); found == "{" && p.isGap(setting.to) && (slices.Contains(settingWords, setting.text) || setting.is("on") && p.scan(setting.to).is("error")) {
+		p.fail(diagnostic.New(diagnostic.NotExpected, p.place(wordStart, setting.to), p.piece(wordStart, setting.to)).
+			Because("the { that opens a block has a space on each side. A { of the program needs quotes").
+			Suggest(strings.TrimSpace(p.code(wordStart, p.pos) + " { " + setting.text)))
 		return
 	}
 	at, word := p.place(p.pos, p.pos+len(found)), ""
@@ -226,11 +314,35 @@ func (p *parser) failShellSign(wordStart int, found string) {
 			to++
 		}
 		at, word = p.place(wordStart, to), p.piece(wordStart, to)
+		if found == "}" && p.inline > 0 {
+			p.pos = to // this } closes nothing
+		}
 	}
-	if found == "}" && p.isEnd(p.gap(p.pos+1)) {
+	if found == "}" && p.isLineOver(p.pos+1) {
 		p.closed = true
 	}
 	p.failShell(at, found, word)
+}
+
+// closingBraces counts the } from pos to the end of the word, or gives 0 if the word goes on after them.
+func (p *parser) closingBraces(pos int) int {
+	to := pos
+	for p.at(to) == '}' {
+		to++
+	}
+	if !p.isGap(to) {
+		return 0
+	}
+	return to - pos
+}
+
+// unitNames has the full names of the units of dale. Only a whole name counts, because a part of a word is a guess
+// (docs/language.md 5.1).
+var unitNames = map[string]string{"ms": "ms", "s": "s", "seconds": "s", "m": "m", "min": "m", "h": "h"}
+
+// unitOf gives the unit of dale for a word such as min or seconds, or "".
+func unitOf(word string) string {
+	return unitNames[strings.ToLower(word)]
 }
 
 func (p *parser) readDuration() *Duration {
@@ -238,7 +350,16 @@ func (p *parser) readDuration() *Duration {
 	value, err := time.ParseDuration(t.text)
 	switch {
 	case t.kind == number:
-		p.fail(diagnostic.New(diagnostic.NoUnit, p.placeOf(t), t.text, t.text+"s"))
+		unit, at := p.look(1), p.placeOf(t)
+		short := "s"
+		if unit.kind == word {
+			short, at = unitOf(unit.text), p.place(t.from, unit.to)
+		}
+		d := diagnostic.New(diagnostic.NoUnit, at, t.text, t.text+short)
+		if short == "" {
+			d = d.Suggest("")
+		}
+		p.fail(d)
 	case t.kind == quoted && p.scan(t.from+1).kind == duration:
 		p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(t), t.text).Because("a time has no quotes").Suggest(strings.Trim(t.text, `"`)))
 	case t.kind != duration:

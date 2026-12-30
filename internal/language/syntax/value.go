@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,6 +51,60 @@ func (p *parser) readAtom(before string) Expr {
 	return nil
 }
 
+// optionAt gives the option of a choice that starts after the gap at pos: letters, digits, - and _, and a dot between them.
+// ok is false if another sign touches it.
+func (p *parser) optionAt(pos int) (option token, ok bool) {
+	from := p.gap(pos)
+	to := from
+	for isNamed(p.at(to)) || to > from && p.at(to) == '.' && isNamed(p.at(to+1)) {
+		to++
+	}
+	return p.token(word, from, to), to > from && p.at(from) != '-' && !p.isGlued(to)
+}
+
+// choiceAt is optionAt for the place of a type, where the quotes of an option change nothing.
+func (p *parser) choiceAt(pos int) (option token, ok bool) {
+	t := p.scan(pos)
+	if t.kind != quoted {
+		return p.optionAt(pos)
+	}
+	inside := newParser("", strings.Trim(t.text, `"`))
+	option, ok = inside.optionAt(0)
+	if ok = ok && `"`+option.text+`"` == t.text; ok {
+		t.kind, t.text = word, option.text
+	}
+	return t, ok
+}
+
+// signedChoiceAt is choiceAt for a|b too, whose sign touches the option.
+func (p *parser) signedChoiceAt(pos int) (option token, ok bool) {
+	option, ok = p.choiceAt(pos)
+	return option, ok || option.to > option.from && p.scan(option.to).is(",", "|", "/")
+}
+
+// orOption reads a value where an option of a choice can also be. A word that read refuses, such as 3.10 or t3.micro, stays
+// in the tree with its error.
+func (p *parser) orOption(read func() Expr) Expr {
+	option, ok := p.optionAt(p.pos)
+	next := p.scan(option.to)
+	ends := next.kind == end || next.is("{", "if", "else", "and", "or", ")")
+	if !ok || !ends || p.broken || !isDigit(p.at(option.from)) && !strings.Contains(option.text, ".") {
+		return read()
+	}
+	var wrong []diagnostic.Problem
+	p.lookAhead(func() {
+		before := len(p.diagnostics)
+		read()
+		wrong = slices.Clone(p.diagnostics[before:])
+	})
+	if len(wrong) == 0 {
+		return read()
+	}
+	p.cross()
+	p.pos = option.to
+	return &OptionWord{Node: p.nodeOf(option), Raw: option.text, Wrong: wrong[0]}
+}
+
 var spacesInMath = Advice("a calculation has a space on each side of its sign", FormMath)
 
 // arrivesInText reports a number or a version, which a text can replace in this version if nothing calculates with it.
@@ -87,7 +142,7 @@ func (p *parser) failNumber(t token) {
 		d = d.Because("size counts bytes").Suggest(digits + zeros)
 	}
 	if strings.Contains(t.text, "..") {
-		d = d.Because(Advice("a count has the word to, as in 1 to 5", FormRange))
+		d = d.WithCause(diagnostic.Outside(Advice("a count has the word to, as in 1 to 5", FormRange)))
 	}
 	p.fail(d)
 }
@@ -99,6 +154,11 @@ func (p *parser) readWordAtom(cause string) Expr {
 		p.failLoose(t)
 		return nil
 	}
+	if p.at(t.to) == '[' {
+		p.fail(diagnostic.Unexpected(p.place(t.to, t.to+1), "[").
+			WithCause(diagnostic.Outside(Advice("list "+t.text+" item 0 gives the first item of a list", ListItem))))
+		return nil
+	}
 	name, correct := p.nameOf(t), otherWord(t.text)
 	switch {
 	case p.isOption(t) && !t.is("yes", "no", "nil"): // these stay values, because a question about another name can have them
@@ -108,7 +168,7 @@ func (p *parser) readWordAtom(cause string) Expr {
 		p.next()
 		d := diagnostic.New(diagnostic.OtherWord, name.At, t.text, correct)
 		if correct == "nil" && !Arrived(FormNil) {
-			d = d.Because(Advice("a value that can be missing is nil", FormNil)).Suggest("")
+			d = d.WithCause(diagnostic.Outside(Advice("a value that can be missing is nil", FormNil))).Suggest("")
 		}
 		p.report(d)
 		return &name
@@ -139,21 +199,31 @@ func (p *parser) isWholeOption() bool {
 	return p.isOption(p.peek()) && (after.kind == end || after.is("if"))
 }
 
+const filesCause = `the files of a folder are folder "src" glob "*.ts"`
+
 // failLoose reports a piece with no quotes, such as notes.txt or my-app:latest.
 func (p *parser) failLoose(t token) {
 	to := p.looseEnd(t.to)
 	piece := p.piece(t.from, to)
 	d := diagnostic.New(diagnostic.NotAValue, p.place(t.from, to), piece)
+	if strings.Contains(piece, "*") {
+		p.fail(d.WithCause(diagnostic.Outside(filesCause)).Suggest(""))
+		return
+	}
+	if strings.HasPrefix(piece, "@") && strings.HasSuffix(piece, "...") {
+		p.fail(d.WithCause(diagnostic.Concat(diagnostic.Say("the ... gives the items of a list to a program, as in run ls ${"), diagnostic.Outside(piece), diagnostic.Say("}"))).Suggest(""))
+		return
+	}
 	name, isEnv := strings.CutPrefix(piece, "env.")
 	switch {
 	case strings.ContainsRune("+*%^", p.at(t.to)):
-		d = diagnostic.New(diagnostic.NotExpected, d.Place, piece).Because(spacesInMath)
+		d = diagnostic.New(diagnostic.NotExpected, d.Place, piece).WithCause(diagnostic.Outside(spacesInMath))
 	case p.at(t.to) == ':':
 		d = diagnostic.New(diagnostic.TextNeedsQuotes, d.Place, t.text, `"`+piece+`"`)
 	case t.text[0] == '@':
 		d = d.Suggest(`"${` + t.text + "}" + strings.TrimPrefix(piece, t.text) + `"`)
 	case isEnv:
-		d = d.Because("the line env " + name + ": text reads the variable, and then its value is " + name).Suggest("")
+		d = d.WithCause(diagnostic.Concat(diagnostic.Say("the line env "), diagnostic.Outside(name), diagnostic.Say(": text reads the variable, and then its value is "), diagnostic.Outside(name))).Suggest("")
 	}
 	p.fail(d)
 }
@@ -175,7 +245,7 @@ func (p *parser) readSignAtom(before, cause string) Expr {
 		for !p.isEnd(to) && p.at(to) != '`' {
 			to++
 		}
-		p.failCapture(p.placeOf(t), t.text, p.piece(t.to, to))
+		p.failCapture(p.placeOf(t), t.text, p.piece(t.to, to), "")
 	case "-":
 		cause = "the smallest number is 0"
 	}
@@ -183,10 +253,20 @@ func (p *parser) readSignAtom(before, cause string) Expr {
 	return nil
 }
 
-// failCapture reports $(ls) or `ls` in the place of a value.
-func (p *parser) failCapture(at diagnostic.Place, sign, command string) {
+// failCapture reports $(ls) or `ls` in the place of a value. more goes on with its cause.
+func (p *parser) failCapture(at diagnostic.Place, sign, command, more string) {
+	// $(shell date) is the form of a Makefile.
+	suggestion := "run " + strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(command), "run "), "shell ")
+	if isMakeVariable(command) || strings.HasPrefix(command, "wildcard ") {
+		suggestion = ""
+	}
 	p.fail(diagnostic.New(diagnostic.ShellSign, at, sign).
-		Because("name = run … keeps the output of a program").Suggest("run " + strings.TrimSpace(command)))
+		WithCause(diagnostic.Concat(diagnostic.Say("name = run … keeps the output of a program"), diagnostic.Outside(more))).Suggest(suggestion))
+}
+
+// isMakeVariable tells whether the text in $( ) is a name in capitals, as in $(MAKE) of a Makefile, and so no program.
+func isMakeVariable(command string) bool {
+	return isAnyName(command) && command == strings.ToUpper(command)
 }
 
 // readDollarAtom reads ${name} where a plain name goes.
@@ -195,7 +275,11 @@ func (p *parser) readDollarAtom(before string) Expr {
 	at, names := p.pos, len(p.shellNames)
 	if before == "=" && p.at(at+1) == '(' {
 		length := closing(p.text[at:], '(', ')')
-		p.failCapture(p.place(at, at+length), "$( )", strings.TrimSuffix(p.piece(at+2, at+length), ")"))
+		if p.at(at+2) == '(' {
+			p.fail(shellMath(p.place(at, at+length), asPlainValue))
+			return nil
+		}
+		p.failCapture(p.place(at, at+length), "$( )", strings.TrimSuffix(p.piece(at+2, at+length), ")"), plainDollar(asPlainValue))
 		return nil
 	}
 	d := p.dollar(p.text[at:], at, asPlainValue)
@@ -216,39 +300,87 @@ func (p *parser) readDollarAtom(before string) Expr {
 }
 
 func (p *parser) failBraces(name *Name, before string) {
-	switch {
-	case before == "for":
-		p.report(diagnostic.New(diagnostic.NoBracesHere, name.At, "name", before, name.Name))
-	case isAnyName(before):
-		p.report(diagnostic.New(diagnostic.NoBracesHere, name.At, "value", before, name.Name))
+	switch word := grammarWord(before); {
+	case word == "for":
+		p.report(diagnostic.New(diagnostic.NoBracesHere, name.At, "name", word, name.Name))
+	case isAnyName(word):
+		p.report(diagnostic.New(diagnostic.NoBracesHere, name.At, "value", word, name.Name))
 	default:
-		p.report(diagnostic.New(diagnostic.NotExpected, name.At, "${ }").Because("a value has its plain name here").Suggest(name.Name))
+		p.report(diagnostic.Unexpected(name.At, "${ }").Because("a value has its plain name here").Suggest(name.Name))
 	}
 }
 
+// grammarWord gives a word of the tables of the grammar, or "" for another text, because a statement that names a secret
+// shows the words of dale and no word of the file.
+func grammarWord(text string) string {
+	for word, verbs := range starters {
+		if word == text {
+			return word
+		}
+		if at := slices.Index(verbs, text); at >= 0 {
+			return verbs[at]
+		}
+	}
+	return map[string]string{"to": "to", "with": "with", "left": "left", "right": "right"}[text]
+}
+
+// readList reads a list, whose items can be on several lines. The last item can have a comma after it, so that each line is
+// the same and a new item changes only its own.
 func (p *parser) readList() *List {
 	open := p.next()
 	var items []Expr
-	for !p.broken && !p.accept("]") {
+	for p.goInside(open); !p.broken && !p.accept("]"); p.goInside(open) {
 		if t := p.peek(); t.is("[") {
 			p.unexpected(t, "a list does not have another list")
 		}
-		if t := p.peek(); t.kind == end {
-			p.missing("]", `a list is one line. A \ at the end of a line joins the next one`)
-		}
 		items = append(items, p.readAtom("["))
-		t := p.peek()
-		if t.kind == end || t.is("]") {
+		p.goInside(open)
+		if t := p.peek(); t.is("]") {
 			continue
 		}
-		if !p.accept(",") {
+		if t := p.peek(); !p.accept(",") {
 			p.unexpected(t, "a comma separates two items")
-		}
-		if t := p.peek(); t.is("]") {
-			p.unexpected(t, "no comma comes after the last item")
 		}
 	}
 	return &List{Node: p.node(open.from, p.pos), Items: items}
+}
+
+// goInside goes to the next line that has something, if this one is over and the [ or the ( of open is not closed yet. It
+// reports one that no line closes.
+func (p *parser) goInside(open token) {
+	if p.broken || p.peek().kind != end {
+		return
+	}
+	if p.cross(); p.broken {
+		return
+	}
+	next := p.pos
+	for next < len(p.text) && p.isEnd(p.skipBlanks(next)) {
+		next = p.nextLine(next)
+	}
+	if p.isLineOver(p.pos) && !p.isOutside(open, next) {
+		p.skipEmptyLines()
+		return
+	}
+	p.missing(map[string]string{"[": "]", "(": ")"}[open.text], fmt.Sprintf("the %s of line %d is still open", open.text, p.lineOf(open.from)))
+}
+
+// isOutside tells whether a line cannot be inside the [ ] of a list or the ( ) of a question, because it ends the block or
+// starts a step.
+func (p *parser) isOutside(open token, pos int) bool {
+	first := p.scan(pos)
+	if pos >= len(p.text) || p.at(first.from) == '}' {
+		return true
+	}
+	second := p.scan(first.to)
+	if first.kind != word || second.kind == end || second.is(",", "]", ")") {
+		return false
+	}
+	isStep := IsReserved(first.text)
+	if open.is("(") { // an action, such as text name contains, starts a question and also a step
+		isStep = isStep && !first.is("not", "and", "or") && len(Verbs(first.text)) == 0 || first.is("env") && p.scan(second.to).is("=", ":")
+	}
+	return isStep || second.is("=", ":") || first.is("task", "function")
 }
 
 // readOperand reads a text or the name of a value, such as a path or the piece to look for.
@@ -269,6 +401,14 @@ func (p *parser) readTerm(before string) Expr {
 	return p.readAtom(before)
 }
 
+// readOnlyTextValue is readOnlyText where a value goes. A text with an error is a nil Expr, and not a nil *Text inside one.
+func (p *parser) readOnlyTextValue(before, cause string) Expr {
+	if text := p.readOnlyText(before, cause); text != nil {
+		return text
+	}
+	return nil
+}
+
 // readOnlyText reads a text, where not even the name of a value goes.
 func (p *parser) readOnlyText(before, cause string) *Text {
 	t := p.peek()
@@ -278,7 +418,7 @@ func (p *parser) readOnlyText(before, cause string) *Text {
 	case t.is("'"):
 		return p.readSingleQuotes(false)
 	case t.kind == end:
-		p.fail(diagnostic.New(diagnostic.NoText, p.place(max(p.pos-len(before), 0), p.pos), before).Because(cause))
+		p.fail(diagnostic.New(diagnostic.NoText, p.place(max(p.pos-len(before), 0), p.pos), before).WithCause(diagnostic.Outside(cause)))
 	case t.kind == word:
 		p.failUnquoted(t, p.looseEnd(t.to))
 	default:
@@ -290,11 +430,19 @@ func (p *parser) readOnlyText(before, cause string) *Text {
 func (p *parser) failUnquoted(first token, to int) {
 	if first.to == to && p.kindOf(first.text) != 0 {
 		p.fail(diagnostic.New(diagnostic.TextNeedsQuotes, p.place(first.from, to)).
-			Because(first.text + " is a value, and in a text a value is ${" + first.text + "}").
+			WithCause(diagnostic.Concat(diagnostic.Outside(first.text), diagnostic.Say(" is a value, and in a text a value is ${"), diagnostic.Outside(first.text), diagnostic.Say("}"))).
 			Suggest(`"${` + first.text + `}"`))
 		return
 	}
-	p.fail(diagnostic.New(diagnostic.TextNeedsQuotes, p.place(first.from, to), first.text, `"`+p.piece(first.from, to)+`"`))
+	p.fail(diagnostic.New(diagnostic.TextNeedsQuotes, p.place(first.from, to), first.text, p.inQuotes(first.from, to)))
+}
+
+// inQuotes gives a sentence as a text, or "" if it has a sign that a text writes in another way.
+func (p *parser) inQuotes(from, to int) string {
+	if strings.ContainsAny(p.raw(from, to), "\"\\") {
+		return ""
+	}
+	return `"` + p.code(from, to) + `"`
 }
 
 var mathSigns = []string{"+", "-", "*", "/", "%", "^"}
@@ -382,44 +530,79 @@ func insideText(e Expr) (text string, ok bool) {
 	return "", false
 }
 
-// readValueOf reads the right side of an =. name is the value that the line gives.
-func (p *parser) readValueOf(name string) Expr {
-	t, second := p.peek(), p.look(1)
+// readValueOf reads the right side of an =. name is the value that the line gives, isNew tells whether it is its first one,
+// and takesOption whether it can be a choice.
+func (p *parser) readValueOf(name string, isNew, takesOption bool) Expr {
+	defer func(before string) { p.making = before }(p.making)
+	if p.making = ""; isNew {
+		p.making = name
+	}
+	t := p.peek()
 	if p.isUnreadValue() {
 		p.leaveOut(t)
 		return nil
 	}
-	if t.is("run", "in") && !p.isWholeOption() {
-		return p.readCapture()
+	value, isAtom := p.readRight(name, takesOption)
+	if isAtom {
+		p.checkLeftover(value, t)
 	}
-	if t.is("quiet") && second.is("run") {
-		p.unexpected(t, "the output goes to "+name+", so nothing of it appears")
+	return value
+}
+
+// readRight is readValueOf without the check of what comes after the value. isAtom tells whether the value is a written one
+// or a name, which can have a word after it.
+func (p *parser) readRight(name string, takesOption bool) (value Expr, isAtom bool) {
+	t, second := p.peek(), p.look(1)
+	if t.is("run", "in") && !p.isWholeOption() {
+		return p.readCapture(), false
+	}
+	if t.is("quiet") && second.is("run", "in") {
+		p.failQuietValue(t, name)
 	}
 	if t.is("json") && second.is("{") {
 		p.next()
 		p.arrives(FormNewJSON, p.placeOf(t))
-		return p.readNewJSON(t.from)
+		return p.readNewJSON(t.from), false
 	}
 	if p.isTemporaryFolder() {
-		return p.readTemporaryFolder()
+		return p.readTemporaryFolder(), false
 	}
 	if p.isAction() {
-		return p.onlyAnswer(p.readAction(asValue))
+		return p.onlyAnswer(p.readAction(asValue)), false
 	}
-	value := p.readAtom("=")
+	read := func(before string) Expr {
+		if takesOption {
+			return p.orOption(func() Expr { return p.readAtom(before) })
+		}
+		return p.readAtom(before)
+	}
+	value = read("=")
 	if p.peek().is("if") {
-		return p.readConditional(name, value, t.from)
+		return p.readConditional(name, value, t.from, read), false
 	}
-	value = p.readMath(value, t.from)
-	p.checkLeftover(value, t)
-	return value
+	return p.readMath(value, t.from), true
+}
+
+// failQuietValue gives the line without the quiet, if the rest of it is a command.
+func (p *parser) failQuietValue(quiet token, name string) {
+	d := diagnostic.New(diagnostic.NotExpected, p.placeOf(quiet), quiet.text).WithCause(diagnostic.Concat(diagnostic.Say("the output goes to "), diagnostic.Outside(name), diagnostic.Say(", so nothing of it appears")))
+	command := p.look(1)
+	if command.is("in") {
+		command = p.look(3) // after the folder
+	}
+	if command.is("run") {
+		start := p.lineStarts[p.lineOf(quiet.from)-1]
+		end, _ := p.restOfLine()
+		d = d.Suggest(p.code(start, quiet.from) + " " + p.code(quiet.to, end))
+	}
+	p.fail(d)
 }
 
 // onlyAnswer refuses an action that changes something where a value goes.
 func (p *parser) onlyAnswer(action *Action) *Action {
 	if !p.broken && Changes(action.Form) {
 		_, verb, _ := strings.Cut(string(action.Form), " ")
-		p.fail(diagnostic.New(diagnostic.NotExpected, action.Verb, verb).Because(verb + " gives back no value"))
+		p.fail(diagnostic.New(diagnostic.NotExpected, action.Verb, verb).WithCause(diagnostic.Concat(diagnostic.Outside(verb), diagnostic.Say(" gives back no value"))))
 	}
 	return action
 }
@@ -450,12 +633,16 @@ func (p *parser) checkLeftover(value Expr, first token) {
 		return
 	}
 	if first.is("now") {
-		p.fail(diagnostic.New(diagnostic.NowForm, p.placeOf(first)).Because(NowForms()))
+		p.fail(diagnostic.New(diagnostic.NowForm, p.placeOf(first)).WithCause(diagnostic.Outside(NowForms())))
 		return
 	}
 	if verbFamily[first.text] != "" && t.is("file", "folder", "text", "list", "json") {
 		p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(first), first.text).
 			Because(`an action comes after what it works on, as in file "…" read`))
+		return
+	}
+	if family := p.familyOf(first, t); family != "" && (p.kindOf(t.text) != 0 || t.kind == quoted && family == "file") {
+		p.failVerbFirst(first, t, family)
 		return
 	}
 	if p.kindOf(first.text) != 0 {
@@ -466,7 +653,17 @@ func (p *parser) checkLeftover(value Expr, first token) {
 		p.unexpected(t, "a variable has its line, as in env "+t.text+": text, and then only its name")
 		return
 	}
-	p.fail(diagnostic.New(diagnostic.ProgramAsValue, p.placeOf(first), first.text))
+	d := diagnostic.New(diagnostic.ProgramAsValue, p.placeOf(first), first.text)
+	if first.is("glob") {
+		p.fail(d.WithCause(diagnostic.Outside(filesCause)).Suggest(""))
+		return
+	}
+	if cause, isForeign := foreignSteps[first.text]; isForeign {
+		d = d.WithCause(diagnostic.Outside(cause)).Suggest("")
+	} else if IsReserved(first.text) {
+		d = d.WithCause(diagnostic.Concat(diagnostic.Outside(first.text), diagnostic.Say(" is a word of dale, and it gives back no value"))).Suggest("")
+	}
+	p.fail(d)
 }
 
 // verbFamily has the family of a verb that a person writes right after the name of a value.
@@ -480,36 +677,70 @@ var verbFamily = map[string]string{
 
 var verbsAlone = []string{"size", "sort", "lines", "upper", "lower", "trim", "floor", "keys", "latest", "read", "sha256", "exists"}
 
+// familyOf gives the family of a verb such as contains for the value that it works on, or "" if the word is no verb.
+func (p *parser) familyOf(verb, on token) string {
+	family := verbFamily[verb.text]
+	switch kind := p.kindOf(on.text); {
+	case verb.kind != word:
+		return ""
+	case verb.is("exists") && strings.ToUpper(on.text) == on.text && on.kind == word:
+		return "env"
+	case verb.is("exists") && on.kind == word && kind == 0:
+		return "program"
+	case verb.is("contains") && kind != listValue && kind != 0:
+		return "text"
+	}
+	return family
+}
+
+// actionEnd gives where an action ends, so that a suggestion has all of it. verb is its verb, and next is what comes after
+// the verb and what it works on.
+func (p *parser) actionEnd(verb, next token) int {
+	switch {
+	case slices.Contains(verbsAlone, verb.text) || next.kind == end:
+		return next.from
+	case verb.is("replace"):
+		to, _ := p.restOfLine()
+		return to
+	case next.is("/") && p.patternEnd(next.from) > 0:
+		to := p.patternEnd(next.from) + 1
+		return to + len(p.patternLetters(to))
+	}
+	return next.to
+}
+
 // missesFamily reports a verb after a plain name, such as files size.
 func (p *parser) missesFamily(name token) bool {
 	verb := p.scan(name.to)
-	family := verbFamily[verb.text]
-	if p.broken || verb.kind != word || family == "" {
+	family := p.familyOf(verb, name)
+	if p.broken || family == "" {
 		return false
 	}
-	if verb.is("exists") && strings.ToUpper(name.text) == name.text {
-		family = "env"
-	}
-	if verb.is("exists") && name.kind == word && family == "file" && p.kindOf(name.text) == 0 {
-		family = "program"
-	}
-	if verb.is("contains") && p.kindOf(name.text) != listValue && p.kindOf(name.text) != 0 {
-		family = "text"
-	}
-	to := verb.to
-	if !slices.Contains(verbsAlone, verb.text) {
-		to = p.scan(verb.to).to
-	}
-	d := diagnostic.New(diagnostic.NeedsFamily, p.placeOf(name), verb.text, family, name.text).
-		Suggest(family + " " + p.piece(name.from, to))
+	to := p.actionEnd(verb, p.scan(verb.to))
+	d := diagnostic.New(diagnostic.NeedsFamily, p.place(name.from, p.trimmed(name.from, to)), verb.text, family, name.text).
+		Suggest(family + " " + p.code(name.from, to))
 	if form := FormOf(family, verb.text); !Arrived(form) {
-		d = d.Because(form.Name() + " comes in version " + Since(form).String()).Suggest("")
+		d = d.WithCause(diagnostic.Concat(diagnostic.Outside(form.Name()), diagnostic.Say(" comes in version "), diagnostic.Outside(Since(form).String()))).Suggest("")
 	}
 	p.fail(d)
 	return true
 }
 
-func (p *parser) readConditional(name string, then Expr, from int) Expr {
+// failVerbFirst reports a verb before what it works on, as in lines name.
+func (p *parser) failVerbFirst(verb, on token, family string) {
+	next := p.scan(on.to)
+	to := p.actionEnd(verb, next)
+	d := diagnostic.New(diagnostic.NotExpected, p.place(verb.from, p.trimmed(verb.from, to)), verb.text)
+	form := FormOf(family, verb.text)
+	if !Arrived(form) {
+		p.fail(d.WithCause(diagnostic.Outside(Advice("the action comes after what it works on, as in "+family+" "+on.text+" "+verb.text, form))))
+		return
+	}
+	right := strings.TrimSpace(family + " " + on.text + " " + verb.text + " " + p.code(next.from, to))
+	p.fail(d.Because("the action comes after what it works on").Suggest(right))
+}
+
+func (p *parser) readConditional(name string, then Expr, from int, read func(before string) Expr) Expr {
 	at := p.next()
 	question := questions{parser: p, place: asQuestionOfValue}.read()
 	if !p.accept("else") {
@@ -518,7 +749,7 @@ func (p *parser) readConditional(name string, then Expr, from int) Expr {
 		}
 		p.fail(diagnostic.New(diagnostic.NoElse, p.placeOf(at), name))
 	}
-	return &Conditional{Then: then, Question: question, Else: p.readAtom("else"), Node: p.node(from, p.pos)}
+	return &Conditional{Then: then, Question: question, Else: read("else"), Node: p.node(from, p.pos)}
 }
 
 // captureOwner is the name of a Capture in the messages.
@@ -528,11 +759,14 @@ const captureOwner = "a run after ="
 func (p *parser) readCapture() Expr {
 	from := p.peek().from
 	node, command := p.readInRun()
-	return &Capture{node, command, p.readSettings(from, captureOwner, false, "timeout").timeout}
+	s := p.readSettings(from, captureOwner, false, "timeout", "on error")
+	return &Capture{Node: node, Command: command, Timeout: s.timeout, OnError: s.onError}
 }
 
 func (p *parser) readNewJSON(from int) *NewJSON {
 	object := &NewJSON{Node: p.node(from, p.pos)}
+	defer func(around bool) { p.inJSON = around }(p.inJSON)
+	p.inJSON = true
 	object.End = p.readLines(p.openBlock(from), func() {
 		if field, ok := p.readField(); ok {
 			object.Fields = append(object.Fields, field)
@@ -578,9 +812,45 @@ var baseTypes = map[string]Kind{
 
 var typeForms = map[Kind]Form{NumberType: FormNumber, VersionType: FormVersionType, JSONType: FormJSONType}
 
+// NearestType gives the type that dale suggests for a word that is no type, as text for string, with the form of its
+// version.
+func NearestType(name string) (string, Form) {
+	known := map[string]string{
+		"string": "text", "str": "text", "int": "number", "integer": "number", "float": "number", "num": "number",
+		"bool": "yes or no", "boolean": "yes or no", "password": "secret", "object": "json", "semver": "version",
+	}[strings.ToLower(name)]
+	if known == "" {
+		known = diagnostic.Nearest(name, []string{"text", "number", "version", "secret", "json", "yes or no"})
+	}
+	return known, map[string]Form{"number": FormNumber, "version": FormVersionType, "json": FormJSONType}[known]
+}
+
+// isSecretWord tells whether a word of a type is secret, or a word for which dale suggests secret, as secrets. Its value
+// is then hidden as the value of a secret, because the person meant one.
+func isSecretWord(word string) bool {
+	near, _ := NearestType(word)
+	return word == "secret" || near == "secret"
+}
+
+// HoldsSecret tells whether a type is secret, or a word that dale corrects to secret.
+func (t Type) HoldsSecret() bool {
+	return t.Kind == SecretType || t.Kind == UnknownType && len(t.Options) == 1 && isSecretWord(t.Options[0].Name)
+}
+
+// withoutQuotes gives an option of a choice as its word, because its quotes change nothing. Any other text stays a text.
+func withoutQuotes(t token) token {
+	if inside := strings.Trim(t.text, `"`); t.kind == quoted && len(inside) == len(t.text)-2 && isAnyName(inside) {
+		t.kind, t.text = word, inside
+	}
+	return t
+}
+
 // readType reads the type of a name.
 func (p *parser) readType(name string) Type {
 	t := p.peek()
+	if p.look(1).is("or", ",", "|", "/") {
+		t = withoutQuotes(t)
+	}
 	switch {
 	case t.kind == end:
 		p.fail(diagnostic.New(diagnostic.NoType, p.place(p.pos-1, p.pos), name))
@@ -590,24 +860,32 @@ func (p *parser) readType(name string) Type {
 		return p.readListType()
 	case t.is("yes"):
 		return p.readYesNoType()
-	case t.kind == quoted:
-		p.failQuotedType(t, name)
-	case t.kind == number || t.kind == version || t.kind == badNumber:
+	case t.kind == quoted && !p.look(1).is("or", ",", "|", "/"):
+		cause := "a type comes after :, and a value after =, as in " + name + ": text = " + t.text
+		if name == "help" {
+			cause = "help has no :, as in help " + t.text
+		}
+		p.unexpected(t, cause)
+	}
+	if option, ok := p.signedChoiceAt(p.pos); ok {
+		next := p.scan(option.to)
+		if next.is("or") {
+			return p.readChoice()
+		}
+		if _, another := p.signedChoiceAt(next.to); another && next.is(",", "|", "/") {
+			p.failChoiceSigns(option.from, next)
+		}
+	}
+	switch {
+	case t.kind == quoted || isDigit(p.at(t.from)) || t.kind == version:
 		p.unexpected(t, choiceForm)
 	case t.kind != word:
 		p.unexpected(t, "a type or a choice comes after :")
 	}
 	p.next()
 	node, options := p.nodeOf(t), []Name{p.nameOf(t)}
-	next := p.peek()
-	if next.is("or") {
-		return p.readChoice(options)
-	}
-	if next.is("[") {
+	if next := p.peek(); next.is("[") {
 		p.unexpected(next, "a list is written as list of TYPE")
-	}
-	if next.is(",", "|", "/") && p.look(1).kind == word {
-		p.failChoiceSigns(t.from, next)
 	}
 	kind, known := baseTypes[t.text]
 	if !known {
@@ -620,41 +898,21 @@ func (p *parser) readType(name string) Type {
 // failChoiceSigns reports a, b or a | b as a type. from is where the first choice starts.
 func (p *parser) failChoiceSigns(from int, sign token) {
 	to := sign.from
-	for next := sign; next.is(sign.text) && p.scan(next.to).kind == word; next = p.scan(to) {
-		to = p.scan(next.to).to
+	for next := sign; next.is(sign.text); next = p.scan(to) {
+		option, ok := p.signedChoiceAt(next.to)
+		if !ok {
+			break
+		}
+		to = option.to
 	}
-	all := strings.Join(strings.Fields(strings.ReplaceAll(p.piece(from, to), sign.text, " or ")), " ")
+	all := strings.Join(strings.Fields(strings.NewReplacer(sign.text, " or ", `"`, "").Replace(p.code(from, to))), " ")
+	if looksLikeSecret(strings.Split(all, " or ")) {
+		all = ""
+	}
 	p.fail(diagnostic.New(diagnostic.ChoiceComma, p.place(from, to)).Suggest(all))
 }
 
-const choiceForm = "a choice is a word that starts with a letter, such as v18"
-
-// failQuotedType reports "a" or "b" as a type, or a value that comes right after the :.
-func (p *parser) failQuotedType(t token, name string) {
-	option := strings.Trim(t.text, `"`)
-	if !p.look(1).is("or", ",") {
-		cause := "a type comes after :, and a value after =, as in " + name + ": text = " + t.text
-		if name == "help" {
-			cause = "help has no :, as in help " + t.text
-		}
-		p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(t), t.text).Because(cause))
-		return
-	}
-	var options []string
-	to := t.to
-	for next := t; next.kind == quoted || next.kind == word || next.is(","); next = p.scan(to) {
-		if !next.is("or", ",") {
-			options = append(options, strings.Trim(next.text, `"`))
-		}
-		to = next.to
-	}
-	d := diagnostic.New(diagnostic.ChoiceQuotes, p.place(t.from, to), option)
-	if slices.ContainsFunc(options, func(option string) bool { return !isAnyName(option) }) {
-		p.fail(d.Because(choiceForm).Suggest(""))
-		return
-	}
-	p.fail(d.Suggest(strings.Join(options, " or ")))
-}
+const choiceForm = "a choice has two options or more, such as 18 or 20. An option has letters, digits, dots, - and _"
 
 func (p *parser) readListType() Type {
 	list := p.next()
@@ -667,28 +925,58 @@ func (p *parser) readListType() Type {
 	}
 	item := p.readType("list")
 	if item.Kind == ChoiceType {
-		p.fail(diagnostic.New(diagnostic.NotExpected, item.At, "a choice").Because("the items of a list have a type, such as text"))
+		p.fail(diagnostic.Unexpected(item.At, "a choice").Because("the items of a list have a type, such as text"))
 	}
 	item.Node, item.List = p.node(list.from, p.pos), true
 	return item
 }
 
 func (p *parser) readYesNoType() Type {
-	from := p.next().from
-	if !p.accept("or") || !p.accept("no") {
-		p.unexpectedOrMissing("or no", "the type is written yes or no")
+	from, cause := p.next().from, "the type is written yes or no"
+	if other := withoutQuotes(p.look(1)); p.peek().is("or") && other.kind == word && !other.is("yes", "no") {
+		cause += yesLater(other, "yes")
+	}
+	if p.accept("or") && withoutQuotes(p.peek()).is("no") {
+		p.next()
+	} else {
+		p.unexpectedOrMissing("or no", cause)
+	}
+	if third := withoutQuotes(p.look(1)); p.peek().is("or") && third.kind == word && !third.is("yes", "no") {
+		p.unexpected(p.peek(), cause+yesLater(third, "yes or no"))
 	}
 	return Type{Node: p.node(from, p.pos), Kind: YesNoType}
 }
 
-func (p *parser) readChoice(options []Name) Type {
-	for p.accept("or") {
-		t := p.peek()
-		if t.kind != word || t.text[0] == '@' {
+// yesLater says how to write a choice that starts with yes, which is always the type.
+func yesLater(other token, options string) string {
+	return ". In a choice, another option goes before yes, as in " + other.text + " or " + options
+}
+
+// looksLikeSecret tells whether the options are secret and nil, or secret and text, which a person writes for a secret that
+// can be missing. As a choice of two words, dale would show the value.
+func looksLikeSecret(options []string) bool {
+	return len(options) == 2 && slices.Contains(options, "secret") && (slices.Contains(options, "nil") || slices.Contains(options, "text"))
+}
+
+func (p *parser) readChoice() Type {
+	var options []Name
+	var plain []string
+	for len(options) == 0 || p.accept("or") {
+		option, ok := p.choiceAt(p.pos)
+		if !ok {
 			p.unexpectedOrMissing("a choice", choiceForm)
+			break
 		}
-		p.next()
-		options = append(options, p.nameOf(t))
+		p.cross()
+		p.pos = option.to
+		options = append(options, p.nameOf(option))
+		plain = append(plain, p.raw(option.from, option.to)) // with its quotes, which say that it is an option
+	}
+	if looksLikeSecret(plain) {
+		at := upTo(options[0].At, options[1].At)
+		p.fail(diagnostic.Unexpected(at, "or").
+			Because(`the type secret goes alone. A secret that can be missing has the default "", as in TOKEN: secret = ""`))
+		return Type{Node: Node{at}, Kind: SecretType} // so each other error hides the value
 	}
 	if p.options[p.scope] == nil {
 		p.options[p.scope] = map[string]bool{}

@@ -75,11 +75,50 @@ func NewList(items ...Value) Value {
 	return build(List, body{items: slices.Clone(items)})
 }
 
+// textList gives a list of texts, all of them secret if one of the sources is, and all of them written if tasks.dale
+// has every source.
+func textList(texts []string, sources ...Value) Value {
+	if allWritten(sources) {
+		return build(List, body{items: manyTexts(texts, "", diagnostic.FromFile)})
+	}
+	return build(List, body{items: manyTexts(texts, firstSecret(sources), diagnostic.Outside)})
+}
+
+// manyTexts makes the items together, because one at a time takes three pieces of memory for each line of a large text.
+// Equal items of one byte or none share their memory, because a text can give millions of them, as with extract /./g.
+func manyTexts(texts []string, secret string, origin func(string) diagnostic.Text) []Value {
+	items, long := make([]Value, len(texts)), 0
+	for _, text := range texts {
+		if len(text) > 1 {
+			long++
+		}
+	}
+	bodies, refs, parts := make([]body, long), make([]*body, long), make([]part, long)
+	short := map[string]Value{}
+	next := 0
+	for i, text := range texts {
+		if len(text) <= 1 {
+			shared, seen := short[text]
+			if !seen {
+				shared = build(Text, body{parts: []part{{text: origin(text), secret: secret}}})
+				short[text] = shared
+			}
+			items[i] = shared
+			continue
+		}
+		parts[next] = part{text: origin(text), secret: secret}
+		bodies[next].parts = parts[next : next+1 : next+1]
+		refs[next] = &bodies[next]
+		items[i] = Value{kind: Text, ref: &refs[next]}
+		next++
+	}
+	return items
+}
+
 // NewFound gives the paths of a search for files, such as src/*.ts, so that a message can name it. A secret in the
-// folder or in the pattern is in each path too.
+// folder or in the pattern is in each path too. The disk has the paths, so they are never written in tasks.dale.
 func NewFound(search diagnostic.Text, paths []string, folderAndPattern ...Value) Value {
-	found := build(List, body{items: textList(paths).content().items, search: search})
-	return concealLike(found, folderAndPattern...)
+	return build(List, body{items: manyTexts(paths, firstSecret(folderAndPattern), diagnostic.Outside), search: search})
 }
 
 // Search is empty for a list that does not come from NewFound.
@@ -209,20 +248,31 @@ func (v Value) secretName() string {
 // derive keeps secret what an action takes from a secret, and keeps written what it takes only from the file. sources
 // has each value that the result depends on.
 func derive(result Value, sources ...Value) Value {
-	if !slices.ContainsFunc(sources, func(source Value) bool { return !source.isWritten() }) {
+	if allWritten(sources) {
 		return result.written()
 	}
 	return concealLike(result, sources...)
 }
 
+func allWritten(sources []Value) bool {
+	return !slices.ContainsFunc(sources, func(source Value) bool { return !source.isWritten() })
+}
+
 // concealLike is derive for a result that also depends on something else, such as the disk.
 func concealLike(result Value, sources ...Value) Value {
-	for _, source := range sources {
-		if name := source.secretName(); name != "" {
-			return result.Conceal(name)
-		}
+	if name := firstSecret(sources); name != "" {
+		return result.Conceal(name)
 	}
 	return result
+}
+
+func firstSecret(sources []Value) string {
+	for _, source := range sources {
+		if name := source.secretName(); name != "" {
+			return name
+		}
+	}
+	return ""
 }
 
 // isWritten tells whether tasks.dale has all of the value.

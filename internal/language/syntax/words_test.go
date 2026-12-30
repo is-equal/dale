@@ -114,7 +114,6 @@ func TestAFormOfALaterVersionIsAnErrorWithItsVersion(t *testing.T) {
 		{FormNumber, inTask(`x: number = "a"`)},
 		{FormVersionType, inTask("x = 1.2.3")},
 		{FormVersionType, inTask(`x: version = "a"`)},
-		{FormVersionType, inTask("if a is 1.x {")},
 		{FormJSONType, inTask(`x: json = "a"`)},
 		{FormNil, inTask("x = nil")},
 		{FormCompare, inTask("if a < b {")},

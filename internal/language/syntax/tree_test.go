@@ -59,6 +59,7 @@ func TestAPieceWithTwoReadingsHasOne(t *testing.T) {
 func TestATypeFollowedByOrIsAnOption(t *testing.T) {
 	for source, want := range map[string]Type{
 		"text or html": {Kind: ChoiceType}, "yes or no": {Kind: YesNoType}, "list or tree": {Kind: ChoiceType},
+		`"text" or "html"`: {Kind: ChoiceType}, `"18" or t3.micro or "3.10"`: {Kind: ChoiceType}, `a or "yes"`: {Kind: ChoiceType}, `"yes" or "no"`: {Kind: YesNoType}, `"list" or tree`: {Kind: ChoiceType},
 		"list of text": {Kind: TextType, List: true}, "secret": {Kind: SecretType}, "production": {Kind: UnknownType},
 	} {
 		task := onlyTask(t, "task t {\n  param x: "+source+"\n  print x\n}")
@@ -206,21 +207,66 @@ func TestTheErrorsOfAFile(t *testing.T) {
 		},
 		"else in the line below the }": {
 			"task a {\n  if x {\n    run b\n  }\n  else {\n    npm c\n  }\n}\n",
-			"5 not-expected, 6 not-a-step",
+			"6 not-a-step",
 		},
+		"an else after another step": {"task a {\n  if x {\n    run b\n  }\n  run c\n  else {\n    run d\n  }\n}\n", "6 not-expected"},
+		"two else":                   {"task a {\n  if x {\n    run b\n  }\n  else {\n    run c\n  }\n  else {\n    run d\n  }\n}\n", "8 not-expected"},
+		"a wrong if with its else below": {
+			"task a {\n  if x == y {\n    run b\n  }\n  # c\n  else {\n    npm c\n  }\n}\ntask d {\n  npm e\n}\n", "2 not-in-language, 7 not-a-step, 11 not-a-step",
+		},
+		"elif in the line below":        {"task a {\n  if x {\n    run b\n  }\n  elif y {\n    run c\n  }\n}\n", "5 not-in-language"},
 		"a second { for the same block": {"task a {\n{\n  run b\n}\n", "2 not-expected"},
-		"a wrong line with no } keeps the error of an empty block": {
-			"task a {\n  if x {\n}\n  npm {\n", "2 empty-block",
+		"an empty block does not hide the mistake of another line": {
+			"task a {\n  if x {\n}\n  npm {\n", "2 empty-block, 4 unknown-block",
 		},
-		"a list over many lines":      {"task a {\n  x = [\n    \"b\",\n    \"c\"\n  ]\n}\n", "2 missing-part"},
-		"an open text over two lines": {"task a {\n  print \"b\n  c\"\n}\n", "2 open-quote"},
-		"the if of a shell":           {"task a {\n  if x is y then\n    print \"b\"\n  fi\n}\n", "2 not-in-language"},
-		"the for of a shell":          {"task a {\n  for a in b c; do\n    echo $a\n  done\n}\n", "2 not-expected"},
+		"a list without its ]":               {"task a {\n  x = [\"b\",\n  run c\n}\ntask d {\n  npm e\n}\n", "2 missing-part, 6 not-a-step"},
+		"a list open at the end of the task": {"task a {\n  x = [\n    \"b\"\n}\ntask d {\n  npm e\n}\n", "3 missing-part, 6 not-a-step"},
+		"a list open before a value":         {"task a {\n  x = [\"b\"\n  c = \"d\"\n  if e {\n    npm f\n  }\n}\n", "2 missing-part, 5 not-a-step"},
+		"a list open at the top":             {"x = [\"a\"\n\ntask b {\n  npm c\n}\n", "1 missing-part, 4 not-a-step"},
+		"a list open at the end of the file": {"x = [", "1 missing-part"},
+		"a missing comma between two lines":  {"task a {\n  x = [\n    \"b\"\n    \"c\",\n  ]\n  run d\n}\ntask e {\n  npm f\n}\n", "4 not-expected, 9 not-a-step"},
+		"a wrong item keeps the block of its for": {
+			"task a {\n  for x in [\n    b.txt,\n    \"c\"\n  ] {\n    run d\n  }\n}\ntask e {\n  npm f\n}\n", "3 not-a-value, 10 not-a-step",
+		},
+		"a question without its )":          {"task a {\n  if (b and\n    c\n  run d\n}\ntask e {\n  npm f\n}\n", "3 missing-part, 7 not-a-step"},
+		"a question open before a value":    {"task a {\n  if (b\n  c = d\n}\ntask e {\n  npm f\n}\n", "2 missing-part, 6 not-a-step"},
+		"a question open before a variable": {"task a {\n  if (b\n  env C = \"d\"\n}\n", "2 missing-part"},
+		"a question open at the end":        {"task a {\n  if (b\n}\n", "2 missing-part"},
+		"a ) missing before the {":          {"task a {\n  if (b\n    and c {\n    run d\n  }\n}\ntask e {\n  npm f\n}\n", "3 not-expected, 8 not-a-step"},
+		"two questions with no joint":       {"task a {\n  if (b\n    c) {\n    run d\n  }\n}\n", "3 not-expected"},
+		"a wrong sign in the first line":    {"task a {\n  if (b == c\n    and d) {\n    run e\n  }\n}\ntask f {\n  npm g\n}\n", "2 not-in-language, 8 not-a-step"},
+		"a line break outside the ( )":      {"task a {\n  if b\n    and c {\n    run d\n  }\n}\n", "2 no-block"},
+		"an and after the {":                {"task a {\n  if b {\n    and c\n  }\n}\n", "3 not-in-language"},
+		"two commas":                        {"x = [\"a\",, \"b\"]\n", "1 not-expected"},
+		"only a comma":                      {"x = [\n  ,\n]\n", "2 not-expected"},
+		"an open text over two lines":       {"task a {\n  print \"b\n  c\"\n}\n", "2 open-quote"},
+		"the if of a shell":                 {"task a {\n  if x is y then\n    print \"b\"\n  fi\n}\n", "2 not-in-language"},
+		"the for of a shell":                {"task a {\n  for a in b c; do\n    echo $a\n  done\n}\n", "2 not-expected"},
 		"elif keeps the block open": {
 			"task a {\n  if x is \"a\" {\n    run b\n  } elif x is \"b\" {\n    run c\n  }\n}\n", "4 not-in-language",
 		},
+		"a wrong step on one line hides nothing after the line": {
+			"task a {\n  if x { npm b }\n}\ntask c { npm d }\ntask e { run f }\n", "2 not-a-step, 4 not-a-step",
+		},
+		"a wrong step on one line does not hide its else": {
+			"task a {\n  if x { npm b } else {\n    run c\n  }\n}\ntask d {\n  npm e\n}\n", "2 not-a-step, 7 not-a-step",
+		},
+		"a step beside the { and more below": {
+			"task a {\n  if x { run b\n    run c\n  }\n}\ntask d {\n  npm e\n}\n", "2 missing-part, 7 not-a-step",
+		},
+		"a step beside the { and the } below": {
+			"task a { run b\n}\ntask d {\n  npm e\n}\n", "1 missing-part, 4 not-a-step",
+		},
+		"a forgotten } on one line does not take the } of the task": {
+			"task a {\n  if x { run b\n  run c\n}\ntask d {\n  npm e\n}\n", "2 missing-part, 6 not-a-step",
+		},
+		"a block of many lines inside one line": {
+			"task a {\n  if x { for y in z {\n    run b\n  } }\n  if x { for y in z {\n    run b\n  }\n  }\n}\ntask d {\n  npm e\n}\n",
+			"2 missing-part, 5 missing-part, 11 not-a-step",
+		},
+		"200 levels on one line":                 {"task a { " + strings.Repeat("if x { ", 200) + "run b" + strings.Repeat(" }", 201), "1 not-expected"},
 		"a task after }":                         {"task a {\n  run b\n} task c {\n  run d\n}\n", "3 not-expected"},
-		"a task in a task":                       {"task a {\n  task b {\n    run c\n  }\n}\n", "1 open-block"},
+		"a task in a task":                       {"task a {\n  task b {\n    run c\n  }\n}\n", "2 not-expected"},
 		"a comment after a \\":                   {"task a {\n  run b \\\n  # c\n  d\n}\n", "2 bad-continuation"},
 		"a word of dale as a name":               {"task a {\n  is = \"x\"\n  print is\n}\n", "2 reserved"},
 		"a file with \\r\\n has the same places": {"task a {\r\n  run b\r\n  npm c\r\n}\r\n", "3 not-a-step"},

@@ -50,11 +50,12 @@ func CompilePattern(source Value, letters string) (*Pattern, error) {
 	return p, nil
 }
 
-// The message of RE2 quotes a piece of the pattern, so a secret pattern keeps only the reason.
+// The message of RE2 quotes a piece of the pattern. Only a pattern that tasks.dale has shows it: a value inside has a \
+// before each sign, so the screen does not find a secret in it.
 func badPattern(source Value, err error) error {
 	e := failure(diagnostic.BadPattern, source)
-	e.Detail = err.Error()
-	if source.secretName() == "" {
+	e.Detail = strings.TrimPrefix(err.Error(), "error parsing regexp: ")
+	if source.isWritten() {
 		return e
 	}
 	e.Detail = ""
@@ -85,8 +86,9 @@ func Extract(text Value, p *Pattern) (Value, error) {
 		return Value{}, failure(diagnostic.TwoGroups, p.source)
 	}
 	s := text.Reveal()
-	var found []string
-	for _, m := range p.find(s, p.limit()) {
+	matches := p.find(s, p.limit())
+	found := make([]string, 0, len(matches))
+	for _, m := range matches {
 		piece := m[len(m)-2:]
 		if piece[0] < 0 {
 			found = append(found, "")
@@ -95,7 +97,7 @@ func Extract(text Value, p *Pattern) (Value, error) {
 		found = append(found, s[piece[0]:piece[1]])
 	}
 	if p.all {
-		return derive(textList(found), text, p.source), nil
+		return textList(found, text, p.source), nil
 	}
 	if len(found) == 0 {
 		return Value{}, failure(diagnostic.NothingExtracted, text)

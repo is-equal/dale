@@ -27,21 +27,9 @@ func kind(err error) version.Kind {
 	return ""
 }
 
-func TestPrecedenceFollowsTheExamplesOfSemverOrg(t *testing.T) {
-	ordered := strings.Fields("1.0.0-alpha 1.0.0-alpha.1 1.0.0-alpha.beta 1.0.0-beta 1.0.0-beta.2 " +
-		"1.0.0-beta.11 1.0.0-rc.1 1.0.0 1.9.0 1.10.0 1.11.0 2.0.0 2.1.0 2.1.1")
-	for i, a := range ordered {
-		for j, b := range ordered {
-			if got, want := version.Compare(parse(t, a), parse(t, b)), max(-1, min(1, i-j)); got != want {
-				t.Errorf("Compare(%s, %s) = %d, want %d", a, b, got, want)
-			}
-		}
-	}
-}
-
 func TestStrictVersionsHaveTheOrderOfTheGoTools(t *testing.T) {
 	cores := strings.Fields("0.0.0 0.0.1 0.10.0 0.9.0 1.0.0 18446744073709551616.0.0 18446744073709551615.0.0")
-	ends := append(strings.Fields("-0 -1 -2 -10 -a -a.1 -a.b -a.1.0 -1a -A -- -18446744073709551616 +b -a+b"), "")
+	ends := append(strings.Fields("-0 -1 -2 -10 -a -a.1 -a.b -a.1.0 -a.2 -a.10 -r2 -r100 -1a -A -- -18446744073709551616 +b -a+b"), "")
 	var all []string
 	for _, core := range cores {
 		for _, end := range ends {

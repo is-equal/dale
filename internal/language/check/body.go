@@ -16,21 +16,27 @@ type body struct {
 	scope    string
 	function *Function
 	// first and nils come from assigned.
-	first map[string]diagnostic.Place
+	first map[string]firstValue
 	nils  map[string]string
 	// declared has the place of each param and of each variable of the header, also before its line.
 	declared map[string]diagnostic.Place
 	// created has each name that must have a use.
 	created map[string]*named
 	used    map[string]bool
-	// inBlock has the lines env NAME: type that are inside a block, by the name.
+	// beganEmpty has the names whose first value is [].
+	beganEmpty map[string]bool
+	// inBlock has the lines env NAME: type that are inside a block other than an if, by the name.
 	inBlock map[string]*syntax.EnvDecl
+	// inIfs has the variables that an if declares.
+	inIfs []Variable
 	// unknowns has the names that do not exist and already have an error.
 	unknowns map[string]bool
 	// warned has the names whose words already gave a warning about a secret.
 	warned map[string]bool
 	// reads and changesTop have names of the top.
-	reads      map[string]bool
+	reads map[string]bool
+	// slips has the calls that do not pass a value.
+	slips      []slip
 	changesTop map[string]bool
 	usesArgs   bool
 	// takesPipe is the @pipe of a line that can read it, or nil.
@@ -56,14 +62,14 @@ type returned struct {
 type surroundings struct {
 	// nested is false in the body itself.
 	nested bool
+	// onlyIfs tells whether only ifs are between the step and the body.
+	onlyIfs bool
 	// noConfirm names the block that takes no confirm. It is empty where confirm can go.
 	noConfirm string
 	// noExit names the block that takes no on exit. It is empty in the body, in an if and in an in.
 	noExit string
 	// goesOn tells whether a step of the task or of the function comes after the block.
-	goesOn bool
-	// inFolder tells whether an in is around.
-	inFolder bool
+	goesOn   bool
 	loop     bool
 	exitCode bool
 	output   outputSource
@@ -71,7 +77,7 @@ type surroundings struct {
 
 // outputSource is where @output comes from.
 type outputSource struct {
-	// step is the Run or the Check that gives it, or nil.
+	// step is the one whose command gives it, or nil: a Run, a Check, or name = run ….
 	step syntax.Step
 	// failed tells whether the steps are the ones of its on error.
 	failed bool
@@ -80,7 +86,8 @@ type outputSource struct {
 func (c *checker) newBody(scope string, steps []syntax.Step) *body {
 	b := &body{
 		checker: c, scope: scope,
-		created: map[string]*named{}, used: map[string]bool{}, unknowns: map[string]bool{}, warned: map[string]bool{},
+		beganEmpty: map[string]bool{},
+		created:    map[string]*named{}, used: map[string]bool{}, unknowns: map[string]bool{}, warned: map[string]bool{},
 		inBlock: map[string]*syntax.EnvDecl{}, reads: map[string]bool{}, changesTop: map[string]bool{},
 	}
 	b.first, b.nils = assigned(steps)
@@ -148,7 +155,8 @@ func (c *checker) checkTask(task *Task) *body {
 	b.inNeeds = false
 	b.steps(decl.Body.Steps, st)
 	b.reportNeverUsed()
-	task.UsesArgs = b.usesArgs
+	task.UsesArgs, task.inIfs = b.usesArgs, b.inIfs
+	c.markCalledSecrets(decl.Env, decl.Body.Steps)
 	return b
 }
 
@@ -160,13 +168,13 @@ func (c *checker) checkFunction(function *Function) *body {
 	decl := function.Decl
 	b := c.newBody(functionScope(decl.Name.Name), decl.Body.Steps)
 	b.function = function
-	b.here.noConfirm = "a function"
 	st := b.start(decl.Params, decl.Env)
 	function.Params, function.Env = b.header(decl.Params, decl.Env, st)
 	_, ends := b.steps(decl.Body.Steps, st)
 	b.reportNeverUsed()
-	function.Returns = b.result(ends)
-	function.startsInRoot = c.startsInRoot(decl.Body.Steps)
+	function.Returns, function.inIfs, function.usesArgs = b.result(ends), b.inIfs, b.usesArgs
+	function.asks, function.passed = c.asks(decl.Body.Steps), c.passedTo(function)
+	c.markCalledSecrets(decl.Env, decl.Body.Steps)
 	return b
 }
 
@@ -236,13 +244,14 @@ func (b *body) declareEnv(decl *syntax.EnvDecl, st state) Variable {
 		b.reportEnvList(decl.Type.At)
 	}
 	if typ.Kind == syntax.JSONType && !typ.List {
-		b.report(diagnostic.New(diagnostic.NotExpected, decl.Type.At, "json",
-			"read a text, and then write "+strings.ToLower(name)+"_json: json = "+name))
+		b.report(diagnostic.Unexpected(decl.Type.At, "json").
+			WithCause(diagnostic.Outside("read a text, and then write " + strings.ToLower(name) + "_json: json = " + name)))
 	}
-	return b.declare(&decl.Name, &named{role: EnvValue, typ: typ}, decl.Default, "env ", st)
+	return b.declare(&decl.Name, &named{role: EnvValue, typ: typ, decl: decl}, decl.Default, "env ", st)
 }
 
-// EnvInBlock is the error of env NAME: type inside a block. The task cannot run, but the other tasks of the file can.
+// EnvInBlock is the error of env NAME: type inside a block other than an if. The task cannot run, but the other tasks of
+// the file can.
 func EnvInBlock(decl *syntax.EnvDecl) diagnostic.Problem {
 	name := decl.Name.Name
 	d := diagnostic.New(diagnostic.EnvPlace, decl.At, name)
@@ -256,26 +265,97 @@ func EnvInBlock(decl *syntax.EnvDecl) diagnostic.Problem {
 // declare creates a param or a variable. line is the start of its line.
 func (b *body) declare(name *syntax.Name, v *named, value syntax.Expr, line string, st state) Variable {
 	if value != nil && !b.canBeDefault(value, v.typ, st) {
-		b.report(wrongDefault(value.Place(), b.raw(value.Place()), name.Name, v))
+		b.report(wrongDefault(value.Place(), v.typ.asWritten(b.raw(value.Place())), name.Name, v))
 	}
-	v.name, v.at = name.Name, name.At
-	b.warnSecretName(*name, v.typ, line+name.Name+": secret")
-	if b.isFree(st, *name, roleName(v.role)) {
+	b.reportDefaultOfName(name.Name, v, value, st)
+	v.name, v.at, v.hasSecretType, v.first = name.Name, name.At, v.typ.Secret, value
+	secret := line + name.Name + ": secret"
+	if value != nil && isEmptyDefault(value) { // the only default of a secret
+		secret += ` = ""`
+	}
+	b.warnSecretName(*name, v.typ, secret)
+	if b.isDeclaredAgain(st, v) || b.isFree(st, *name, roleName(v.role)) {
 		b.create(st, v, holding{known: true})
 	}
 	b.mean(name, v.role, v.typ, true)
 	return Variable{Name: name.Name, Type: v.typ, Default: value, Place: name.At}
 }
 
+// reportDefaultOfName looks at a default that is a name, as in param ci: yes or no = CI, and at the text that the file writes for
+// that name. A text that does not fit stops each call that uses it.
+func (b *body) reportDefaultOfName(name string, v *named, value syntax.Expr, st state) {
+	from, isName := value.(*syntax.Name)
+	if !isName || v.typ.List || slices.Contains(v.typ.Options, from.Name) {
+		return
+	}
+	text, isFixed, found := writtenFor(from, st)
+	if found && !v.typ.readsVariable(text) {
+		if isFixed {
+			b.report(wrongDefault(from.At, diagnostic.Quoted(text), name, v))
+			return
+		}
+		b.report(diagnostic.New(diagnostic.WarnFit, from.At, from.Name, diagnostic.Quoted(text), name).
+			WithCause(diagnostic.Concat(diagnostic.Say("if nobody gives "), diagnostic.Outside(from.Name), diagnostic.Say(" a value, the call stops, because "), diagnostic.Outside(v.typ.acceptsOutside(name)))))
+		return
+	}
+	if refused := refusedOptions(from, v.typ, st); len(refused) > 0 {
+		options := choiceOf(refused...).options()
+		b.report(diagnostic.New(diagnostic.WarnFit, from.At, from.Name, options, name).
+			WithCause(diagnostic.Concat(diagnostic.Say("if "), diagnostic.Outside(from.Name), diagnostic.Say(" is "), diagnostic.Outside(options), diagnostic.Say(", the call stops, because "), diagnostic.Outside(v.typ.acceptsOutside(name)))))
+	}
+}
+
+// refusedOptions gives the options of a name that the call or the environment can choose, and that a type does not accept.
+func refusedOptions(from *syntax.Name, typ Type, st state) []string {
+	h, exists := st.get(from.Name)
+	if !exists || h.value.hasSecretType || h.value.typ.List || !canGetOther(h.value) {
+		return nil
+	}
+	return slices.DeleteFunc(slices.Clone(wordsOf(h.value.typ)), typ.readsVariable)
+}
+
+// canGetOther tells whether a call or the environment can give a name another value than the one of the file.
+func canGetOther(v *named) bool {
+	return v.role == ParamValue || v.role == EnvValue && v.fixed == ""
+}
+
+// writtenFor gives the text that a name has if nobody gives it another one. isFixed is false if a call or the environment can.
+func writtenFor(name *syntax.Name, st state) (text string, isFixed, found bool) {
+	return writtenAfter(name, st, map[string]bool{})
+}
+
+// writtenAfter is writtenFor with the names that it already followed, because x = y and y = x hold no text.
+func writtenAfter(name *syntax.Name, st state, seen map[string]bool) (text string, isFixed, found bool) {
+	h, exists := st.get(name.Name)
+	// A secret holds no text that a message can show.
+	if !exists || seen[name.Name] || h.value.hasSecretType {
+		return "", false, false
+	}
+	seen[name.Name] = true
+	from, isName := h.value.first.(*syntax.Name)
+	switch {
+	case isName && !slices.Contains(h.value.typ.Options, from.Name):
+		text, isFixed, found = writtenAfter(from, st, seen)
+	case len(wordsOf(h.value.typ)) > 0:
+		// An option goes with or without quotes, and yes and no have no quotes.
+		text, found = optionWord(h.value.first)
+		isFixed = true
+	default:
+		text, found = constantText(h.value.first)
+		isFixed = true
+	}
+	return text, isFixed && !canGetOther(h.value), found
+}
+
 func wrongDefault(at diagnostic.Place, value, name string, v *named) diagnostic.Problem {
 	if v.role == ParamValue {
 		return notAValueOf(at, value, name, v.typ)
 	}
-	return diagnostic.New(diagnostic.EnvValue, at, value, name).Because(v.typ.accepts(name)).Suggest(v.typ.nearest(value))
+	return diagnostic.New(diagnostic.EnvValue, at, value, name).WithCause(diagnostic.Outside(v.typ.accepts(name))).Suggest(v.typ.nearest(value))
 }
 
 func notAValueOf(at diagnostic.Place, value, param string, typ Type) diagnostic.Problem {
-	return diagnostic.New(diagnostic.NotAValueOf, at, value, param).Because(typ.accepts(param)).Suggest(typ.nearest(value))
+	return diagnostic.New(diagnostic.NotAValueOf, at, value, param).WithCause(diagnostic.Outside(typ.accepts(param))).Suggest(typ.nearest(value))
 }
 
 // written gives the type that the file writes.
@@ -295,28 +375,25 @@ func (b *body) written(t syntax.Type) Type {
 		types := strings.Join(syntax.WordsNow([]string{"text", "number", "version", "secret", "json"}), ", ")
 		d := diagnostic.New(diagnostic.UnknownType, name.At, name.Name, types, near)
 		if !syntax.Arrived(form) {
-			d = d.Because(near + " comes in version " + syntax.Since(form).String() + ". Until then, a text holds it").Suggest("text")
+			d = d.WithCause(diagnostic.Concat(diagnostic.Outside(near), diagnostic.Say(" comes in version "), diagnostic.Outside(syntax.Since(form).String()), diagnostic.Say(". Until then, a text holds it"))).Suggest("text")
 		}
 		b.report(d)
 	}
 	return typ
 }
 
-func nearestType(name string) (string, syntax.Form) {
-	known := map[string]string{
-		"string": "text", "str": "text", "int": "number", "integer": "number", "float": "number", "num": "number",
-		"bool": "yes or no", "boolean": "yes or no", "password": "secret", "object": "json", "semver": "version",
-	}[strings.ToLower(name)]
-	if known == "" {
-		known = diagnostic.Nearest(name, []string{"text", "number", "version", "secret", "json", "yes or no"})
-	}
-	return known, map[string]syntax.Form{"number": syntax.FormNumber, "version": syntax.FormVersionType, "json": syntax.FormJSONType}[known]
-}
+func nearestType(name string) (string, syntax.Form) { return syntax.NearestType(name) }
 
 // canBeDefault tells whether a type takes the default. It is true too for a default that has another error.
 func (b *body) canBeDefault(e syntax.Expr, typ Type, st state) bool {
 	if typ.Secret && !isEmptyDefault(e) {
-		b.report(diagnostic.New(diagnostic.BadDefault, e.Place()))
+		d := diagnostic.New(diagnostic.BadDefault, e.Place())
+		if !syntax.IsWritten(e) { // a name shows no secret, and the parser hides each written one, see syntax.File.WithSecrets
+			b.value(e, st, typ) // a name that does not exist has its own error
+			d = d.WithMessage(diagnostic.Say(`the only default of a secret is ""`)).
+				Because("a secret gets its value from the call or from the environment")
+		}
+		b.report(d)
 		return true
 	}
 	if typ.Kind == syntax.ChoiceType && !typ.List {
@@ -340,23 +417,27 @@ func isEmptyDefault(e syntax.Expr) bool {
 }
 
 func (b *body) canBeOption(e syntax.Expr, typ Type, st state) bool {
-	if text, ok := constantText(e); ok && slices.Contains(typ.Options, text) {
-		b.report(diagnostic.New(diagnostic.ChoiceQuotes, e.Place(), text).Because("the options are " + typ.options()).Suggest(text))
-		return true
-	}
 	if word, ok := optionWord(e); ok && slices.Contains(typ.Options, word) {
 		b.value(e, st, typ)
 		return true
+	}
+	if option, ok := optionOf(e); ok {
+		b.record(e, typ, true)
+		return slices.Contains(typ.Options, option)
 	}
 	name, ok := e.(*syntax.Name)
 	if !ok {
 		return false
 	}
+	if ready, isReady := readyValues[name.Name]; isReady && !ready.typ.List && ready.typ.canBecome(typ) {
+		b.read(name, st, reading{})
+		return true
+	}
 	if _, exists := st.get(name.Name); !exists {
 		return false
 	}
 	got := b.read(name, st, reading{})
-	return got.unknown() || !got.List && isWords(got.Kind)
+	return got.unknown() || !got.List && got.canBecome(typ)
 }
 
 // constantText gives a text that has no ${ }.

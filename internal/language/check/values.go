@@ -16,10 +16,25 @@ func (b *body) value(e syntax.Expr, st state, want Type) Type {
 	return b.record(e, typ, known)
 }
 
+// valueOfName is value for a place that takes the name of a value and no text.
+func (b *body) valueOfName(e syntax.Expr, st state, want Type) Type {
+	if name, ok := e.(*syntax.Name); ok {
+		return b.read(name, st, reading{place: onlyAName})
+	}
+	return b.value(e, st, want)
+}
+
 func (b *body) typeOf(e syntax.Expr, st state, want Type) (typ Type, known bool) {
+	if option, ok := optionOf(e); ok && want.Kind == syntax.ChoiceType && !want.List && want.Options != nil {
+		return b.option(e, option, want), true
+	}
 	switch e := e.(type) {
 	case *syntax.Text:
-		return b.parts(e.Parts, st)
+		typ, known = b.parts(e.Parts, st)
+		if text, constant := constantText(e); constant {
+			typ = writtenIn(text, want)
+		}
+		return typ, known
 	case *syntax.Number:
 		if want.Kind == syntax.VersionType && !want.List {
 			return versionType, true
@@ -27,6 +42,8 @@ func (b *body) typeOf(e syntax.Expr, st state, want Type) (typ Type, known bool)
 		return numberType, true
 	case *syntax.Version, *syntax.Wildcard:
 		return versionType, true
+	case *syntax.OptionWord:
+		b.report(e.Wrong)
 	case *syntax.YesNo:
 		if word, _ := optionWord(e); want.Kind == syntax.ChoiceType && !want.List && slices.Contains(want.Options, word) {
 			return choiceOf(want.Options...), true
@@ -57,6 +74,21 @@ func (b *body) typeOf(e syntax.Expr, st state, want Type) (typ Type, known bool)
 	return unknownType, false
 }
 
+// writtenIn gives the type of a written text in the place of a type. The quotes of an option, of a yes or no and of a
+// version change nothing, so there it is the same value as without them.
+func writtenIn(text string, place Type) Type {
+	if place.List || !place.reads(text) || strings.TrimSpace(text) != text {
+		return textType
+	}
+	if place.Options != nil && place.Kind == syntax.ChoiceType {
+		return choiceOf(place.Options...)
+	}
+	if place.Kind == syntax.YesNoType || place.Kind == syntax.VersionType {
+		return itemOf(Type{Kind: place.Kind})
+	}
+	return textType
+}
+
 func (b *body) record(e syntax.Expr, typ Type, known bool) Type {
 	b.project.types[e] = typ
 	b.project.known[e] = known
@@ -84,7 +116,7 @@ func (b *body) expect(e syntax.Expr, typ Type, cause string, kinds ...syntax.Kin
 }
 
 func (b *body) reportTwoTypes(name string, typ Type, e syntax.Expr, got Type, cause string) {
-	b.report(diagnostic.New(diagnostic.TwoTypes, e.Place(), name, typ.String(), b.raw(e.Place()), got.String()).Because(cause))
+	b.report(diagnostic.New(diagnostic.TwoTypes, e.Place(), name, typ.String(), b.raw(e.Place()), got.String()).WithCause(diagnostic.Outside(cause)))
 }
 
 // parts gives the type of the pieces of a text or of a pattern.
@@ -97,7 +129,7 @@ func (b *body) parts(parts []syntax.Part, st state) (typ Type, known bool) {
 		got := b.read(part.Name, st, reading{})
 		if got.List {
 			b.report(diagnostic.New(diagnostic.ListAsOne, part.Name.At, part.Name.Name).
-				Because(syntax.Advice("a text has one value. Join the items first, with list "+part.Name.Name+" join", syntax.ListJoin)).Suggest(""))
+				WithCause(diagnostic.Outside(syntax.Advice("a text has one value. Join the items first, with list "+part.Name.Name+" join", syntax.ListJoin))).Suggest(""))
 		}
 		typ = typ.hiddenLike(got)
 		known = known && b.known(part.Name)
@@ -105,7 +137,35 @@ func (b *body) parts(parts []syntax.Part, st state) (typ Type, known bool) {
 	return typ, known
 }
 
-// optionWord gives the word of a value that can be an option. yes and no can be options too, as in auto or yes or no.
+// optionOf gives the option that a word can be, exactly as the file has it. A *syntax.Name can also be the name of a value.
+func optionOf(e syntax.Expr) (option string, ok bool) {
+	// No other expression is a word that starts with a digit or has a dot.
+	//exhaustive:ignore
+	switch e := e.(type) {
+	case *syntax.Number:
+		return e.Raw, true
+	case *syntax.Version:
+		return e.Raw, true
+	case *syntax.Wildcard:
+		return e.Raw, true
+	case *syntax.OptionWord:
+		return e.Raw, true
+	}
+	return "", false
+}
+
+// option gives the type of an option in a place that takes a choice, or an error if the choice does not have it.
+func (b *body) option(e syntax.Expr, option string, want Type) Type {
+	if !slices.Contains(want.Options, option) {
+		b.reportNeverChoice(e.Place(), "this value", option, want)
+		return unknownType
+	}
+	want.Secret, want.CanBeNil = false, false
+	return want
+}
+
+// optionWord gives the word of a value that can be an option, also in quotes. yes and no can be options too, as in auto
+// or yes or no.
 func optionWord(e syntax.Expr) (word string, ok bool) {
 	// No other value is a word.
 	//exhaustive:ignore
@@ -117,13 +177,15 @@ func optionWord(e syntax.Expr) (word string, ok bool) {
 			return "yes", true
 		}
 		return "no", true
+	case *syntax.Text:
+		return constantText(e)
 	}
-	return "", false
+	return optionOf(e)
 }
 
 func (b *body) name(e *syntax.Name, st state, want Type) Type {
 	if want.Kind != syntax.ChoiceType || want.List || want.Options == nil {
-		return b.read(e, st, reading{bare: true})
+		return b.read(e, st, reading{place: asValue})
 	}
 	if slices.Contains(want.Options, e.Name) {
 		want.Secret, want.CanBeNil = false, false
@@ -132,7 +194,7 @@ func (b *body) name(e *syntax.Name, st state, want Type) Type {
 	_, exists := st.get(e.Name)
 	_, ready := syntax.ReadyValue(e.Name)
 	if exists || ready {
-		return b.read(e, st, reading{bare: true})
+		return b.read(e, st, reading{place: asValue})
 	}
 	b.reportNeverChoice(e.At, "this value", e.Name, want)
 	return b.mean(e, UnknownRole, unknownType, false)
@@ -144,7 +206,7 @@ var archNames = map[string]string{"x86_64": "amd64", "x64": "amd64", "aarch64": 
 func (b *body) reportNeverChoice(at diagnostic.Place, name, option string, typ Type) {
 	d := diagnostic.New(diagnostic.NeverChoice, at, name, option, typ.options(), diagnostic.Nearest(option, typ.Options))
 	if right := archNames[option]; right != "" && name == "@system_arch" {
-		d = d.Because("dale calls it " + right).Suggest(right)
+		d = d.WithCause(diagnostic.Concat(diagnostic.Say("dale calls it "), diagnostic.Outside(right))).Suggest(right)
 	}
 	b.report(d)
 }
@@ -158,6 +220,7 @@ func (b *body) list(e *syntax.List, st state, want Type) (typ Type, known bool) 
 	for i, piece := range e.Items {
 		got := b.value(piece, st, wantItem)
 		known = known && b.known(piece)
+		b.warnLateSecret(onlyName(piece), st, want.List && want.Secret)
 		if !b.expect(piece, got, "each item of a list is one value") {
 			continue
 		}
@@ -175,7 +238,7 @@ func (b *body) list(e *syntax.List, st state, want Type) (typ Type, known bool) 
 }
 
 func (b *body) number(e syntax.Expr, st state, cause string) Type {
-	typ := b.value(e, st, numberType)
+	typ := b.valueOfName(e, st, numberType)
 	if typ.unknown() {
 		return numberType
 	}
@@ -207,7 +270,9 @@ func (b *body) capture(e *syntax.Capture, st state) Type {
 		return unknownType
 	}
 	if call.Function.Returns == nil {
-		b.report(diagnostic.New(diagnostic.NoReturn, e.Words[0].At, call.Function.Decl.Name.Name))
+		name := call.Function.Decl.Name.Name
+		b.report(diagnostic.New(diagnostic.NoReturn, e.Words[0].At, name).WithMessage(diagnostic.Say("<name> gives no value", diagnostic.FromFile(name))).
+			WithCause(diagnostic.Say("no line of the function is a return with a value")))
 		return unknownType
 	}
 	return *call.Function.Returns
@@ -250,7 +315,7 @@ func (b *body) path(e syntax.Expr, st state, action string) Type {
 	if constant, ok := constantText(e); ok && constant == "" {
 		d := diagnostic.New(diagnostic.EmptyPath, e.Place())
 		if !strings.HasSuffix(action, "delete") {
-			d = d.Because(action + " needs a path")
+			d = d.WithCause(diagnostic.Concat(diagnostic.Outside(action), diagnostic.Say(" needs a path")))
 		}
 		b.report(d)
 	}
@@ -267,7 +332,7 @@ func homeAdvice(d diagnostic.Problem, rest string) diagnostic.Problem {
 	if since, _ := syntax.ReadyValue("@home"); since <= syntax.CurrentVersion {
 		return d
 	}
-	return d.Because("write env HOME: text at the start of the task, and then ${HOME}/" + rest).Suggest("")
+	return d.WithCause(diagnostic.Concat(diagnostic.Say("write env HOME: text at the start of the task, and then ${HOME}/"), diagnostic.Outside(rest))).Suggest("")
 }
 
 // afterTilde gives what follows ~/ in a path. start is its first fixed piece, and raw is the whole path.

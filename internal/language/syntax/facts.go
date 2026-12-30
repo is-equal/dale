@@ -1,5 +1,7 @@
 package syntax
 
+import "github.com/is-equal/dale/internal/diagnostic"
+
 // Ending is what a step always ends, so that no step below it runs.
 type Ending int
 
@@ -31,13 +33,15 @@ func Changed(step Step) *Name {
 		return &s.Name
 	case *EnvSet:
 		return &s.Name
+	case *EnvDecl:
+		return &s.Name
 	case *For:
 		return &s.Name
 	case *Action:
 		if name, ok := s.Subject.(*Name); ok && changesSubject(s) {
 			return name
 		}
-	case *EnvDecl, *EnvPath, *Run, *In, *Check, *Spawn, *Wait, *If, *OnExit, *Print, *Confirm, *Needs, *Fail, *Skip, *Return, *TemporaryFolder:
+	case *EnvPath, *Run, *In, *Check, *Spawn, *Wait, *If, *OnExit, *Print, *Confirm, *Needs, *Fail, *Skip, *Return, *TemporaryFolder:
 	}
 	return nil
 }
@@ -49,6 +53,36 @@ func changesSubject(a *Action) bool {
 		return true
 	case JSONSet, JSONAdd, JSONRemove:
 		return !a.FromFile
+	}
+	return false
+}
+
+// GoesOn tells whether a question, or a value with one, takes more than one line, so that its first line does not say it.
+func GoesOn(piece interface{ Place() diagnostic.Place }) bool {
+	first := piece.Place().Line
+	var parts []interface{ Place() diagnostic.Place }
+	// No other piece can take several lines without quotes or a \.
+	//exhaustive:ignore
+	switch p := piece.(type) {
+	case *Logic:
+		for _, part := range p.Parts {
+			parts = append(parts, part)
+		}
+	case *Not:
+		parts = append(parts, p.Question)
+	case *Comparison:
+		parts = append(parts, p.Left, p.Right)
+	case *List:
+		for _, item := range p.Items {
+			parts = append(parts, item)
+		}
+	case *Conditional:
+		parts = append(parts, p.Then, p.Question, p.Else)
+	}
+	for _, part := range parts {
+		if part.Place().Line != first || GoesOn(part) {
+			return true
+		}
 	}
 	return false
 }

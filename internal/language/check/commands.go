@@ -3,6 +3,7 @@ package check
 import (
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/syntax"
@@ -109,11 +110,14 @@ func (b *body) stdin(s *syntax.Stdin, call *Call, st state) {
 func (b *body) check(s *syntax.Check, st state) state {
 	name := plainWord(s.Words[0])
 	var call *Call
-	if h, isValue := st.get(name); isValue && b.project.Function(name) == nil {
+	if h, isValue := st.get(name); isValue && asksValue(s.Words) && b.project.Function(name) == nil {
 		b.use(h)
 		b.report(diagnostic.New(diagnostic.CheckValue, s.Words[0].At, name))
 	} else {
 		call = b.command(&s.Command, st)
+	}
+	if call != nil && call.Function.asks {
+		b.reportAsks(s.Words[0].At, name, "check")
 	}
 	b.stdin(s.Stdin, call, st)
 	if s.OnError == nil {
@@ -125,6 +129,12 @@ func (b *body) check(s *syntax.Check, st state) state {
 	return after
 }
 
+// asksValue tells whether the words of a check are a value alone or a question about one, such as ready is yes. With other
+// words, a value can have the name of the program.
+func asksValue(words []syntax.Word) bool {
+	return len(words) == 1 || slices.Contains([]string{"is", "and", "or", "=", "==", "!="}, words[1].Raw)
+}
+
 // command checks the words of a command. It gives nil if the command starts a program.
 func (b *body) command(command *syntax.Command, st state) *Call {
 	first := command.Words[0]
@@ -133,25 +143,24 @@ func (b *body) command(command *syntax.Command, st state) *Call {
 		b.path(command.Folder, st, "in")
 	}
 	if function := b.project.Function(name); function != nil {
-		if command.Folder != nil {
-			b.report(diagnostic.New(diagnostic.FunctionNotProgram, first.At, name, "in", "the steps of a function choose their folder").
-				WithNext(folderAsParam(name)))
-		} else if b.here.inFolder && function.startsInRoot {
-			b.report(diagnostic.New(diagnostic.WarnInFunction, first.At, name).WithNext(folderAsParam(name)))
+		if function.asks && b.here.noConfirm != "" {
+			b.reportAsks(first.At, name, b.here.noConfirm)
 		}
 		call := &Call{Function: function}
 		b.project.calls[command] = call
 		b.callFunction(call, command.Words, st)
+		b.passVariables(function, st)
 		return call
 	}
 	if b.project.LooksLikeATask(command, strings.TrimPrefix(b.scope, taskScope(""))) {
 		b.report(diagnostic.New(diagnostic.WarnTask, first.At, name))
 	}
+	b.reportCallInOneWord(first)
 	b.warnQuotedFunction(first)
 	b.reportNotProgram(name, command.Words)
 	b.reportShell(command.Words)
 	for i, word := range command.Words {
-		b.warnReady(word)
+		b.warnReady(word, i == 0)
 		typ := b.programWord(word, st, i == 0)
 		if i == 0 && typ.List {
 			b.report(diagnostic.New(diagnostic.WrongType, word.At, word.Raw, typ.String(), "the first word of a command is one program"))
@@ -160,37 +169,80 @@ func (b *body) command(command *syntax.Command, st state) *Call {
 	return nil
 }
 
-// folderAsParam says how a function works in a folder that the caller chooses.
-func folderAsParam(function string) diagnostic.Text {
-	return diagnostic.Say("give <function> a param for the folder, as in run <function> dir=web, and write in dir run … inside it", diagnostic.FromFile(function))
+// asks is for the steps of a function. The check already looked at the functions that it calls, see functionOrder.
+func (c *checker) asks(steps []syntax.Step) bool {
+	asks := slices.ContainsFunc(c.callsOf(steps), func(call edge[*Function]) bool { return call.to.asks })
+	walk(steps, func(step syntax.Step) {
+		_, isConfirm := step.(*syntax.Confirm)
+		asks = asks || isConfirm
+	})
+	return asks
 }
 
-// startsInRoot is for the steps of a function. The check already looked at the functions that it calls, see functionOrder.
-func (c *checker) startsInRoot(steps []syntax.Step) bool {
-	return slices.ContainsFunc(steps, func(step syntax.Step) bool {
-		if _, isIn := step.(*syntax.In); isIn {
-			return false
+// reportAsks refuses the call of a function that asks a person, in a block that takes no confirm.
+func (b *body) reportAsks(at diagnostic.Place, function, block string) {
+	d := diagnostic.New(diagnostic.ConfirmPlace, at, block).
+		WithMessage(diagnostic.Say("<name> asks with confirm, and confirm does not go inside <block>", diagnostic.FromFile(function), diagnostic.FromFile(block)))
+	if block == "check" {
+		d = d.Because("check repeats its command, so the same question could come many times")
+	}
+	b.report(d)
+}
+
+// reportCallInOneWord reports run login(token="x") and run login:x, where the name of a task or a function goes on in the
+// same word. Without this error, the whole word is the name of a program, and dale shows the value wherever it names the
+// program: in the plan, in an error and in the result. Without a secret, only a ( is an error, because a program can have
+// a name such as build:all. The word is read as its parts, so an escape is the sign that it stands for, and a ${ } is a $.
+// With a secret, the error shows no part of the line, because the raw word of the file can go on after the name, as with
+// a letter of another alphabet: docs/language.md, section 2.5.
+func (b *body) reportCallInOneWord(word syntax.Word) {
+	written := leadingText(word)
+	end := strings.IndexFunc(written, func(r rune) bool { return !syntax.IsWord("a"+string(r)) && !strings.ContainsRune("./", r) })
+	if end < 0 {
+		return
+	}
+	name, sign := written[:end], []rune(written[end:])[0]
+	if b.project.Function(name) == nil && b.project.Task(name) == nil || sign != '(' && !b.project.takesSecret(name) {
+		return
+	}
+	piece := string(sign)
+	if unicode.IsSpace(sign) || !unicode.IsPrint(sign) {
+		piece = "a call in quotes"
+	}
+	d := diagnostic.New(diagnostic.NotExpected, word.At, piece).Because("each value goes after the name of a call, as in run NAME param=value")
+	if sign == '(' {
+		d = d.Because("a call has no ( ). Each value goes after the name, as in run NAME param=value")
+	}
+	if b.project.takesSecret(name) {
+		d = d.WithoutLine()
+	}
+	b.report(d)
+}
+
+// leadingText gives the text of a word up to its first ${ }, which becomes a $.
+func leadingText(word syntax.Word) string {
+	var text strings.Builder
+	for _, part := range word.Parts {
+		if part.Name != nil {
+			text.WriteString("$")
+			break
 		}
-		inside := func(block *syntax.Block) bool { return c.startsInRoot(block.Steps) }
-		inRoot := func(command *syntax.Command) bool {
-			if called := c.project.Function(plainWord(command.Words[0])); called != nil {
-				return called.startsInRoot
-			}
-			return command.Folder == nil
-		}
-		return slices.ContainsFunc(CommandsOf(step), inRoot) || slices.ContainsFunc(syntax.Blocks(step), inside)
-	})
+		text.WriteString(part.Text)
+	}
+	if word.Spread != nil {
+		text.WriteString("$")
+	}
+	return text.String()
 }
 
 func (b *body) warnQuotedFunction(word syntax.Word) {
 	name, constant := joinParts(word.Parts)
-	if word.Spread != nil || !constant || b.project.Function(name) == nil {
-		return
+	if word.Spread != nil || !constant || b.project.Function(name) == nil || b.scope == functionScope(name) {
+		return // in the function itself, only the program makes sense
 	}
 	d := diagnostic.New(diagnostic.WarnFunction, word.At, name).
 		Because("a name in quotes is always a program. Without quotes, run calls the function").Suggest(name)
-	d.Message = name + " is also the name of a function"
-	b.report(d)
+	b.report(d.WithMessage(diagnostic.Say("<name> is also the name of a function", diagnostic.FromFile(name))))
 }
 
 // plainWord gives a word that has no quotes and no ${ }, or an empty text.
@@ -202,18 +254,23 @@ func plainWord(word syntax.Word) string {
 }
 
 // warnReady looks at a whole word such as @root, because @ is common text in a word, as in user@host.
-func (b *body) warnReady(word syntax.Word) {
+func (b *body) warnReady(word syntax.Word, first bool) {
 	name := plainWord(word)
 	since, ready := syntax.ReadyValue(name)
 	if !ready {
 		return
 	}
 	d := diagnostic.New(diagnostic.WarnReady, word.At, name)
+	if readyValues[name].typ.List && first {
+		d = d.WithCause(diagnostic.Concat(diagnostic.Outside(name), diagnostic.Say(" is a list, and the first word of a command is one program"))).Suggest("")
+	} else if readyValues[name].typ.List {
+		d = d.WithCause(diagnostic.Concat(diagnostic.Say("in a command, a list of dale is ${"), diagnostic.Outside(name), diagnostic.Say("...}"))).Suggest("${" + name + "...}")
+	}
 	if name == pipe {
 		d = d.Because("a program reads it from its input").Suggest("stdin @pipe")
 	}
 	if since > syntax.CurrentVersion {
-		d = d.Because("the value " + name + " comes in version " + since.String()).Suggest("")
+		d = d.WithCause(diagnostic.Concat(diagnostic.Say("the value "), diagnostic.Outside(name), diagnostic.Say(" comes in version "), diagnostic.Outside(since.String()))).Suggest("")
 	}
 	b.report(d)
 }
@@ -226,8 +283,10 @@ func (b *body) reportNotProgram(name string, words []syntax.Word) {
 		b.report(diagnostic.New(diagnostic.CdNoEffect, first))
 	case name == "cd":
 		b.report(diagnostic.New(diagnostic.CdNoEffect, through(first, words[1].At), strings.Trim(words[1].Raw, `"`)))
+	case name == "run" && len(words) > 1:
+		b.report(diagnostic.Unexpected(first, "run").Because("the program comes right here, as in run npm test or check npm test"))
 	case name == "quiet" && len(words) > 1:
-		b.report(diagnostic.New(diagnostic.QuietOrder, first, words[1].Raw))
+		b.report(diagnostic.New(diagnostic.QuietOrder, first))
 	}
 }
 
@@ -242,8 +301,12 @@ func (b *body) programWord(word syntax.Word, st state, first bool) Type {
 // word checks an argument. The type is a list if the word is ${list...}, or a first word that is a list.
 func (b *body) word(word syntax.Word, st state, first bool) Type {
 	typ := textType
+	how := reading{}
+	if isWhole := word.Spread != nil && len(word.Parts) == 0 || word.Spread == nil && onlyPart(word.Parts) != nil; isWhole && !first {
+		how.word = word.At
+	}
 	if word.Spread != nil {
-		typ = b.read(word.Spread, st, reading{})
+		typ = b.read(word.Spread, st, how)
 		if !typ.List && !typ.unknown() {
 			b.reportWrong(word.Spread, typ, "... opens a list")
 		}
@@ -252,13 +315,18 @@ func (b *body) word(word syntax.Word, st state, first bool) Type {
 		if part.Name == nil {
 			continue
 		}
-		got := b.read(part.Name, st, reading{})
+		got := b.read(part.Name, st, how)
 		typ = typ.hiddenLike(got)
 		if got.List && first {
 			return got
 		}
 		if got.List {
-			b.report(diagnostic.New(diagnostic.ListAsOne, part.Name.At, part.Name.Name))
+			d := diagnostic.New(diagnostic.ListAsOne, part.Name.At, part.Name.Name)
+			if d.Place = how.word; how.word == (diagnostic.Place{}) { // a list goes only in the place of a whole word
+				d.Place = part.Name.At
+				d = d.Suggest("")
+			}
+			b.report(d)
 		}
 	}
 	if len(word.Parts) > 0 && word.Parts[0].Name == nil {
@@ -276,6 +344,7 @@ func (b *body) callFunction(call *Call, words []syntax.Word, st state) {
 	for i, word := range words[1:] {
 		if plainWord(word) == "--" {
 			call.Rest = words[i+2:]
+			b.reportNoArgs(call.Function, word)
 			break
 		}
 		arg, ok := argumentOf(word)
@@ -289,23 +358,69 @@ func (b *body) callFunction(call *Call, words []syntax.Word, st state) {
 	for _, word := range call.Rest {
 		b.programWord(word, st, false)
 	}
-	to := callee{name, functionScope(name), words[0].At, call.Function.Decl.Params}
+	to := callee{name: name, scope: functionScope(name), at: words[0].At, params: call.Function.Decl.Params}
+	to.call = callText(b.wordBefore(words[0].At, "run")+" "+name, args)
+	if len(call.Rest) > 0 {
+		to.rest = " --"
+	}
+	for _, word := range call.Rest {
+		to.rest += " " + word.Raw
+	}
 	if len(loose) > 0 {
-		b.reportLoose(to, loose)
+		b.reportLoose(to, words, loose)
 		to.params = nil
 		args = nil
 	}
 	call.Args = b.arguments(to, args, st)
 }
 
+// reportNoArgs looks at the -- of a call, because a function that does not read @args would drop the words after it.
+func (b *body) reportNoArgs(function *Function, dashes syntax.Word) {
+	// A function in a cycle has an error already, and its steps can come after the call.
+	if function.usesArgs || b.inCycle[function] {
+		return
+	}
+	b.report(diagnostic.New(diagnostic.NoArgs, dashes.At, function.Decl.Name.Name).
+		Because("no step of this function reads the words after --"))
+}
+
 // reportLoose gives one error for all the words of a call that are not name=value, because "x = a" has three.
-func (b *body) reportLoose(to callee, loose []syntax.Word) {
+func (b *body) reportLoose(to callee, words, loose []syntax.Word) {
 	first := loose[0]
-	d := diagnostic.New(diagnostic.CallParam, first.At, to.name, first.Raw).Because("a function takes name=value, and other words after --")
-	if len(loose) == 1 && len(to.params) == 1 && !strings.HasPrefix(first.Raw, "-") {
-		d = d.Suggest(to.params[0].Name.Name + "=" + first.Raw)
+	// A param goes only once, so one that has a value already is in no suggestion. A lone "t=" still waits for its value.
+	open := slices.DeleteFunc(slices.Clone(to.params), func(param *syntax.Param) bool {
+		return slices.ContainsFunc(words, func(word syntax.Word) bool {
+			value, found := strings.CutPrefix(word.Raw, param.Name.Name+"=")
+			return found && value != ""
+		})
+	})
+	d := diagnostic.New(diagnostic.CallParam, first.At, to.name, first.Raw).
+		Because("a function takes name=value without spaces, and other words after --")
+	d = d.WithMessage(diagnostic.Say("<word> is not name=value", diagnostic.FromFile(first.Raw)))
+	// A written secret in these words gives only the error of the parser, see syntax.File.WithSecrets.
+	if at, joined := withoutGaps(words, first, open); joined != "" {
+		d = d.Suggest(joined)
+		d.Place = at
+	} else if len(loose) == 1 && len(to.params) == 1 && len(open) == 1 && !strings.HasPrefix(first.Raw, "-") {
+		d = d.Suggest(open[0].Name.Name + "=" + first.Raw)
 	}
 	b.report(d)
+}
+
+// withoutGaps gives name=value and its place, if the loose word is a part of a name = value of a param, with spaces.
+func withoutGaps(words []syntax.Word, loose syntax.Word, params []*syntax.Param) (at diagnostic.Place, joined string) {
+	i := slices.IndexFunc(words, func(word syntax.Word) bool { return word.At == loose.At })
+	if strings.HasSuffix(words[i-1].Raw, "=") {
+		i-- // the name and its = are one word
+	}
+	for last := i; last < min(i+3, len(words)) && words[last].At.Line == loose.At.Line; last++ {
+		joined += words[last].Raw
+		name, given, _ := strings.Cut(joined, "=")
+		if given != "" && slices.ContainsFunc(params, func(p *syntax.Param) bool { return p.Name.Name == name }) {
+			return through(words[i].At, words[last].At), joined
+		}
+	}
+	return diagnostic.Place{}, ""
 }
 
 // argumentOf cuts a word such as env=staging.
@@ -341,6 +456,8 @@ type callee struct {
 	scope  string
 	at     diagnostic.Place
 	params []*syntax.Param
+	// call is the line of the call up to its last name=value, and rest has the words after it.
+	call, rest string
 }
 
 // arguments checks the name=value of a call, and gives the value of each param that the call has.
@@ -358,8 +475,7 @@ func (b *body) arguments(to callee, args []syntax.Argument, st state) map[string
 		}
 		if _, twice := values[name]; twice {
 			d := diagnostic.New(diagnostic.CallParam, arg.At, to.name, name)
-			d.Message = name + " appears twice"
-			b.report(d.Because("a call gives one value to each param"))
+			b.report(d.WithMessage(diagnostic.Say("<name> appears twice", diagnostic.FromFile(name))).Because("a call gives one value to each param"))
 			continue
 		}
 		values[name] = arg.Value
@@ -368,9 +484,15 @@ func (b *body) arguments(to callee, args []syntax.Argument, st state) map[string
 		}
 		b.noteSecretOutput(reads, b.facts[fact{isSecret, to.scope, name}])
 		b.warnLateSecret(onlyPart(arg.Value.Parts), st, b.facts[fact{isSecret, to.scope, name}])
-		b.checkArgument(name, arg.Value, b.written(to.params[i].Type), typ)
+		param := b.written(to.params[i].Type)
+		b.checkArgument(name, arg.Value, param, typ)
+		b.warnWord(name, arg.Value, param, st)
+		b.warnOptions(to, name, arg.Value, param, st)
 	}
 	b.reportParams(to, wrong, values)
+	if len(wrong) == 0 {
+		b.warnDefault(to, values, st)
+	}
 	return values
 }
 
@@ -399,8 +521,8 @@ func (b *body) reportParams(to callee, wrong []syntax.Argument, values map[strin
 	}
 	for _, name := range needed {
 		d := diagnostic.New(diagnostic.CallParam, to.at, to.name, name)
-		d.Message = to.name + " needs the param " + name
-		b.report(d.Because(name + " has no default"))
+		d = d.WithMessage(diagnostic.Say("<name> needs the param <param>", diagnostic.FromFile(to.name), diagnostic.FromFile(name)))
+		b.report(d.WithCause(diagnostic.Concat(diagnostic.Outside(name), diagnostic.Say(" has no default"))))
 	}
 }
 
@@ -410,7 +532,7 @@ func (b *body) checkArgument(name string, word syntax.Word, param, got Type) {
 		return
 	}
 	if !param.takes(word) {
-		b.report(notAValueOf(word.At, word.Raw, name, param))
+		b.report(notAValueOf(word.At, param.asWritten(word.Raw), name, param))
 	}
 }
 
@@ -436,58 +558,18 @@ func (b *body) needsCall(task *Task, needs *syntax.Needs, call *syntax.Call, st 
 	if !slices.Contains(task.Needs, target) {
 		task.Needs = append(task.Needs, target)
 	}
-	given := b.arguments(callee{name, taskScope(name), call.Task.At, target.Decl.Params}, call.Args, st)
-	b.warnDefault(task, needs, call, target, given)
-}
-
-// warnDefault looks at a param that both tasks have and the call leaves out, because the person can think that
-// dale passes it.
-func (b *body) warnDefault(task *Task, needs *syntax.Needs, call *syntax.Call, target *Task, given map[string]syntax.Word) {
-	for _, param := range target.Decl.Params {
-		name := param.Name.Name
-		same := slices.IndexFunc(task.Params, func(v Variable) bool { return v.Name == name })
-		if _, passed := given[name]; passed || same < 0 || param.Default == nil {
-			continue
-		}
-		value, line := b.raw(param.Default.Place()), callText(needs, call)+" "+name+"="
-		pass := line + "${" + name + "}"
-		if task.Params[same].Type.List {
-			pass = line + "${" + name + "...}"
-		}
-		d := diagnostic.New(diagnostic.WarnDefault, call.Task.At, task.Decl.Name.Name, name, call.Task.Name, value, line+value, pass)
-		if !fitsInCall(param) {
-			d = d.Because(call.Task.Name + " uses its default, " + value)
-		}
-		b.report(d)
-	}
-}
-
-func callText(needs *syntax.Needs, call *syntax.Call) string {
-	text := call.Task.Name
+	line := name
 	if !needs.Parallel {
-		text = "needs " + text
+		line = "needs " + name
 	}
-	for _, arg := range call.Args {
-		text += " " + arg.Name.Name + "=" + arg.Value.Raw
-	}
-	return text
+	b.arguments(callee{name: name, scope: taskScope(name), at: call.Task.At, params: target.Decl.Params, call: callText(line, call.Args)}, call.Args, st)
 }
 
-// fitsInCall tells whether a default means the same after name= in a call. A name in it can be a param of the
-// other task.
-func fitsInCall(param *syntax.Param) bool {
-	// A list and nil, the other defaults, have no form after name= in a call.
-	//exhaustive:ignore
-	switch value := param.Default.(type) {
-	case *syntax.Number, *syntax.Version, *syntax.YesNo:
-		return true
-	case *syntax.Name:
-		return slices.ContainsFunc(param.Type.Options, func(option syntax.Name) bool { return option.Name == value.Name })
-	case *syntax.Text:
-		_, constant := joinParts(value.Parts)
-		return constant && !value.Long
+func callText(line string, args []syntax.Argument) string {
+	for _, arg := range args {
+		line += " " + arg.Name.Name + "=" + arg.Value.Raw
 	}
-	return false
+	return line
 }
 
 func (b *body) reportNoTask(call *syntax.Call, from *Task) {
@@ -499,9 +581,9 @@ func (b *body) reportNoTask(call *syntax.Call, from *Task) {
 	others := slices.DeleteFunc(slices.Clone(names), func(other string) bool { return other == from.Decl.Name.Name })
 	d := diagnostic.New(diagnostic.NoTask, call.Task.At, name, diagnostic.Nearest(name, others))
 	if b.project.Function(name) != nil {
-		d = d.Because(name + " is a function, and run calls it").Suggest("")
+		d = d.WithCause(diagnostic.Concat(diagnostic.Outside(name), diagnostic.Say(" is a function, and run calls it"))).Suggest("")
 	} else if d.Suggestion == "" && len(names) == 1 {
-		d = d.Because("this file has only the task " + names[0])
+		d = d.WithCause(diagnostic.Concat(diagnostic.Say("this file has only the task "), diagnostic.Outside(names[0])))
 	}
 	b.report(d)
 }

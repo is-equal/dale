@@ -30,16 +30,18 @@ func TestEachTextAndNumberOfASecretHasAPiece(t *testing.T) {
 		hidden  []string
 		visible []string
 	}{
-		"one letter":      {"1", []string{"1"}, []string{"2"}},
-		"lines":           {"QQQQ\nXJ\n}\n\n  \n", []string{"QQQQ", "XJ", "}"}, []string{" ", "Q", "{"}},
-		"a text of JSON":  {`{"user":"admin","list":["s3cret"]}`, []string{"admin", "s3cret"}, []string{"user", "list", `{"`, "true"}},
-		"numbers of JSON": {`[1.0, 1e3, -5]`, []string{"1.0", "1", "1e3", "1000", "-5"}, []string{"5", "[", "0"}},
-		"words of JSON":   {`{"a":true,"b":null,"c":"","d":"x1"}`, []string{"x1"}, []string{"true", "null", "a", ""}},
-		"only words":      {`{"sk-abc": true, "b": " "}`, []string{`{"sk-abc": true, "b": " "}`}, []string{"true", " "}},
-		"words in lines":  {"{\n  \"sk-abc\": true\n}", []string{`"sk-abc": true`}, []string{"true"}},
-		"a line of words": {"{\"a\":\"one1\"}\n{\"sk-abc\":null}", []string{"one1", `{"sk-abc":null}`}, []string{"a", "null"}},
-		"words in a text": {`{"a":"[true]","b":"x"}`, []string{"[true]", "x"}, []string{"true"}},
-		"escapes of JSON": {`{"a":"a\"b\\c","b":"caf\u00e9","c":"x\/y&z"}`, []string{`a"b\c`, "café", "x/y&z"}, []string{"a", `\`}},
+		"one letter":     {"1", []string{"1"}, []string{"2"}},
+		"lines":          {"QQQQ\nXJ\n}\n\n  \n", []string{"QQQQ", "XJ", "}"}, []string{" ", "Q", "{"}},
+		"a text of JSON": {`{"user":"admin","list":["s3cret"]}`, []string{"admin", "s3cret"}, []string{"user", "list", `{"`, "true"}},
+		// The file of a service account has this form.
+		"a JSON of several lines": {"{\n  \"user\": \"admin\",\n  \"keys\": [\n    \"s3cret\"\n  ]\n}\n", []string{"admin", "s3cret"}, []string{"user", "keys"}},
+		"numbers of JSON":         {`[1.0, 1e3, -5]`, []string{"1.0", "1", "1e3", "1000", "-5"}, []string{"5", "[", "0"}},
+		"words of JSON":           {`{"a":true,"b":null,"c":"","d":"x1"}`, []string{"x1"}, []string{"true", "null", "a", ""}},
+		"only words":              {`{"sk-abc": true, "b": " "}`, []string{`{"sk-abc": true, "b": " "}`}, []string{"true", " "}},
+		"words in lines":          {"{\n  \"sk-abc\": true\n}", []string{`"sk-abc": true`}, []string{"true"}},
+		"a line of words":         {"{\"a\":\"one1\"}\n{\"sk-abc\":null}", []string{"one1", `{"sk-abc":null}`}, []string{"a", "null"}},
+		"words in a text":         {`{"a":"[true]","b":"x"}`, []string{"[true]", "x"}, []string{"true"}},
+		"escapes of JSON":         {`{"a":"a\"b\\c","b":"caf\u00e9","c":"x\/y&z"}`, []string{`a"b\c`, "café", "x/y&z"}, []string{"a", `\`}},
 		"a key of several lines in JSON": {service,
 			[]string{"-----BEGIN KEY-----", "MIIEvQ/+a", "42"}, []string{"type", "true", "-----BEGIN"}},
 		"JSON inside JSON":        {`{"env":"{\"key\":\"in\\\"side\"}"}`, []string{`in"side`}, []string{"key", "env"}},

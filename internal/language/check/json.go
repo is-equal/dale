@@ -40,7 +40,7 @@ func (b *body) jsonSource(a *syntax.Action, st state) Type {
 		b.path(a.Subject, st, "json file")
 		return jsonType
 	}
-	source := b.value(a.Subject, st, jsonType)
+	source := b.valueOfName(a.Subject, st, jsonType)
 	b.expectJSON(a.Subject, source)
 	return source
 }

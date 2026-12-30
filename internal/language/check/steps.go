@@ -59,7 +59,7 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		return b.run(s, st)
 	case *syntax.In:
 		b.path(s.Folder, st, "in")
-		return b.block(&s.Body, st, surroundings{goesOn: !last, inFolder: true, output: b.here.output})
+		return b.block(&s.Body, st, surroundings{goesOn: !last, output: b.here.output})
 	case *syntax.Check:
 		return b.check(s, st), false
 	case *syntax.Spawn:
@@ -95,8 +95,15 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		if !syntax.Changes(s.Form) {
 			b.report(diagnostic.New(diagnostic.ResultUnused, s.At, string(s.Form)))
 		}
-	case *syntax.EnvDecl: // only the plan refuses it, because the other tasks can run
-		b.inBlock[s.Name.Name] = s
+	case *syntax.EnvDecl:
+		if !b.here.onlyIfs {
+			b.inBlock[s.Name.Name] = s // only the plan refuses it, because the other tasks can run
+			break
+		}
+		b.project.inIfs[s] = true
+		variable := b.declareEnv(s, st)
+		variable.InIf = true
+		b.inIfs = append(b.inIfs, variable)
 	case *syntax.Needs: // checkTask looks at all of them first, because the plan reads them before any line runs
 	}
 	return st, false
@@ -112,7 +119,6 @@ func (b *body) block(block *syntax.Block, st state, around surroundings) (after 
 		around.noExit = before.noExit
 	}
 	around.goesOn = around.goesOn || before.goesOn
-	around.inFolder = around.inFolder || before.inFolder
 	around.nested = true
 	around.loop = around.loop || before.loop
 	around.exitCode = around.exitCode || before.exitCode
@@ -121,14 +127,14 @@ func (b *body) block(block *syntax.Block, st state, around surroundings) (after 
 }
 
 func (b *body) ifStep(s *syntax.If, st state, last bool) (after state, ends bool) {
-	around := surroundings{output: b.here.output, goesOn: !last}
+	around := surroundings{output: b.here.output, goesOn: !last, onlyIfs: !b.here.nested || b.here.onlyIfs}
 	known := true
 	var paths []path
 	rest := st
 	for i := range s.Branches {
 		branch := &s.Branches[i]
 		yes, no := b.ask(branch.Question, rest)
-		b.warnCondition(branch.Question, branch.At)
+		b.warnCondition(branch)
 		known = known && b.project.known[branch.Question]
 		changed, stops := b.block(&branch.Body, yes, around)
 		paths = append(paths, path{changed, stops, "if " + b.questionText(branch.Question)})
@@ -152,7 +158,7 @@ func (b *body) forStep(s *syntax.For, st state) state {
 	forget(st, first, nils)
 	inside := st.copy()
 	if b.isFree(st, s.Name, "value") {
-		b.create(inside, &named{name: s.Name.Name, role: LocalValue, typ: item, at: s.Name.At, fixed: nameOfFor}, holding{known: known})
+		b.create(inside, &named{name: s.Name.Name, role: LocalValue, typ: item, at: s.Name.At, fixed: nameOfFor, onlyYesNo: onlyYesNo(s.Items, st)}, holding{known: known})
 		item = inside.value(s.Name.Name).typ
 	}
 	b.mean(&s.Name, LocalValue, item, known)
@@ -166,7 +172,7 @@ func (b *body) forStep(s *syntax.For, st state) state {
 
 // forget prepares the state for a block that runs many times or later: a name that the steps change has no
 // known value, and can be nil.
-func forget(st state, first map[string]diagnostic.Place, nils map[string]string) {
+func forget(st state, first map[string]firstValue, nils map[string]string) {
 	for name := range first {
 		h, exists := st.get(name)
 		if !exists {
@@ -187,7 +193,7 @@ func (b *body) items(e syntax.Expr, st state) Type {
 		b.number(numbers.To, st, "to takes two numbers")
 		return b.record(e, numberType, b.known(numbers.From) && b.known(numbers.To))
 	}
-	typ := b.value(e, st, unknownType)
+	typ := b.valueOfName(e, st, unknownType)
 	if action, ok := e.(*syntax.Action); ok && typ.CanBeNil && action.Default != nil {
 		b.report(diagnostic.New(diagnostic.NilValue, action.Default.Place(), "the list").Because("with default [], the for does not run"))
 	}
@@ -257,7 +263,7 @@ func (b *body) wait(s *syntax.Wait) {
 
 func (b *body) confirm(s *syntax.Confirm, st state) {
 	if b.here.noConfirm != "" {
-		b.reportConfirmPlace(s.At)
+		b.report(diagnostic.New(diagnostic.ConfirmPlace, s.At, b.here.noConfirm))
 	}
 	b.value(s.Text, st, textType)
 	for _, part := range s.Text.Parts {
@@ -270,20 +276,8 @@ func (b *body) confirm(s *syntax.Confirm, st state) {
 	}
 }
 
-func (b *body) reportConfirmPlace(at diagnostic.Place) {
-	d := diagnostic.New(diagnostic.ConfirmPlace, at, b.here.noConfirm)
-	if b.function != nil {
-		d = d.Because("a question goes in the steps of a task").
-			WithNext(diagnostic.FromFile("put confirm in the task, before run " + b.function.Decl.Name.Name))
-	}
-	b.report(d)
-}
-
 func (b *body) returnStep(s *syntax.Return, st state) {
-	if b.function == nil {
-		if s.Value != nil {
-			b.report(diagnostic.New(diagnostic.ReturnInTask, b.wordIn(s.At, "return")))
-		}
+	if b.function == nil { // the parser takes no value there
 		return
 	}
 	if s.Value == nil {

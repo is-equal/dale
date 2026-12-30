@@ -20,6 +20,9 @@ func FuzzEachLineIsInTheTreeOrNearAnError(f *testing.F) {
 		"task a {\n  run b\n  print \"c\" + \"\"\"d\n  npm e\n  run f\n}\n",
 		"task a {\n  if b and c or " + strings.Repeat("(", 120) + "\n  npm d\n}\n",
 		"task a {\n  run b {\n    timeout 1m\n    on error {\n      return\n    }\n  }\n  c = yes\n}\n",
+		"task a { run b { on error { fail \"c\" } } }\ntask d {\n  if e { run f } else { g = \"}\" }\n  if h { run i\n    run j }\n  for k in l { if m {\n    run n }\n  } }\n}\n",
+		"a = [ # b\n  \"c\",\n\n  \"\"\"d\n  \"\"\" \\\n  , e, # f\n]\ntask g {\n  for h in [\n    \"i\"\n  ] {\n    run j\n  }\n  k = [\"l\",\n  run m\n}\n",
+		"task a {\n  if (\n    b # c\n    and (d or\n      e)\n  ) {\n    run f\n  }\n  if (g\n  run h\n}\n",
 		"task a {\n  x = json {\n    b = \"\"\"\n      c\n    \"\"\"\n    d = nil\n  }\n}\n",
 	} {
 		f.Add(source)
@@ -38,11 +41,19 @@ func TestALineThatTheParserSkipsWithNoErrorIsADefectOfDale(t *testing.T) {
 	}
 }
 
+func TestTheWordsAfterTheBraceOfATaskWithAnErrorHaveTheirOwnError(t *testing.T) {
+	source := "task a {\n  run b ${c..d}\n}e f {\n  run g\n}\n"
+	_, found := Parse("tasks.dale", source)
+	if len(found) != 2 || found[1].ID != diagnostic.NotExpected || found[1].Place.Line != 3 {
+		t.Errorf("want an error in line 2 and one in line 3\n%s", texts(found, source))
+	}
+}
+
 func expectNoLostLine(t *testing.T, source string) {
 	t.Helper()
 	file, problems := Parse("tasks.dale", source)
 	for _, d := range problems {
-		if text := d.Text(source); d.ID == diagnostic.UnknownStep {
+		if text := file.Excerpt().Show(d).String(); d.ID == diagnostic.UnknownStep {
 			t.Errorf("no error explains a line that the parser did not read\n%s", text)
 		}
 	}
@@ -64,8 +75,8 @@ func expectNoLostLine(t *testing.T, source string) {
 }
 
 var (
-	// A } alone holds nothing.
-	nothing = regexp.MustCompile(`^[ \t]*(}[ \t]*)?(#.*)?\r?$`)
+	// A }, a ] or parentheses alone hold nothing.
+	nothing = regexp.MustCompile(`^[ \t]*([}\]()][ \t]*)*(#.*)?\r?$`)
 	// A \ at the end of a line and a """ join lines. A wrong \ goes over the empty lines after it.
 	joiner = regexp.MustCompile(`(?s)\\([ \t]*(#[^\n]*)?\r?\n)+|""".*?"""`)
 )
@@ -101,8 +112,11 @@ func (l linesRead) visit(v reflect.Value) {
 			l.visit(v.Index(i))
 		}
 	case reflect.Struct:
-		if at, ok := v.Interface().(diagnostic.Place); ok {
-			l.lines[at.Line] = true
+		switch piece := v.Interface().(type) {
+		case diagnostic.Place:
+			l.lines[piece.Line] = true
+			return
+		case diagnostic.Problem: // the error of a word is no piece of the file
 			return
 		}
 		if node := v.FieldByName("Node"); node.IsValid() {
@@ -117,7 +131,9 @@ func (l linesRead) visit(v reflect.Value) {
 			}
 		}
 		for i := range v.NumField() {
-			l.visit(v.Field(i))
+			if v.Type().Field(i).IsExported() { // the rest is what the parser keeps for later, and no part of the tree
+				l.visit(v.Field(i))
+			}
 		}
 	}
 }
@@ -157,7 +173,7 @@ func wrongParts(ends map[int]int, goesOn map[int]bool, problems []diagnostic.Pro
 		}
 		part := partOf(ends, line)
 		wrong[part] = true
-		if line == part || line == ends[part] {
+		if d.Place.Line == part || line == part || line == ends[part] {
 			wrong[0] = true
 		}
 	}

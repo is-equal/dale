@@ -50,7 +50,11 @@ func ReadEnv(name string, to Type, from Value) (Value, error) {
 		}
 		from = NewList(items...)
 	}
-	return Read(name, to, from)
+	v, err := Read(name, to, from)
+	if wrong, ok := errors.AsType[*Error](err); ok && (to.Kind == YesNo || to.Items == YesNo) && len(wrong.Options) > 0 {
+		wrong.Options = []string{"yes", "no", "true", "false", "1", "0"}
+	}
+	return v, err
 }
 
 func withYesOrNo(from Value) Value {

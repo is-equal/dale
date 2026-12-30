@@ -28,6 +28,10 @@ type File struct {
 	Tasks     []*Task
 	Functions []*Function
 	Comments  []Comment
+	// Secrets has the values that the file writes where the declared types want a secret, in a call also beside an error.
+	Secrets []WrittenSecret
+	// facts lets File.WithSecrets find a secret in a statement that the parser did not read.
+	facts *facts
 }
 
 // Comment goes from the # to the end of the line.
@@ -125,7 +129,7 @@ type Type struct {
 	Options []Name
 }
 
-// Step is one step of a block: *Assign, *EnvDecl (only at the top), *EnvSet, *EnvPath, *Run, *In, *Check,
+// Step is one step of a block: *Assign, *EnvDecl (at the top, and in an if), *EnvSet, *EnvPath, *Run, *In, *Check,
 // *Spawn, *Wait, *If, *For, *OnExit, *Print, *Confirm, *Needs (only in the body of a task), *Fail, *Skip, *Return,
 // *Action or *TemporaryFolder. The last two can also be alone in a line although they only give a value, which is an
 // error of the names.
@@ -134,7 +138,7 @@ type Step interface {
 	step()
 }
 
-// Expr is something that has a value: *Text, *Number, *Version, *Wildcard, *YesNo, *Nil, *List, *Name,
+// Expr is something that has a value: *Text, *Number, *Version, *Wildcard, *OptionWord, *YesNo, *Nil, *List, *Name,
 // *Capture, *Math, *Conditional, *TemporaryFolder, *NewJSON, *Range or *Action.
 type Expr interface {
 	Place() diagnostic.Place
@@ -366,6 +370,15 @@ type Wildcard struct {
 	Raw string
 }
 
+// OptionWord is a word that is a value only as an option of a choice, such as t3.micro or 2xlarge. An option with the form
+// of a name, of a number or of a version is a *Name, a *Number, a *Version or a *Wildcard, whose Raw is the option.
+type OptionWord struct {
+	Node
+	Raw string
+	// Wrong is the error of the word in a place that takes no option. Only the types know the place.
+	Wrong diagnostic.Problem
+}
+
 type YesNo struct {
 	Node
 	Value bool
@@ -389,8 +402,9 @@ type Name struct {
 type Capture struct {
 	Node
 	Command
-	// Timeout is nil if there is none.
+	// Timeout and OnError are nil if the block does not have them.
 	Timeout *Duration
+	OnError *Block
 }
 
 // Math has two terms. Only a *Number and a *Name are right, but the parser takes any written value, because the
@@ -524,6 +538,7 @@ func (*Text) expr()            {}
 func (*Number) expr()          {}
 func (*Version) expr()         {}
 func (*Wildcard) expr()        {}
+func (*OptionWord) expr()      {}
 func (*YesNo) expr()           {}
 func (*Nil) expr()             {}
 func (*List) expr()            {}

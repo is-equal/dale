@@ -119,7 +119,7 @@ func (b *body) reportFolder(e syntax.Expr, cause string) {
 		return
 	}
 	if last := text.Parts[len(text.Parts)-1]; last.Name == nil && strings.HasSuffix(last.Text, "/") {
-		b.report(diagnostic.New(diagnostic.IsFolder, e.Place(), strings.Trim(text.Raw, `"`)).Because(cause).Suggest(""))
+		b.report(diagnostic.New(diagnostic.IsFolder, e.Place(), strings.Trim(text.Raw, `"`)).WithCause(diagnostic.Outside(cause)).Suggest(""))
 	}
 }
 
@@ -146,7 +146,7 @@ func (b *body) glob(e syntax.Expr, st state) Type {
 
 // textAction gives a secret if one of the values that it reads is one, as derive of the package value does.
 func (b *body) textAction(a *syntax.Action, verb string, st state) Type {
-	subject := b.value(a.Subject, st, unknownType)
+	subject := b.valueOfName(a.Subject, st, unknownType)
 	b.expect(a.Subject, subject, verb+" takes a text")
 	read := subject
 	if a.Pattern != nil {
@@ -186,8 +186,7 @@ func (b *body) reportEmptySearch(a *syntax.Action) {
 	}
 	d := diagnostic.New(diagnostic.EmptySearch, a.Argument.Place())
 	if a.Form != syntax.TextSplit {
-		d.Message = "the text to find is empty"
-		d = d.Because("")
+		d = d.WithMessage(diagnostic.Say("the text to find is empty")).Because("")
 	}
 	b.report(d)
 }
@@ -205,21 +204,38 @@ func (b *body) reportPadText(with syntax.Expr) {
 	b.report(diagnostic.New(diagnostic.OneCharacter, with.Place(), text, has))
 }
 
+// firstMark begins the letters for private use, so none of them is in a pattern.
+const firstMark = '\ue000'
+
+// patternWith gives the source of a pattern with a text in the place of each value.
+func patternWith(p *syntax.Pattern, valueAt func(part int) string) string {
+	var source strings.Builder
+	for i, part := range p.Parts {
+		if part.Name != nil {
+			source.WriteString(valueAt(i))
+		}
+		source.WriteString(part.Text)
+	}
+	return source.String()
+}
+
 func (b *body) pattern(a *syntax.Action, verb string, st state) Type {
 	p := a.Pattern
 	typ, _ := b.parts(p.Parts, st)
-	source := ""
-	for _, part := range p.Parts {
-		if part.Name != nil {
-			// The run escapes the value, so any letter has the same effect here.
-			source += "x"
-			continue
-		}
-		source += part.Text
+	// The run escapes the value, so almost any letter has the same effect here. In a range such as [a-${z}], only one of
+	// the two can fit. Each value has its own mark, so that an error about a piece of the pattern shows the right ${name}.
+	mark := func(part int) string { return string(rune(firstMark + part)) }
+	compiled, err := value.CompilePattern(value.NewWritten(patternWith(p, func(int) string { return "x" })), p.Letters)
+	if err != nil {
+		compiled, err = value.CompilePattern(value.NewWritten(patternWith(p, mark)), p.Letters)
 	}
-	compiled, err := value.CompilePattern(value.NewText(source), p.Letters)
 	if wrong, bad := errors.AsType[*value.Error](err); bad {
-		b.report(diagnostic.New(wrong.ID, p.At, strings.TrimPrefix(wrong.Detail, "error parsing regexp: ")))
+		for i, part := range p.Parts {
+			if part.Name != nil {
+				wrong.Detail = strings.ReplaceAll(wrong.Detail, mark(i), "${"+part.Name.Name+"}")
+			}
+		}
+		b.report(diagnostic.New(wrong.ID, p.At, wrong.Detail))
 		return typ
 	}
 	if a.Form == syntax.TextExtract && compiled.Groups() > 1 {
@@ -232,7 +248,7 @@ func (b *body) pattern(a *syntax.Action, verb string, st state) Type {
 }
 
 func (b *body) listAction(a *syntax.Action, verb string, st state) Type {
-	list := b.value(a.Subject, st, unknownType)
+	list := b.valueOfName(a.Subject, st, unknownType)
 	if !list.unknown() && !list.List {
 		b.reportWrong(a.Subject, list, verb+" needs a list")
 		list = unknownType
@@ -259,7 +275,11 @@ func (b *body) listAction(a *syntax.Action, verb string, st state) Type {
 
 // checkItem checks the value that contains looks for, or that add puts at the end of a list.
 func (b *body) checkItem(a *syntax.Action, item Type, st state) Type {
-	got := b.value(a.Argument, st, item)
+	want := item
+	if _, isText := a.Argument.(*syntax.Text); isText && item.Kind == syntax.ChoiceType {
+		want = textType // so that the list can get any other text too
+	}
+	got := b.value(a.Argument, st, want)
 	if !b.expect(a.Argument, got, string(a.Form)+" takes one item") {
 		return item
 	}
@@ -284,7 +304,7 @@ func (b *body) changing(e syntax.Expr, st state) (*syntax.Name, holding, bool) {
 	h, exists := st.get(name.Name)
 	if !exists {
 		if ready, exists := readyValues[name.Name]; exists {
-			b.report(diagnostic.New(diagnostic.CannotChange, name.At, name.Name).Because("dale gives " + name.Name + " " + ready.holds))
+			b.report(diagnostic.New(diagnostic.CannotChange, name.At, name.Name).WithCause(diagnostic.Concat(diagnostic.Say("dale gives "), diagnostic.Outside(name.Name), diagnostic.Say(" "), diagnostic.Outside(ready.holds))))
 		}
 		return name, h, false
 	}
@@ -306,6 +326,7 @@ func (b *body) listAdd(a *syntax.Action, st state) {
 	}
 	before := itemOf(v.typ)
 	item := b.checkItem(a, before, st)
+	b.noteItems(name.Name, a.Argument)
 	if before.Kind == syntax.ChoiceType && item.Kind == syntax.TextType {
 		item.Options = before.Options
 	}
@@ -327,7 +348,7 @@ func (b *body) versionAction(a *syntax.Action, st state) Type {
 	if a.Form == syntax.VersionBump {
 		verb = "bump"
 	}
-	subject := b.value(a.Subject, st, versionType)
+	subject := b.valueOfName(a.Subject, st, versionType)
 	b.expect(a.Subject, subject, verb+" needs a version", syntax.VersionType)
 	if a.Form == syntax.VersionBump {
 		b.bump(a, st)
@@ -342,7 +363,7 @@ func (b *body) versionAction(a *syntax.Action, st state) Type {
 }
 
 func (b *body) latest(a *syntax.Action, st state) Type {
-	list := b.value(a.Subject, st, listOf(versionType))
+	list := b.valueOfName(a.Subject, st, listOf(versionType))
 	if !list.unknown() && (!list.List || list.Kind != syntax.VersionType && list.Kind != syntax.UnknownType) {
 		at := a.Subject.Place()
 		b.report(diagnostic.New(diagnostic.WrongType, at, b.raw(at), list.String(), "latest needs a list of version"))
@@ -355,7 +376,7 @@ func (b *body) bump(a *syntax.Action, st state) {
 		b.oneValue(a.With, st, "with")
 	}
 	if a.With != nil && a.Part == "release" {
-		b.report(diagnostic.New(diagnostic.NotExpected, b.wordIn(a.With.Place(), "with"), "with", "release takes the pre-release out"))
+		b.report(diagnostic.Unexpected(b.wordIn(a.With.Place(), "with"), "with").Because("release takes the pre-release out"))
 	}
 	name, ok := a.Subject.(*syntax.Name)
 	if !ok {
@@ -371,7 +392,7 @@ func (b *body) bump(a *syntax.Action, st state) {
 	if failure, bad := errors.AsType[*version.Error](err); bad && failure.Kind == version.ThreeNumbers {
 		d := diagnostic.New(diagnostic.BumpThree, a.Verb, name.Name, constant)
 		if failure.Zero != "" {
-			d = d.Because(failure.Zero + " starts with a zero")
+			d = d.WithCause(diagnostic.Concat(diagnostic.Outside(failure.Zero), diagnostic.Say(" starts with a zero")))
 		}
 		b.report(d)
 	}
@@ -379,6 +400,10 @@ func (b *body) bump(a *syntax.Action, st state) {
 
 func (b *body) programAction(a *syntax.Action, st state) Type {
 	b.expect(a.Subject, b.value(a.Subject, st, textType), "program needs one name")
+	if name, constant := constantText(a.Subject); constant && name == "" {
+		b.report(diagnostic.New(diagnostic.EmptyPath, a.Subject.Place()).
+			WithMessage(diagnostic.Say("the name of the program is empty")).Because("no program has this name"))
+	}
 	if a.Form == syntax.ProgramExists {
 		return yesNoType
 	}
@@ -397,10 +422,10 @@ func (b *body) nowAction(a *syntax.Action, st state) Type {
 	}
 	if constant && form == "seconds" {
 		if syntax.CurrentVersion < syntax.V02 {
-			b.report(diagnostic.New(diagnostic.TooEarly, a.At, `now "seconds"`, syntax.V02.String()))
+			b.report(diagnostic.Early(a.At, `now "seconds"`, syntax.V02.String()))
 		}
 		return numberType
 	}
-	b.report(diagnostic.New(diagnostic.UnknownForm, a.Argument.Place(), strings.Trim(b.raw(a.Argument.Place()), `"`)).Because(syntax.NowForms()))
+	b.report(diagnostic.New(diagnostic.UnknownForm, a.Argument.Place(), strings.Trim(b.raw(a.Argument.Place()), `"`)).WithCause(diagnostic.Outside(syntax.NowForms())))
 	return unknownType
 }

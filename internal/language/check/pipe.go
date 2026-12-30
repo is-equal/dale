@@ -147,6 +147,6 @@ func (c *checker) reportPipe(at diagnostic.Place, now pipeUse, isCheck bool) {
 	}
 	if now.first != 0 {
 		c.report(diagnostic.New(diagnostic.PipeTwice, at).
-			Because(fmt.Sprintf("line %d already reads it, and its content comes only once. Keep it in a name", now.first)))
+			WithCause(diagnostic.Outside(fmt.Sprintf("line %d already reads it, and its content comes only once. Keep it in a name", now.first))))
 	}
 }

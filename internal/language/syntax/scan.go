@@ -36,6 +36,13 @@ func (t token) is(texts ...string) bool {
 	return (t.kind == word || t.kind == sign) && slices.Contains(texts, t.text)
 }
 
+// scanned is what scan found at a place of the text. The zero one was never read.
+type scanned struct {
+	read  bool
+	pos   int
+	token token
+}
+
 // parser reads the file from left to right. Commands have words and patterns have their own signs, so each
 // function of the grammar reads the text in its own way from pos.
 type parser struct {
@@ -43,6 +50,8 @@ type parser struct {
 	text       []rune
 	lineStarts []int
 	pos        int
+	// scanned has the last tokens, because the grammar looks at the same few ones many times.
+	scanned [8]scanned
 
 	diagnostics []diagnostic.Problem
 	comments    []Comment
@@ -55,8 +64,13 @@ type parser struct {
 	broken bool
 	// skipping is true while the parser goes over a statement that already has its error.
 	skipping bool
+	// hasWrongBlock is true from a command with on error among its words to the block after it.
+	hasWrongBlock bool
 	// stopped is true after an error that takes the rest of the file, such as a """ that is never closed.
 	stopped bool
+	// unreadSecret tells whether a part of the file that the parser went over without reading it, after a stop or in a
+	// skipped statement, has a word that can declare a secret. See passOver.
+	unreadSecret bool
 	// closed is true after a } at the end of a step, which is an error but does close the block.
 	closed bool
 	// lineEnded is true if a block took the line break of its statement, because its } is missing or is at
@@ -64,6 +78,8 @@ type parser struct {
 	lineEnded bool
 	// mistakes counts the errors, except the forms of a later version.
 	mistakes int
+	// laterForms counts the forms of a later version.
+	laterForms int
 	// lostLine is the first line that has a mistake or a part that the parser did not read, or 0.
 	lostLine int
 	// misplaced is the first block whose } has another indentation. If a } is missing, it is the likely one.
@@ -72,8 +88,17 @@ type parser struct {
 	// owed counts the } that are left over because a task started before the end of another one.
 	owed  int
 	depth int
+	// inline counts the open blocks that have their step on the same line as their {. Inside one, a } that is a word of
+	// its own ends the step.
+	inline int
 	// inCommand is true for the lines inside the { } of a command.
 	inCommand bool
+	// assignStart is where the last line that gives a value to a name starts.
+	assignStart int
+	// making is the name that gets its first value from the line, so that no suggestion uses it there. It is empty outside.
+	making string
+	// inFunction is false in a task, which returns no value.
+	inFunction bool
 	// part is the furthest part of the task that the lines above reached.
 	part taskPart
 
@@ -85,6 +110,27 @@ type parser struct {
 	shellNames []shellName
 	// options has the options of the choices that the lines above declare, by the scope.
 	options map[int]map[string]bool
+
+	// statement is where the innermost statement around pos starts.
+	statement int
+	// definition is "task NAME" or "function NAME" in a task or a function, the key of declaredParams.
+	definition     string
+	declaredParams map[string][]declared
+	// secretNames has the names of the type secret or list of secret, by the scope.
+	secretNames map[int][]secretName
+	// items has the list of each name of a for, by the scope.
+	items map[int]map[string][]item
+	// secretVariables has the variables of the type secret, and calls the callees, by the scope. scopes has the scope of each
+	// key of declaredParams.
+	secretVariables map[int][]string
+	calls           map[int][]callee
+	scopes          map[string]int
+	// lineScopes has the scope of the statements, by the line where each one starts.
+	lineScopes []lineScope
+	// inJSON tells that the parser reads the fields of a json, which are lines of the statement around them.
+	inJSON bool
+	// contexts has the places of the statement around pos that can take a secret, and slots those of the statements above.
+	contexts, slots []context
 }
 
 // valueKind is what the parser knows about a value, to choose between text and list in a suggestion.
@@ -103,10 +149,15 @@ type shellName struct {
 	scope int
 	// plain tells whether the name goes there without ${ }.
 	plain bool
+	where dollarPlace
+	// making is parser.making.
+	making string
 }
 
 func newParser(path, source string) *parser {
-	p := &parser{path: path, text: []rune(source), lineStarts: []int{0}, names: map[int]map[string]valueKind{}, options: map[int]map[string]bool{}}
+	p := &parser{path: path, text: []rune(source), lineStarts: []int{0}, names: map[int]map[string]valueKind{}, options: map[int]map[string]bool{},
+		declaredParams: map[string][]declared{}, secretNames: map[int][]secretName{}, items: map[int]map[string][]item{},
+		secretVariables: map[int][]string{}, calls: map[int][]callee{}, scopes: map[string]int{}}
 	for i, r := range p.text {
 		if r == '\n' {
 			p.lineStarts = append(p.lineStarts, i+1)
@@ -120,8 +171,10 @@ func newParser(path, source string) *parser {
 		p.pos = 1
 	}
 	if end := slices.Index(p.text, '\r'); end >= 0 && len(p.lineStarts) == 1 && end < len(p.text)-1 {
-		p.reportHidden(end, `A line ends with \n or with \r\n`)
-		p.pos = len(p.text)
+		d := p.hiddenProblem(end, `A line ends with \n or with \r\n`)
+		d.Place.Column, d.Place.Width = 0, 0 // the one line is the whole file, which an excerpt would show
+		p.keep(d)
+		p.stop(p.pos)
 	}
 	return p
 }
@@ -146,10 +199,15 @@ var hiddenNames = map[rune]string{
 	'\ufeff': "a BOM", '\u00a0': "a no-break space", '\u200b': "a zero-width space", '\r': "a carriage return",
 }
 
-func (p *parser) reportHidden(pos int, advice string) {
+func (p *parser) reportHidden(pos int, advice string) { p.keep(p.hiddenProblem(pos, advice)) }
+
+func (p *parser) hiddenProblem(pos int, advice string) diagnostic.Problem {
 	name := cmp.Or(hiddenNames[p.at(pos)], "a character that nobody can see")
-	p.keep(diagnostic.New(diagnostic.HiddenSign, p.place(pos, pos+1), fmt.Sprintf("%s, U+%04X. %s", name, p.at(pos), advice)))
+	return diagnostic.New(diagnostic.HiddenSign, p.place(pos, pos+1), fmt.Sprintf("%s, %s. %s", name, codePoint(p.at(pos)), advice))
 }
+
+// codePoint is the code of one character, which a statement that names a secret still shows: docs/language.md, section 2.5.
+func codePoint(r rune) string { return fmt.Sprintf("U+%04X", r) }
 
 func (p *parser) lineOf(pos int) int {
 	return sort.SearchInts(p.lineStarts, pos+1)
@@ -188,9 +246,34 @@ func (p *parser) piece(from, to int) string {
 		runes, cut = runes[:60], true
 	}
 	if cut {
-		return string(runes) + "…"
+		return strings.TrimRight(string(runes), " ") + "…"
 	}
 	return string(runes)
+}
+
+// code gives a part of the file for a line that a person can copy. It is never cut, as piece is. Outside quotes it has no
+// \ at the end of a line, no comment and no line break.
+func (p *parser) code(from, to int) string {
+	var whole strings.Builder
+	textEnd := from
+	for pos := from; pos < to; pos++ {
+		r, isInText := p.at(pos), pos < textEnd
+		if end, closed := p.textEnd(pos); closed && !isInText {
+			textEnd = end
+		}
+		if r == '\\' && !isInText && p.joined(pos) >= 0 {
+			r, pos = ' ', p.gap(pos)-1
+		} else if !isInText && p.isEnd(pos) {
+			for pos < to && p.isEnd(p.skipBlanks(pos)) {
+				pos = p.nextLine(pos)
+			}
+			r, pos = ' ', p.skipBlanks(pos)-1
+		} else if isHidden(r) {
+			r = ' '
+		}
+		whole.WriteRune(r)
+	}
+	return strings.TrimSpace(whole.String())
 }
 
 func (p *parser) at(pos int) rune {
@@ -202,6 +285,20 @@ func (p *parser) at(pos int) rune {
 
 // isQuiet tells whether pos is in a statement or in a rest of the file that already has its error.
 func (p *parser) isQuiet() bool { return p.skipping || p.stopped }
+
+// stop ends the reading of the file. Nothing from from on is read.
+func (p *parser) stop(from int) {
+	if !p.stopped {
+		p.passOver(from, len(p.text))
+	}
+	p.pos, p.stopped = len(p.text), true
+}
+
+// passOver notes a part of the file that the parser does not read, whose declarations the facts of the file then miss.
+// Each place that goes over text without reading it calls it, so that one rule decides what an error of the file shows.
+func (p *parser) passOver(from, to int) {
+	p.unreadSecret = p.unreadSecret || hasSecretWord(string(p.text[from:to]))
+}
 
 func (p *parser) report(d diagnostic.Problem) {
 	if d.ID == diagnostic.TooEarly {
@@ -218,6 +315,13 @@ func (p *parser) report(d diagnostic.Problem) {
 }
 
 func (p *parser) keep(d diagnostic.Problem) {
+	// A call of another task can go on, so this error hides no other one, and its step stays in the tree.
+	if d.StopsOnlyItsTask() {
+		if !p.isQuiet() && !p.broken && !p.reported {
+			p.diagnostics = append(p.diagnostics, d)
+		}
+		return
+	}
 	p.countMistake(d.Place.Line)
 	if p.takesError() {
 		p.diagnostics = append(p.diagnostics, d)
@@ -263,10 +367,11 @@ func (p *parser) arrives(form Form, at diagnostic.Place) {
 	if Arrived(form) {
 		return
 	}
+	p.laterForms++
 	if last := len(p.diagnostics) - 1; last >= 0 && p.diagnostics[last].ID == diagnostic.TooEarly && p.diagnostics[last].Place.Line == at.Line {
 		return
 	}
-	p.report(diagnostic.New(diagnostic.TooEarly, at, form.Name(), Since(form).String()))
+	p.report(diagnostic.Early(at, form.Name(), Since(form).String()))
 }
 
 func isLetter(r rune) bool { return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' }
@@ -366,7 +471,7 @@ func (p *parser) checkJoin(pos int) {
 	if p.at(start) == '#' {
 		cause = `\ joins the next line, and it is a comment`
 	}
-	p.fail(diagnostic.New(diagnostic.BadContinuation, p.place(pos, pos+1)).Because(cause))
+	p.fail(diagnostic.New(diagnostic.BadContinuation, p.place(pos, pos+1)).WithCause(diagnostic.Outside(cause)))
 	for next < len(p.text) && p.isEnd(p.skipBlanks(next)) {
 		next = p.nextLine(next)
 	}
@@ -423,11 +528,20 @@ func (p *parser) token(kind kind, from, to int) token {
 	return token{kind, p.raw(from, to), from, to}
 }
 
-// scan reads the token after the gap at pos. It changes nothing.
+// scan gives the token after the gap at pos. It does not move the parser.
 func (p *parser) scan(pos int) token {
+	last := &p.scanned[pos%len(p.scanned)]
+	if !last.read || last.pos != pos {
+		*last = scanned{true, pos, p.readToken(pos)}
+	}
+	return last.token
+}
+
+// readToken depends only on the text, which does not change, so scan can keep its answer.
+func (p *parser) readToken(pos int) token {
 	pos = p.gap(pos)
 	r := p.at(pos)
-	if p.isEnd(pos) {
+	if p.isEnd(pos) || r == '}' && p.inline > 0 {
 		return token{kind: end, from: pos, to: pos}
 	}
 	if isDigit(r) {
@@ -534,8 +648,17 @@ func (p *parser) looseEnd(pos int) int {
 	return pos
 }
 
-// endLine ends a line of the grammar and goes to the start of the next one. It gives false if the line had an
-// error.
+// unexpectedRest reports a word that comes where the line should end.
+func (p *parser) unexpectedRest(t token) {
+	if !p.broken && t.is("on") && p.look(1).is("error") {
+		p.fail(diagnostic.Unexpected(p.placeOf(t), "on").Because("on error goes in a line of its own, inside the { } of a command"))
+		return
+	}
+	p.unexpected(t, "")
+}
+
+// endLine ends a line of the grammar and goes to the start of the next one, or to the } of a block on one line. It gives
+// false if the line had an error.
 func (p *parser) endLine() bool {
 	if p.lineEnded {
 		p.lineEnded, p.broken = false, false
@@ -546,18 +669,29 @@ func (p *parser) endLine() bool {
 		p.pos = t.from
 		return false
 	}
-	if p.peek().kind != end {
-		p.unexpected(p.peek(), "")
+	if t := p.peek(); p.inline > 0 && t.kind != end && !t.is("{") {
+		p.unexpected(t, oneStep)
+	} else if t.kind != end {
+		p.unexpectedRest(t)
+		if !p.skipping && p.hasBlock() { // the block after the wrong words would give an error for its }
+			p.skipStatement()
+			return false
+		}
 	}
 	if !p.broken {
 		p.cross()
 	}
 	if p.broken {
 		p.lose(p.lineOf(p.pos))
+		from := p.pos
 		p.pos, _ = p.restOfLine()
+		p.passOver(from, p.pos)
 	}
 	fine := !p.broken
 	p.broken = false
+	if p.inline > 0 {
+		return fine
+	}
 	p.readComment()
 	p.pos = p.nextLine(p.pos)
 	return fine
@@ -565,7 +699,7 @@ func (p *parser) endLine() bool {
 
 func (p *parser) isAfterBrace(pos int) bool {
 	start := p.lineStarts[p.lineOf(pos)-1]
-	return strings.TrimSpace(p.raw(start, pos)) == "}"
+	return strings.HasSuffix(strings.TrimSpace(p.raw(start, pos)), "}")
 }
 
 func (p *parser) readComment() {
@@ -581,15 +715,22 @@ func (p *parser) readComment() {
 	})
 }
 
-// restOfLine goes over the rest of a line that has an error. It gives where the line ends and its last sign.
+// restOfLine goes over the rest of a line that has an error. It gives where the line ends and its last sign. A step of a
+// block on one line ends at the } of the block.
 func (p *parser) restOfLine() (to int, last rune) {
-	pos := p.pos
+	pos, opened := p.pos, 0
 	for {
 		pos = p.gap(pos)
-		if p.isEnd(pos) {
+		if p.isEnd(pos) || p.inline > 0 && opened == 0 && p.at(pos) == '}' {
 			return pos, last
 		}
 		last = p.at(pos)
+		switch last {
+		case '{':
+			opened++
+		case '}':
+			opened--
+		}
 		if after, whole := p.textEnd(pos); last == '"' && whole {
 			pos = after
 			continue
@@ -627,7 +768,7 @@ func (p *parser) unexpected(t token, cause string) {
 		}
 	}
 	if foreign, ok := foreignPieces[t.text]; ok {
-		p.fail(diagnostic.New(diagnostic.NotInLanguage, p.placeOf(t), t.text).Because(foreign.cause).Suggest(foreign.suggestion))
+		p.fail(diagnostic.New(diagnostic.NotInLanguage, p.placeOf(t), t.text).WithCause(diagnostic.Outside(foreign.cause)).Suggest(foreign.suggestion))
 		return
 	}
 	if t.is("'") {
@@ -635,7 +776,7 @@ func (p *parser) unexpected(t token, cause string) {
 		p.broken = true
 		return
 	}
-	p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(t), p.piece(t.from, t.to)).Because(cause))
+	p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(t), p.piece(t.from, t.to)).WithCause(diagnostic.Outside(cause)))
 }
 
 // missing reports a part that is not there, in front of the next token or at the end of the line.
@@ -647,7 +788,7 @@ func (p *parser) missing(part, cause string) {
 	if t := p.peek(); t.kind != end {
 		at = p.placeOf(t)
 	}
-	p.fail(diagnostic.New(diagnostic.MissingPart, at, part).Because(cause))
+	p.fail(diagnostic.New(diagnostic.MissingPart, at, part).WithCause(diagnostic.Outside(cause)))
 }
 
 // unexpectedOrMissing reports the next piece, or the part that is not there if the line ends.

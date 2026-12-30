@@ -69,7 +69,7 @@ func (c *checker) functionOrder() []*Function {
 		}
 		d := diagnostic.New(diagnostic.CallsItself, at, names[0])
 		if len(names) > 1 {
-			d = d.Because(cycleText(names, "calls"))
+			d = d.WithCause(diagnostic.Outside(cycleText(names, "calls")))
 		}
 		c.report(d)
 	})
@@ -89,33 +89,6 @@ func (c *checker) callsIn(step syntax.Step) []edge[*Function] {
 		first := command.Words[0]
 		if function := c.project.Function(plainWord(first)); function != nil {
 			calls = append(calls, edge[*Function]{function, first.At})
-		}
-	}
-	return calls
-}
-
-// sureCalls is callsOf without the calls that may not run: the ones in an if, in a for or in an on error, and the ones
-// below a step that can end with return.
-func (c *checker) sureCalls(steps []syntax.Step) []edge[*Function] {
-	var calls []edge[*Function]
-	for _, step := range steps {
-		calls = append(calls, c.callsIn(step)...)
-		// The blocks of the other steps may not run.
-		//exhaustive:ignore
-		switch s := step.(type) {
-		case *syntax.In:
-			calls = append(calls, c.sureCalls(s.Body.Steps)...)
-		case *syntax.OnExit:
-			calls = append(calls, c.sureCalls(s.Body.Steps)...)
-		case *syntax.Run:
-			if s.Then != nil && s.OnError == nil {
-				calls = append(calls, c.sureCalls(s.Then.Steps)...)
-			}
-		}
-		returns := false
-		walk([]syntax.Step{step}, func(inside syntax.Step) { returns = returns || syntax.Ends(inside) == syntax.EndOfFunction })
-		if returns {
-			break
 		}
 	}
 	return calls
@@ -167,13 +140,72 @@ func (c *checker) checkNeeds() {
 		}
 		return edges
 	}
-	visit(c.project.Tasks, needs, func(cycle []*Task, at diagnostic.Place) {
+	order := visit(c.project.Tasks, needs, func(cycle []*Task, at diagnostic.Place) {
 		var names []string
 		for _, task := range cycle {
 			names = append(names, task.Decl.Name.Name)
 		}
 		c.report(diagnostic.New(diagnostic.NeedsCycle, at, names[0], cycleText(names, "needs")))
 	})
+	c.reportPlansTooBig(order, needs)
+}
+
+// MaxTasks is the most tasks that the plan of a call has. The same task with another value counts again.
+const MaxTasks = 1000
+
+// reportPlansTooBig reports a task that needs more than MaxTasks tasks, with itself, because each call of it stops. Each
+// line needs always runs, and only the plan knows the values, so a task with fewer can still be too big. Only the first
+// such task of each path has the error: a call that reaches it stops too. order has each task after the ones it needs.
+func (c *checker) reportPlansTooBig(order []*Task, needsOf func(*Task) []edge[*Task]) {
+	if len(order) <= MaxTasks {
+		return
+	}
+	for _, task := range plansTooBig(order, needsOf) {
+		c.report(diagnostic.Make(diagnostic.PlanTooBig, task.Decl.Name.At, diagnostic.Count(MaxTasks)).
+			WithCause(diagnostic.Say("a call runs up to <count> tasks, and <task> needs more, with itself",
+				diagnostic.Count(MaxTasks), diagnostic.FromFile(task.Decl.Name.Name))))
+	}
+}
+
+// plansTooBig gives the tasks that need more than MaxTasks, with themselves, and need no other such task. It counts with
+// indexes and not with maps, because a hostile file can have a thousand tasks that each reach a thousand others.
+func plansTooBig(order []*Task, needsOf func(*Task) []edge[*Task]) []*Task {
+	index := make(map[*Task]int, len(order))
+	for i, task := range order {
+		index[task] = i
+	}
+	needs := make([][]int, len(order))
+	for i, task := range order {
+		for _, e := range needsOf(task) {
+			needs[i] = append(needs[i], index[e.to])
+		}
+	}
+	var found []*Task
+	tooBig := make([]bool, len(order))
+	countedBy := make([]int, len(order)) // 1 + the task of the last count that reached it
+	for i, task := range order {
+		if slices.ContainsFunc(needs[i], func(other int) bool { return tooBig[other] }) {
+			tooBig[i] = true
+			continue
+		}
+		count, open := 0, []int{i}
+		countedBy[i] = i + 1
+		for len(open) > 0 && count <= MaxTasks {
+			next := open[len(open)-1]
+			open, count = open[:len(open)-1], count+1
+			for _, other := range needs[next] {
+				if countedBy[other] != i+1 {
+					countedBy[other] = i + 1
+					open = append(open, other)
+				}
+			}
+		}
+		if count > MaxTasks {
+			tooBig[i] = true
+			found = append(found, task)
+		}
+	}
+	return found
 }
 
 // connect fills what a task gets from its functions and from the top of the files.
@@ -191,16 +223,31 @@ func (c *checker) connect(functions, tasks []*body) {
 		reads, changes := map[string]bool{}, maps.Clone(tasks[i].changesTop)
 		c.addReads(reads, c.topEnv)
 		c.addReads(reads, tasks[i].reads)
-		task.parts = []lines{{task.Decl.At.File, task.Decl.At.Line, task.Decl.Body.End.Line}}
-		for _, function := range c.allCalls(task.Decl.Body.Steps) {
+		task.parts = []lines{linesOf(task.Decl.Node, task.Decl.Body)}
+		called := c.allCalls(task.Decl.Body.Steps)
+		givers := c.givers(task, called)
+		task.addMayNeed(task.inIfs, func(Variable) bool { return false })
+		sure := map[*Function]syntax.Ending{}
+		c.surelyCalled(task.Decl.Body.Steps, sure)
+		for _, function := range called {
 			c.addReads(reads, of[function].reads)
 			maps.Copy(changes, of[function].changesTop)
-			c.addFunctionEnv(task, function)
-			task.parts = append(task.parts, lines{function.Decl.At.File, function.Decl.At.Line, function.Decl.Body.End.Line})
+			variables := slices.Clone(function.Env)
+			for i := range variables {
+				_, variables[i].Surely = sure[function]
+			}
+			task.addMayNeed(append(variables, function.inIfs...), func(variable Variable) bool {
+				own := 0
+				if variable.Default != nil {
+					own = 1
+				}
+				return givers[variable.Name] > own
+			})
+			task.parts = append(task.parts, linesOf(function.Decl.Node, function.Decl.Body))
 		}
 		for _, variable := range c.topVariables {
 			if reads[variable.Name] {
-				task.addEnv(variable)
+				task.Env = append(task.Env, variable)
 			}
 		}
 		maps.Copy(changes, reads)
@@ -225,10 +272,66 @@ func topName(step syntax.Step) string {
 	return ""
 }
 
-func (t *Task) addEnv(variable Variable) {
-	if !slices.ContainsFunc(t.Env, variable.asksLike) {
-		t.Env = append(t.Env, variable)
+// addMayNeed lists the variables that an if or a function declares. isGiven tells whether another line can give the value.
+func (t *Task) addMayNeed(variables []Variable, isGiven func(Variable) bool) {
+	for _, variable := range variables {
+		variable.IsGiven = isGiven(variable)
+		before := slices.IndexFunc(t.MayNeed, variable.asksLike)
+		if before < 0 {
+			t.MayNeed = append(t.MayNeed, variable)
+		} else if variable.Surely && !t.MayNeed[before].Surely {
+			t.MayNeed[before] = variable
+		}
 	}
+}
+
+// surelyCalled adds the functions that each run of the steps reaches, with how the steps of each one surely end. It gives
+// how the steps themselves end. A block that may not run counts for nothing, but a return in it can leave out the lines
+// below. A fail there does not count, because then the call stops too.
+func (c *checker) surelyCalled(steps []syntax.Step, sure map[*Function]syntax.Ending) syntax.Ending {
+	for _, step := range steps {
+		ends := syntax.Ends(step)
+		blocks := syntax.Blocks(step)
+		for _, call := range c.callsIn(step) {
+			if _, known := sure[call.to]; !known {
+				sure[call.to] = syntax.NoEnding
+				if len(blocks) == 0 { // with an on error, a failure in the function can leave out its other lines
+					sure[call.to] = c.surelyCalled(call.to.Decl.Body.Steps, sure)
+				}
+			}
+			if sure[call.to] == syntax.EndOfTask {
+				ends = syntax.EndOfTask
+			}
+		}
+		// Any other block may not run.
+		//exhaustive:ignore
+		switch s := step.(type) {
+		case *syntax.In:
+			ends = c.surelyCalled(s.Body.Steps, sure)
+		case *syntax.Run:
+			if s.Then != nil && s.OnError == nil {
+				ends = max(ends, c.surelyCalled(s.Then.Steps, sure))
+			}
+		case *syntax.OnExit: // it runs at the end, also after a return
+			c.surelyCalled(s.Body.Steps, sure)
+			continue
+		}
+		if ends != syntax.NoEnding {
+			return ends
+		}
+		if canReturn(blocks) {
+			return syntax.EndOfFunction
+		}
+	}
+	return syntax.NoEnding
+}
+
+func canReturn(blocks []*syntax.Block) bool {
+	returns := false
+	for _, block := range blocks {
+		walk(block.Steps, func(step syntax.Step) { returns = returns || syntax.Ends(step) == syntax.EndOfFunction })
+	}
+	return returns
 }
 
 // asksLike tells whether two variables ask the same of the environment.
@@ -237,40 +340,35 @@ func (v Variable) asksLike(other Variable) bool {
 		v.Type.Secret == other.Type.Secret && slices.Equal(v.Type.Options, other.Type.Options)
 }
 
-// addFunctionEnv adds the variables of a function that the task calls. If another function asks something else of the
-// same variable, this one counts too, because each reads the environment by itself. It does not count if the function may
-// not run, or if every way to it goes through a caller that gives the variable, because then the value comes from there.
-func (c *checker) addFunctionEnv(task *Task, function *Function) {
-	for _, variable := range function.Env {
-		isDouble := slices.ContainsFunc(task.Env, func(v Variable) bool { return v.Name == variable.Name && !v.asksLike(variable) })
-		if isDouble && (gives(task.Env[:len(task.Decl.Env)], task.Decl.Body.Steps, variable.Name) ||
-			!c.reaches(task.Decl.Body.Steps, function, variable.Name, map[*Function]bool{})) {
-			continue
+// givers counts, for each variable, the lines that can give a function its value: env NAME = …, the header of the task, and
+// a declaration with a default.
+func (c *checker) givers(task *Task, functions []*Function) map[string]int {
+	count := map[string]int{}
+	find := func(step syntax.Step) {
+		// No other line gives a variable a value.
+		//exhaustive:ignore
+		switch line := step.(type) {
+		case *syntax.EnvSet:
+			count[line.Name.Name]++
+		case *syntax.EnvDecl:
+			if line.Default != nil {
+				count[line.Name.Name]++
+			}
 		}
-		task.addEnv(variable)
 	}
-}
-
-// reaches tells whether the steps surely call a function, also through other ones that do not give the variable.
-func (c *checker) reaches(steps []syntax.Step, wanted *Function, variable string, seen map[*Function]bool) bool {
-	return slices.ContainsFunc(c.sureCalls(steps), func(call edge[*Function]) bool {
-		next := call.to
-		if next == wanted || seen[next] {
-			return next == wanted
+	walk(task.Decl.Body.Steps, find)
+	for _, decl := range task.Decl.Env {
+		count[decl.Name.Name]++
+	}
+	for _, function := range functions {
+		walk(function.Decl.Body.Steps, find)
+		for _, variable := range function.Env {
+			if variable.Default != nil {
+				count[variable.Name]++
+			}
 		}
-		seen[next] = true
-		return !gives(next.Env, next.Decl.Body.Steps, variable) && c.reaches(next.Decl.Body.Steps, wanted, variable, seen)
-	})
-}
-
-// gives tells whether a task or a function declares a variable or changes it with env NAME = value.
-func gives(header []Variable, steps []syntax.Step, variable string) bool {
-	found := slices.ContainsFunc(header, func(v Variable) bool { return v.Name == variable })
-	walk(steps, func(step syntax.Step) {
-		set, ok := step.(*syntax.EnvSet)
-		found = found || ok && set.Name.Name == variable
-	})
-	return found
+	}
+	return count
 }
 
 // allCalls gives the functions that the steps call, also through another function.
@@ -343,7 +441,8 @@ func (c *checker) warnEnvPlace(functions, tasks []*body) {
 	}
 	for _, variable := range c.topVariables {
 		name := variable.Name
-		if !forAll[name] && len(users[name]) == 1 {
+		// A default also goes to the programs of the other tasks, which can read it, so the line cannot move.
+		if variable.Default == nil && !forAll[name] && len(users[name]) == 1 {
 			c.report(diagnostic.New(diagnostic.WarnEnvPlace, variable.Place, users[name][0], name))
 		}
 	}

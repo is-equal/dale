@@ -7,7 +7,6 @@ import (
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/syntax"
-	"github.com/is-equal/dale/internal/language/version"
 )
 
 // ask checks a question. It gives the state after the answer yes and after the answer no, because a name that
@@ -28,8 +27,12 @@ func (b *body) ask(q syntax.Question, st state) (yes, no state) {
 		b.project.known[q] = b.known(q.Left) && b.known(q.Right)
 		return yes, no
 	case *syntax.Asked:
-		typ := b.value(q.Value, st, yesNoType)
-		b.expect(q.Value, typ, "a question needs a yes or no, or a comparison with is", syntax.YesNoType)
+		typ := b.valueOfName(q.Value, st, yesNoType)
+		if onlyYesNo(q.Value, st) && !typ.List {
+			b.asksItem = true
+		} else {
+			b.expect(q.Value, typ, "a question needs a yes or no, or a comparison with is", syntax.YesNoType)
+		}
 		b.project.known[q] = b.known(q.Value)
 	}
 	return st.copy(), st.copy()
@@ -39,25 +42,30 @@ func (b *body) ask(q syntax.Question, st state) (yes, no state) {
 func (b *body) logic(q *syntax.Logic, st state) (yes, no state) {
 	known := true
 	next := st
+	// decided has the state after each part whose answer decides the whole question.
+	var decided []state
 	for i, part := range q.Parts {
 		if i > 0 && b.reportHalfQuestion(q, i, st) {
 			continue
 		}
 		yes, no = b.ask(part, next)
 		known = known && b.project.known[part]
+		stops := no
 		next = yes
 		if q.Op == "or" {
-			next = no
+			next, stops = no, yes
 		}
+		decided = append(decided, stops)
 	}
 	b.project.known[q] = known
+	stopped := st.afterAny(decided)
 	if q.Op == "or" {
-		return st.copy(), next
+		return stopped, next
 	}
-	return next, st.copy()
+	return next, stopped
 }
 
-// reportHalfQuestion finds the macos of "system is linux or macos".
+// reportHalfQuestion finds the macos of "system is linux or macos", also after other options.
 func (b *body) reportHalfQuestion(q *syntax.Logic, i int, st state) bool {
 	asked, ok := q.Parts[i].(*syntax.Asked)
 	if !ok {
@@ -70,8 +78,8 @@ func (b *body) reportHalfQuestion(q *syntax.Logic, i int, st state) bool {
 	if _, exists := st.get(name.Name); exists {
 		return false
 	}
-	before, ok := q.Parts[i-1].(*syntax.Comparison)
-	if !ok || !slices.Contains(b.project.types[before.Left].Options, name.Name) {
+	before := lastComparison(q.Parts[:i])
+	if before == nil || !slices.Contains(b.project.types[before.Left].Options, name.Name) {
 		return false
 	}
 	question := b.raw(before.Left.Place()) + " " + before.Op + " " + name.Name
@@ -79,12 +87,21 @@ func (b *body) reportHalfQuestion(q *syntax.Logic, i int, st state) bool {
 	return true
 }
 
+func lastComparison(parts []syntax.Question) *syntax.Comparison {
+	for _, part := range slices.Backward(parts) {
+		if comparison, ok := part.(*syntax.Comparison); ok {
+			return comparison
+		}
+	}
+	return nil
+}
+
 func (b *body) compare(q *syntax.Comparison, st state) (yes, no state) {
 	equality := q.Op == "is" || q.Op == "is not"
 	var left Type
 	name, isName := q.Left.(*syntax.Name)
 	if isName {
-		left = b.read(name, st, reading{bare: true, nilIsFine: equality})
+		left = b.read(name, st, reading{place: onlyAName, nilIsFine: equality})
 	} else {
 		left = b.value(q.Left, st, unknownType)
 	}
@@ -101,6 +118,14 @@ func (b *body) compare(q *syntax.Comparison, st state) (yes, no state) {
 		notNil(no, name.Name)
 	} else if isName && equality {
 		notNil(yes, name.Name)
+	}
+	option, isWord := optionWord(q.Right)
+	if isName && equality && isWord && left.Kind == syntax.ChoiceType && !left.List && slices.Contains(left.Options, option) {
+		is, isNot := yes, no
+		if q.Op == "is not" {
+			is, isNot = no, yes
+		}
+		narrow(name.Name, option, left.Options, is, isNot)
 	}
 	return yes, no
 }
@@ -134,23 +159,22 @@ func (b *body) compareValues(q *syntax.Comparison, left Type, st state) {
 	if left.Kind == syntax.ChoiceType && !left.List && b.compareChoice(q, left, st) {
 		return
 	}
-	if name, ok := q.Right.(*syntax.Name); ok && left.Kind == syntax.TextType && !left.List && slices.Contains(left.Options, name.Name) {
+	word, isOption := optionOf(q.Right)
+	if name, ok := q.Right.(*syntax.Name); ok {
+		word, isOption = name.Name, true
+	}
+	if isOption && left.Kind == syntax.TextType && !left.List && slices.Contains(left.Options, word) {
 		left.Kind = syntax.ChoiceType
 		b.compareChoice(q, left, st)
 		return
 	}
-	at := q.Right.Place()
-	text, constant := constantText(q.Right)
-	if left.Kind == syntax.VersionType && !left.List && constant {
-		if _, err := version.Parse(text); err == nil {
-			b.record(q.Right, textType, true)
-			b.report(diagnostic.New(diagnostic.VersionQuotes, at, b.raw(q.Left.Place()), text))
-			return
-		}
-	}
 	right := b.value(q.Right, st, left)
 	if left.List && !right.List && !right.unknown() {
 		b.reportWrong(q.Left, left, syntax.Advice(q.Op+" compares one value, and list … contains looks at the items", syntax.ListContains))
+		return
+	}
+	if right.Kind == syntax.YesNoType && !right.List && !left.List && onlyYesNo(q.Left, st) {
+		b.asksItem = true
 		return
 	}
 	if _, same := unify(left, right); !same {
@@ -166,7 +190,7 @@ func (b *body) valueOfUnknown(e syntax.Expr, st state) {
 		return
 	}
 	if _, exists := st.get(name.Name); exists {
-		b.read(name, st, reading{bare: true})
+		b.read(name, st, reading{place: asValue})
 		return
 	}
 	b.mean(name, UnknownRole, unknownType, false)
@@ -202,11 +226,18 @@ func (b *body) compareChoice(q *syntax.Comparison, left Type, st state) bool {
 	option := Type{Kind: syntax.ChoiceType, Options: left.Options}
 	if text, constant := constantText(q.Right); constant {
 		b.record(q.Right, option, true)
-		if open || slices.Contains(options, text) {
-			b.report(diagnostic.New(diagnostic.ChoiceQuotes, at, text, leftText, left.options()).Because(choiceCause(leftText, left)))
-			return true
+		if open && !slices.Contains(options, text) {
+			b.warnSystem(at, text)
+		} else if !slices.Contains(options, text) {
+			b.reportNeverChoice(at, leftText, text, left)
 		}
-		b.reportNeverChoice(at, leftText, text, left)
+		return true
+	}
+	if word, ok := optionOf(q.Right); ok && !open {
+		b.record(q.Right, option, true)
+		if !slices.Contains(options, word) {
+			b.reportNeverChoice(at, leftText, word, left)
+		}
 		return true
 	}
 	name, ok := q.Right.(*syntax.Name)
@@ -226,11 +257,7 @@ func (b *body) compareChoice(q *syntax.Comparison, left Type, st state) bool {
 	}
 	if open {
 		b.mean(name, Option, option, true)
-		d := diagnostic.New(diagnostic.WarnSystem, at, name.Name)
-		if nearest := diagnostic.Nearest(name.Name, options); nearest != "" {
-			d = diagnostic.New(diagnostic.WarnSystem, at, name.Name, nearest)
-		}
-		b.report(d)
+		b.warnSystem(at, name.Name)
 		return true
 	}
 	b.mean(name, UnknownRole, unknownType, false)
@@ -238,19 +265,25 @@ func (b *body) compareChoice(q *syntax.Comparison, left Type, st state) bool {
 	return true
 }
 
-func choiceCause(name string, typ Type) string {
-	if typ.Options == nil {
-		return ""
+func (b *body) warnSystem(at diagnostic.Place, name string) {
+	d := diagnostic.New(diagnostic.WarnSystem, at, name)
+	if nearest := diagnostic.Nearest(name, systemNames); nearest != "" {
+		d = diagnostic.New(diagnostic.WarnSystem, at, name, nearest)
 	}
-	return name + " is " + typ.options()
+	b.report(d)
 }
 
-func (b *body) warnCondition(q syntax.Question, at diagnostic.Place) {
-	if actions := countActions(q); actions > 2 {
+func (b *body) warnCondition(branch *syntax.Branch) {
+	at, brace := branch.At, branch.Body.At
+	if actions := countActions(branch.Question); actions > 2 {
 		b.report(diagnostic.New(diagnostic.WarnCondition, at, fmt.Sprintf("it has %d actions", actions)))
 		return
 	}
-	if columns := len([]rune(strings.TrimRight(string(b.line(at)), " "))); columns > 80 {
+	columns := len([]rune(strings.TrimRight(string(b.line(at)), " ")))
+	if brace.Line == at.Line {
+		columns = min(columns, brace.Column) // a step on the same line does not make the condition longer
+	}
+	if columns > 80 {
 		b.report(diagnostic.New(diagnostic.WarnCondition, at, fmt.Sprintf("the line has %d columns", columns)))
 	}
 }
