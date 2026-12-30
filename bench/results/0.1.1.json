@@ -1,7 +1,7 @@
 {
   "runs": {
-    "heavy": {
-      "date": "2026-12-29T04:28:48+00:00",
+    "small": {
+      "date": "2026-12-30T15:09:00+00:00",
       "computer": {
         "model": "MacBookPro17,1",
         "chip": "Apple M1",
@@ -13,11 +13,37 @@
         "memory_gb": 16.0,
         "system": "macOS 27.2.1 arm64",
         "power": "plugged in",
-        "free_memory_gb_at_start": 9.73834228515625,
+        "free_memory_gb_at_start": 7.53875732421875,
         "load_at_start": [
-          1.9072265625,
-          8.240234375,
-          11.28076171875
+          1.81298828125,
+          9.10595703125,
+          14.17041015625
+        ]
+      },
+      "memory_measure": "phys_footprint of proc_pid_rusage",
+      "work_sha256": {
+        "small": "8bd9d4a6785f71d2755367d363f7cc67c3ed6c340772a28a80dfb2bd80752d98",
+        "hundred": "242c8c43b87893f5c5d849d632464bad336b28ca239188ffd2bf0a694f100a1a"
+      }
+    },
+    "heavy": {
+      "date": "2026-12-30T15:05:30+00:00",
+      "computer": {
+        "model": "MacBookPro17,1",
+        "chip": "Apple M1",
+        "cores": 8,
+        "core_kinds": {
+          "Performance": 4,
+          "Efficiency": 4
+        },
+        "memory_gb": 16.0,
+        "system": "macOS 27.2.1 arm64",
+        "power": "plugged in",
+        "free_memory_gb_at_start": 7.636077880859375,
+        "load_at_start": [
+          1.5029296875,
+          1.884765625,
+          3.40185546875
         ]
       },
       "memory_measure": "phys_footprint of proc_pid_rusage",
@@ -35,351 +61,325 @@
         "heavy": "22f2caa3522e9053b86fb4a112a9425ff3214e174ed8cf5cc9d9b404f1917f2f"
       },
       "go": "go version go1.27.5 darwin/arm64"
-    },
-    "small": {
-      "date": "2026-12-29T04:30:50+00:00",
-      "computer": {
-        "model": "MacBookPro17,1",
-        "chip": "Apple M1",
-        "cores": 8,
-        "core_kinds": {
-          "Performance": 4,
-          "Efficiency": 4
-        },
-        "memory_gb": 16.0,
-        "system": "macOS 27.2.1 arm64",
-        "power": "plugged in",
-        "free_memory_gb_at_start": 7.616485595703125,
-        "load_at_start": [
-          3.01708984375,
-          10.93359375,
-          14.431640625
-        ]
-      },
-      "memory_measure": "phys_footprint of proc_pid_rusage",
-      "work_sha256": {
-        "small": "8bd9d4a6785f71d2755367d363f7cc67c3ed6c340772a28a80dfb2bd80752d98",
-        "hundred": "242c8c43b87893f5c5d849d632464bad336b28ca239188ffd2bf0a694f100a1a"
-      }
     }
   },
   "tools": {
     "dale": {
       "version": "dale 0.1.1, built with go1.27.5, vcs.revision=dad7581d9285687f3ec9f8a5f4ef2c2032a24f2d, vcs.modified=false",
       "values": {
+        "start": {
+          "median": 3.5417710000000002,
+          "min": 3.4487500000000004,
+          "p25": 3.511416,
+          "p75": 3.5623340000000003,
+          "max": 3.667042,
+          "runs": 60
+        },
+        "empty": {
+          "median": 6.8832705,
+          "min": 6.58975,
+          "p25": 6.812583000000001,
+          "p75": 6.96,
+          "max": 7.44325,
+          "runs": 60
+        },
+        "list100": {
+          "median": 4.5024795,
+          "min": 4.384333000000001,
+          "p25": 4.463542,
+          "p75": 4.542417,
+          "max": 4.624375,
+          "runs": 60
+        },
+        "run100": {
+          "median": 7.5848545000000005,
+          "min": 7.336542000000001,
+          "p25": 7.5167090000000005,
+          "p75": 7.648583,
+          "max": 7.768041000000001,
+          "runs": 60
+        },
+        "parallel": {
+          "median": 1038.40675,
+          "min": 1031.559083,
+          "p25": 1037.650666,
+          "p75": 1038.756208,
+          "max": 1040.425333,
+          "runs": 30
+        },
+        "parallel_new": {
+          "median": 2049.5069585,
+          "min": 2048.804917,
+          "p25": 2049.051833,
+          "p75": 2536.547583,
+          "max": 3065.617875,
+          "runs": 30
+        },
+        "lines": {
+          "median": 21.5456875,
+          "min": 21.097875000000002,
+          "p25": 21.459708000000003,
+          "p75": 21.630708000000002,
+          "max": 21.985459000000002,
+          "runs": 60
+        },
+        "memory": {
+          "median": 9.49568,
+          "min": 9.47108,
+          "p25": 9.47108,
+          "p75": 9.6022,
+          "max": 9.6022,
+          "runs": 3
+        },
+        "cpu": {
+          "median": 0.13250693303510008,
+          "min": 0.12199854988171922,
+          "p25": 0.12199854988171922,
+          "p75": 0.13382938194980742,
+          "max": 0.13382938194980742,
+          "runs": 3
+        },
+        "size": {
+          "median": 7.02501
+        },
         "heavy_time": {
-          "median": 37.8107721665001,
-          "min": 37.17150687499998,
-          "p25": 37.674546791000466,
-          "p75": 38.21082679199998,
-          "max": 38.953875583000126,
+          "median": 41.023955438000485,
+          "min": 40.36804966699947,
+          "p25": 40.97565425000005,
+          "p75": 41.412594832999275,
+          "max": 41.87977245899947,
           "runs": 20
         },
         "heavy_memory": {
-          "median": 1524.500876,
-          "min": 1201.855856,
-          "p25": 1420.230832,
-          "p75": 1781.748448,
-          "max": 1966.920152,
+          "median": 2087.366208,
+          "min": 1188.146768,
+          "p25": 1931.25576,
+          "p75": 2156.206232,
+          "max": 2261.2306,
           "runs": 20
         },
         "heavy_swap": {
           "median": 0,
           "runs": 20
-        },
-        "start": {
-          "median": 3.5069165,
-          "min": 3.407292,
-          "p25": 3.482291,
-          "p75": 3.5417080000000003,
-          "max": 3.63025,
-          "runs": 60
-        },
-        "empty": {
-          "median": 6.904625000000001,
-          "min": 6.6090420000000005,
-          "p25": 6.8128340000000005,
-          "p75": 6.972208,
-          "max": 7.146250000000001,
-          "runs": 60
-        },
-        "list100": {
-          "median": 4.455271000000001,
-          "min": 4.355125,
-          "p25": 4.416416,
-          "p75": 4.495542,
-          "max": 4.608458000000001,
-          "runs": 60
-        },
-        "run100": {
-          "median": 7.548979500000001,
-          "min": 7.2398750000000005,
-          "p25": 7.493667,
-          "p75": 7.657708,
-          "max": 7.836375000000001,
-          "runs": 60
-        },
-        "parallel": {
-          "median": 1038.523396,
-          "min": 1036.133583,
-          "p25": 1038.034042,
-          "p75": 1039.083709,
-          "max": 1041.2206669999998,
-          "runs": 30
-        },
-        "parallel_new": {
-          "median": 2048.953875,
-          "min": 2046.469708,
-          "p25": 2048.623,
-          "p75": 2050.5285409999997,
-          "max": 3067.853083,
-          "runs": 30
-        },
-        "lines": {
-          "median": 21.4553125,
-          "min": 21.28225,
-          "p25": 21.369875,
-          "p75": 21.527417,
-          "max": 21.73875,
-          "runs": 60
-        },
-        "memory": {
-          "median": 9.454744,
-          "min": 9.421928,
-          "p25": 9.421928,
-          "p75": 9.50392,
-          "max": 9.50392,
-          "runs": 3
-        },
-        "cpu": {
-          "median": 0.14350382896323666,
-          "min": 0.1340098688917314,
-          "p25": 0.1340098688917314,
-          "p75": 0.14703936953161761,
-          "max": 0.14703936953161761,
-          "runs": 3
-        },
-        "size": {
-          "median": 7.02501
         }
       },
       "heavy_rounds": [
         {
-          "seconds": 38.21082679199998,
-          "free_before_mb": 9549.463552,
-          "peak_memory_mb": 1947.555032,
+          "seconds": 40.41644095799995,
+          "free_before_mb": 8249.294848,
+          "peak_memory_mb": 1188.146768,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.686296416999994,
-          "free_before_mb": 9577.775104,
-          "peak_memory_mb": 1319.942592,
+          "seconds": 40.97565425000005,
+          "free_before_mb": 8348.8768,
+          "peak_memory_mb": 2101.390336,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 38.286448416999974,
-          "free_before_mb": 9079.570432,
-          "peak_memory_mb": 1931.744112,
+          "seconds": 40.97367837499996,
+          "free_before_mb": 8324.21888,
+          "peak_memory_mb": 2033.494704,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 38.16008550000015,
-          "free_before_mb": 9003.286528,
-          "peak_memory_mb": 1781.748448,
+          "seconds": 41.42530645800002,
+          "free_before_mb": 8331.59168,
+          "peak_memory_mb": 2073.34208,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 38.953875583000126,
-          "free_before_mb": 8286.224384,
-          "peak_memory_mb": 1686.412064,
+          "seconds": 41.019859459000145,
+          "free_before_mb": 8327.053312,
+          "peak_memory_mb": 1978.03052,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 38.32880966699986,
-          "free_before_mb": 7524.564992,
-          "peak_memory_mb": 1748.604816,
+          "seconds": 40.99993366600029,
+          "free_before_mb": 7901.92128,
+          "peak_memory_mb": 2136.778288,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.30445670900008,
-          "free_before_mb": 8688.549888,
-          "peak_memory_mb": 1431.91416,
+          "seconds": 41.331805040999825,
+          "free_before_mb": 7958.183936,
+          "peak_memory_mb": 1601.040648,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.17150687499998,
-          "free_before_mb": 8454.684672,
-          "peak_memory_mb": 1433.830152,
+          "seconds": 40.90951637499984,
+          "free_before_mb": 8166.375424,
+          "peak_memory_mb": 2195.088848,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 38.302269416999934,
-          "free_before_mb": 8459.173888,
-          "peak_memory_mb": 1889.867424,
+          "seconds": 40.985979957999916,
+          "free_before_mb": 8181.317632,
+          "peak_memory_mb": 1952.572832,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 38.1088218750001,
-          "free_before_mb": 8494.350336,
-          "peak_memory_mb": 1966.920152,
+          "seconds": 41.83298950000017,
+          "free_before_mb": 8180.023296,
+          "peak_memory_mb": 1804.521152,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 38.24781100000018,
-          "free_before_mb": 8475.93472,
-          "peak_memory_mb": 1935.068744,
+          "seconds": 40.98429779199978,
+          "free_before_mb": 8172.683264,
+          "peak_memory_mb": 2156.539528,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.50851895800042,
-          "free_before_mb": 8464.95744,
-          "peak_memory_mb": 1401.880176,
+          "seconds": 41.87977245899947,
+          "free_before_mb": 8130.330624,
+          "peak_memory_mb": 2156.206232,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.549010415999874,
-          "free_before_mb": 8418.164736,
-          "peak_memory_mb": 1544.030688,
+          "seconds": 41.787601832999826,
+          "free_before_mb": 8115.8144,
+          "peak_memory_mb": 1931.25576,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.68896470799973,
-          "free_before_mb": 8434.188288,
-          "peak_memory_mb": 1495.318176,
+          "seconds": 41.418619791999845,
+          "free_before_mb": 8120.041472,
+          "peak_memory_mb": 2167.665512,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.96002245799991,
-          "free_before_mb": 8425.8816,
-          "peak_memory_mb": 1603.07752,
+          "seconds": 41.028051417000825,
+          "free_before_mb": 8038.121472,
+          "peak_memory_mb": 2204.265688,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.79649816700021,
-          "free_before_mb": 8191.967232,
-          "peak_memory_mb": 1504.971064,
+          "seconds": 40.36804966699947,
+          "free_before_mb": 7766.278144,
+          "peak_memory_mb": 1266.330712,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.674546791000466,
-          "free_before_mb": 8181.76,
-          "peak_memory_mb": 1201.855856,
+          "seconds": 41.04682162500012,
+          "free_before_mb": 7871.758336,
+          "peak_memory_mb": 2261.2306,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.72258024999974,
-          "free_before_mb": 8149.827584,
-          "peak_memory_mb": 1341.76716,
+          "seconds": 41.37437295900054,
+          "free_before_mb": 8092.975104,
+          "peak_memory_mb": 2127.340672,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.82504616599999,
-          "free_before_mb": 8145.436672,
-          "peak_memory_mb": 1350.121248,
+          "seconds": 41.412594832999275,
+          "free_before_mb": 8093.696,
+          "peak_memory_mb": 2102.275816,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
         },
         {
-          "seconds": 37.50117766600033,
-          "free_before_mb": 8174.108672,
-          "peak_memory_mb": 1420.230832,
+          "seconds": 40.41058149999935,
+          "free_before_mb": 8096.776192,
+          "peak_memory_mb": 1311.158992,
           "swap_written_mb": 0.0,
-          "swap_used_before_mb": 668.7922585599999,
-          "swap_used_most_mb": 668.7922585599999,
+          "swap_used_before_mb": 739.30899456,
+          "swap_used_most_mb": 739.30899456,
           "pressure_most": 1,
           "exit_code": 0,
           "failed_steps": []
