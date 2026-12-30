@@ -18,11 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task health {
-  env API_URL: text
-  run curl --fail ${API_URL}/health
-}
+```dale file="words/env-input/basic-example.dale"
 ```
 
 - **1** Define la tarea `health`.
@@ -31,7 +27,7 @@ task health {
 
 </LineByLine>
 
-dale lee `API_URL` del entorno, y los programas que ejecuta la tarea también reciben la variable. Si falta o está vacía, dale avisa antes del primer paso. Con un valor por defecto, como en `env PORT: text = "3000"`, dale usa ese valor. El valor por defecto también debe corresponder al tipo: con `env TARGET: staging or production = BRANCH`, cualquier otro valor de `BRANCH` es un error antes del primer paso. Dentro de una función, ese error aparece en la llamada, porque un paso de arriba puede cambiar `BRANCH`.
+dale lee `API_URL` del entorno, y los programas que ejecuta la tarea también reciben la variable. Si falta o está vacía, dale avisa antes del primer paso. Con un valor por defecto, como en `env PORT: text = "3000"`, dale usa ese valor. El valor por defecto también debe corresponder al tipo: con `env TARGET: staging or production = BRANCH`, cualquier otro valor de `BRANCH` es un error antes del primer paso. Dentro de una función, ese error aparece en la llamada si un paso de arriba puede cambiar `BRANCH`.
 
 Para definir una variable en una sola llamada, escribe `NAME=value dale task` en Bash o zsh. En PowerShell, escribe `$env:NAME = "value"` en la línea anterior. Ahí, la variable vale hasta que cierres la terminal.
 
@@ -69,16 +65,13 @@ Una variable vacía cuenta como ausente. No se ejecutó nada.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-run curl --fail $API_URL/health
+```dale fragment file="wrong/words/env-input/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-env API_URL: text
-run curl --fail ${API_URL}/health
+```dale fragment file="pieces/words/env-input/most-common-mistake.dale"
 ```
 
 </Column>
@@ -89,7 +82,7 @@ tasks.dale:1:17  error: $API_URL is not a value
 
   run curl --fail $API_URL/health
                   ^^^^^^^^
-  Cause: dale reads a variable only after a line such as env API_URL: text, and then it is ${API_URL}
+  Cause: dale reads a variable only after a line such as env API_URL: text, and then it is ${API_URL}. For a $ that is only text, write \$ in quotes
 ```
 
 dale no lee variables por su cuenta. Declara la variable antes, y úsala con llaves.
@@ -98,11 +91,7 @@ dale no lee variables por su cuenta. Declara la variable antes, y úsala con lla
 
 <LineByLine>
 
-```dale
-task release {
-  env GH_TOKEN: secret
-  run gh release create v1.0.0 --generate-notes
-}
+```dale file="words/env-input/everyday-use.dale"
 ```
 
 - **1** Define la tarea `release`.
@@ -131,11 +120,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`secret`](/es/reference/secret/
 
 Sin un valor por defecto, una variable ausente o vacía detiene la tarea. Si puede faltar, ponle un valor por defecto y pregunta:
 
-```dale fragment
-env CI: yes or no = no
-if CI {
-  run npx playwright install --with-deps
-}
+```dale fragment file="pieces/words/env-input/variable-may-be-missing.dale"
 ```
 
 Los pipelines como GitHub Actions definen `CI` como `true`. En una variable de entorno, `yes or no` también acepta `true`, `false`, `1` y `0`. Para un texto que puede faltar, usa `= ""`. Entonces el valor en el archivo es `""`, pero los programas no reciben una variable vacía, porque algunos tratan una vacía y una ausente de formas distintas. La reciben después de que la tarea le da un valor.
@@ -152,6 +137,28 @@ Para separar una variable ausente de una vacía, pregunta con [`env NAME exists`
 | está vacía | error | `""` | sí |
 | es `true` | `"true"` | `"true"` | sí |
 
+## Solo en un caso
+
+Desde la versión 0.1.2, la línea puede ir dentro de un `if`. Entonces solo ese lado necesita la variable:
+
+<LineByLine>
+
+```dale file="words/env-input/only-case.dale"
+```
+
+- **1** Define la tarea `publish`.
+- **2** Parámetro `target`: `staging` o `production`. Es obligatorio.
+- **3** Si `target` es `production`:
+- **4** Lee la variable de entorno `DEPLOY_TOKEN`: un secreto. Solo aquí es obligatoria.
+- **5** Llama a `login.sh`, que recibe `DEPLOY_TOKEN`.
+- **7** Llama a `publish.sh`, con el destino.
+
+</LineByLine>
+
+`dale publish --target=staging` se ejecuta sin el token. Con `--target=production`, dale avisa que falta antes del primer paso. Si solo un programa puede responder el `if`, la tarea se detiene en la línea, y `--dry-run` avisa antes que puede necesitar la variable.
+
+dale oculta el secreto desde el inicio, aunque ese lado no se ejecute. La línea va en un `if` de una tarea o de una función, y no en un `for` ni en el bloque de un comando.
+
 ## De un archivo `.env`
 
 dale no lee un `.env` por su cuenta. Indica el archivo en la llamada:
@@ -166,27 +173,14 @@ Solo toma de él los nombres que los archivos `.dale` declaran con `env NAME: ty
 
 Pon una variable al principio cuando varias tareas la usan:
 
-```dale fragment
-env API_URL: text
-
-task lint {
-  run npx eslint src
-}
-
-task smoke {
-  run curl --fail ${API_URL}/health
-}
-
-task load {
-  run npx autocannon ${API_URL}
-}
+```dale fragment file="pieces/words/env-input/top-file.dale"
 ```
 
 Solo necesitan la variable las tareas que la usan. Sin `API_URL`, `dale lint` se ejecuta, y `dale smoke` se detiene antes del primer paso.
 
-Una tarea usa la variable cuando el nombre aparece en ella, en una función que llama o en una tarea que necesita. Con `env TARGET: text = BRANCH`, una tarea que usa `TARGET` también necesita `BRANCH`, si falta `TARGET`. Si solo un script lee la variable, el nombre no aparece. En ese caso, escribe el `env` dentro de esa tarea.
+Una tarea usa la variable cuando el nombre aparece en ella, en una función que llama o en una tarea que necesita. Con `env TARGET: text = BRANCH`, una tarea que usa `TARGET` también necesita `BRANCH`, si falta `TARGET`. Si solo un script lee la variable, el nombre no aparece. En ese caso, quita el `env` del principio y escríbelo en cada tarea que lo necesita, porque una tarea no puede declarar otra vez una variable del principio.
 
-Si solo una tarea usa una variable del principio, `dale --check` da una advertencia:
+Si solo una tarea usa una variable del principio que no tiene valor por defecto, `dale --check` da una advertencia. Con un valor por defecto no hay ninguna, porque los programas de las otras tareas también lo reciben:
 
 ```terminal
 tasks.dale:1:5  warning: only smoke uses API_URL
@@ -200,18 +194,7 @@ El archivo sigue funcionando. Un archivo con una sola tarea no da esta advertenc
 
 <LineByLine>
 
-```dale
-env JAVA_HOME: text
-
-task build {
-  print "Java: ${JAVA_HOME}"
-  run ./gradlew build
-}
-
-task build-old {
-  JAVA_HOME = "/opt/java-17"
-  run ./gradlew build
-}
+```dale file="words/env-input/change-task.dale"
 ```
 
 - **1** Lee la variable de entorno `JAVA_HOME`: un texto. Es obligatoria. Existe en todas las tareas.
@@ -242,11 +225,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`text`](/es/reference/text/), [
 
 <LineByLine>
 
-```dale
-task audit {
-  env APP_URL: text = "http://localhost:8080"
-  run npx lighthouse ${APP_URL}
-}
+```dale file="words/env-input/together-other-words.dale"
 ```
 
 - **1** Define la tarea `audit`.

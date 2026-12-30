@@ -17,11 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task format {
-  files = ["a.js", "b.js"]
-  run npx prettier --check ${files...}
-}
+```dale file="words/list-value/basic-example.dale"
 ```
 
 - **1** Define a tarefa `format`.
@@ -64,17 +60,13 @@ O programa `npx` falhou, e a tarefa parou ali. A saída do programa diz o motivo
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-param files: list of text
-run npx prettier ${files}
+```dale fragment file="wrong/words/list-value/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-param files: list of text
-run npx prettier ${files...}
+```dale fragment file="pieces/words/list-value/most-common-mistake.dale"
 ```
 
 </Column>
@@ -95,11 +87,7 @@ Sem os três pontos, seria um argumento só, e uma lista tem vários.
 
 <LineByLine>
 
-```dale
-task lint {
-  param files: list of text
-  run npx eslint ${files...}
-}
+```dale file="words/list-value/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `lint`.
@@ -114,12 +102,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task build {
-  pieces = ["build", "--tag", "my-app"]
-  list pieces add "--quiet"
-  run docker ${pieces...} .
-}
+```dale file="words/list-value/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `build`.
@@ -133,11 +116,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Quando a lista pode estar vazia
 
-```dale fragment
-files = folder "src" glob "*.ts"
-if files is not [] {
-  run npx eslint ${files...}
-}
+```dale fragment file="pieces/words/list-value/list-can-be-empty.dale"
 ```
 
 Sem o `if`, uma lista vazia deixa o comando como `npx eslint`, sem nenhum arquivo. Muitos programas fazem outra coisa nesse caso, como ler a pasta inteira.
@@ -146,12 +125,7 @@ Sem o `if`, uma lista vazia deixa o comando como `npx eslint`, sem nenhum arquiv
 
 Para escrever `--app=site --app=admin`, monte uma segunda lista com [`list … add`](/pt-br/reference/add/):
 
-```dale fragment
-options = []
-for app in apps {
-  list options add "--app=${app}"
-}
-run ./deploy.sh ${options...}
+```dale fragment file="pieces/words/list-value/option-each-item.dale"
 ```
 
 ## Não confunda

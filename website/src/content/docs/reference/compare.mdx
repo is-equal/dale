@@ -1,7 +1,6 @@
 ---
 title: "< <= > >="
 description: "Compares two numbers or two versions, to know which one is larger."
-example: "words/compare.dale"
 forms:
   - 'if NAME > 3 { … }'
   - 'if NAME >= 22.4 { … }'
@@ -26,14 +25,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task deploy {
-  param copies: number = 2
-  if copies > 10 {
-    fail "Use at most 10 copies"
-  }
-  run ./deploy.sh ${copies}
-}
+```dale file="words/compare/basic-example.dale"
 ```
 
 - **1** Defines the task `deploy`.
@@ -79,17 +71,13 @@ The task stopped on purpose, before `deploy.sh`.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-failures = file "failures.txt" read
-if failures > 3 {
+```dale fragment file="wrong/words/compare/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-failures: number = file "failures.txt" read
-if failures > 3 {
+```dale fragment file="pieces/words/compare/most-common-mistake.dale"
 ```
 
 </Column>
@@ -111,13 +99,7 @@ The type `version` and `22.x` are planned for version <FeatureVersion of="/refer
 
 <LineByLine>
 
-```dale
-task check-node {
-  node: version = run node --version
-  if node < 22.4 or node >= 25 {
-    fail "This project needs Node from 22.4 to 24, and you have ${node}"
-  }
-}
+```dale file="words/compare/two-versions.dale"
 ```
 
 - **1** Defines the task `check-node`.
@@ -135,10 +117,7 @@ In this example: [`task`](/reference/task/), [`version`](/reference/version/), [
 
 ## Any version that starts with 22
 
-```dale fragment
-if node is not 22.x {
-  fail "This project needs Node 22, and you have ${node}"
-}
+```dale fragment file="pieces/words/compare/any-version-starts-22.dale"
 ```
 
 `22.x` stands for `22.0.0`, `22.11.1` and every other version that starts with 22. `22.4.x` works too. With `<` or `>`, the `x` is an error, because it is not clear where it ends:

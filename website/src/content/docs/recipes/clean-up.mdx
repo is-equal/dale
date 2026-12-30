@@ -1,7 +1,6 @@
 ---
 title: "Test and leave nothing running"
 description: "I want a database only for the test, and I want it gone at the end."
-example: "recipes/clean-up.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,20 +11,7 @@ You need: `npm`, and `docker` with Compose. The database is a Postgres service n
 
 <LineByLine>
 
-```dale
-task test lock my-app-test {
-  on exit {
-    run docker compose down --volumes
-  }
-  run docker compose up --detach
-  check docker compose exec db pg_isready --host localhost {
-    timeout 1m
-    on error {
-      fail "The database did not start"
-    }
-  }
-  run npm test
-}
+```dale file="recipes/clean-up/example.dale"
 ```
 
 - **1** Defines the task `test`, with the lock `my-app-test`.

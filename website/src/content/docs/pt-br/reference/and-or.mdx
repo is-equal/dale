@@ -3,7 +3,7 @@ title: "and, or"
 description: "Junta duas condições num `if`: com `and`, as duas precisam ser verdadeiras; com `or`, basta uma."
 rules:
   - "Com `and` e `or` na mesma pergunta, os parênteses são obrigatórios. Eles dizem qual grupo é respondido primeiro."
-  - "Os parênteses só entram numa pergunta, nunca numa conta. O `not` pode vir antes de um grupo: `not (a or b)`."
+  - "Os parênteses só entram numa pergunta, nunca numa conta. O `not` pode vir antes de um grupo: `not (a or b)`. Dentro deles, a pergunta pode ocupar várias linhas."
   - "Cada lado é uma pergunta: um nome `yes or no`, uma ação como `file … exists` ou uma comparação como `target is production`."
   - "Um comando não vai em nenhum dos lados. Para rodar um depois do outro, use duas linhas de `run`."
 aliases: ["&&", "||", "operadores lógicos", "e ou", "logical operators"]
@@ -17,14 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task start {
-  param watch: yes or no = no
-  param target: staging or production = staging
-  if watch and target is production {
-    fail "Do not watch the live site"
-  }
-}
+```dale file="words/and-or/basic-example.dale"
 ```
 
 - **1** Define a tarefa `start`.
@@ -65,19 +58,13 @@ A tarefa parou de propósito. A mensagem é a que o autor da tarefa escreveu.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-if fast and staging or force {
-  print "Tests skipped"
-}
+```dale fragment file="wrong/words/and-or/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-if (fast and staging) or force {
-  print "Tests skipped"
-}
+```dale fragment file="pieces/words/and-or/most-common-mistake.dale"
 ```
 
 </Column>
@@ -99,39 +86,25 @@ Sem os parênteses, não dá para saber qual dos dois vale primeiro, e as duas r
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-if target is staging or production {
-  run ./notify.sh
-}
+```dale fragment file="wrong/words/and-or/each-side-whole-question.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-if target is staging or target is production {
-  run ./notify.sh
-}
+```dale fragment file="pieces/words/and-or/each-side-whole-question.dale"
 ```
 
 </Column>
 </Columns>
 
-Depois do `or`, a dale espera outra pergunta, e `production` sozinho não é uma. Repita `env is`. Para aceitar todas as opções menos uma, `if target is not local` é mais curto.
+Depois do `or`, a dale espera outra pergunta, e `production` sozinho não é uma. Repita `target is`. Para aceitar todas as opções menos uma, `if target is not local` é mais curto.
 
 ## No dia a dia
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production
-  param fast: yes or no = no
-  if fast and target is production {
-    fail "The live site always gets the full tests"
-  }
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/and-or/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -149,12 +122,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task check {
-  if not file "package.json" exists or not file "notes.txt" exists {
-    fail "A file is missing"
-  }
-}
+```dale file="words/and-or/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `check`.

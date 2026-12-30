@@ -16,10 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task logo {
-  in "web" run cp ${@root}/logo.svg public/
-}
+```dale file="words/root/basic-example.dale"
 ```
 
 - **1** Define la tarea `logo`.
@@ -62,15 +59,13 @@ El programa `cp` falló, y la tarea se detuvo ahí. El motivo está en lo que es
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-print "${root}/web"
+```dale fragment file="wrong/words/root/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-print "${@root}/web"
+```dale fragment file="pieces/words/root/most-common-mistake.dale"
 ```
 
 </Column>
@@ -82,7 +77,7 @@ tasks.dale:1:8  error: root does not exist
   print "${root}/web"
          ^^^^^^^
   Cause: the values that dale gives begin with @
-  did you mean: @root
+  did you mean: ${@root}
 ```
 
 El `@` es parte del nombre. Un nombre sin él es tuyo, así que `root = "x"` crea otro valor.
@@ -91,10 +86,7 @@ El `@` es parte del nombre. Un nombre sin él es tuyo, así que `root = "x"` cre
 
 <LineByLine>
 
-```dale
-task sdk {
-  in "tools" run ./generate --out ${@root}/web/sdk
-}
+```dale file="words/root/everyday-use.dale"
 ```
 
 - **1** Define la tarea `sdk`.
@@ -108,12 +100,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 <LineByLine>
 
-```dale
-task load-test {
-  run docker run --rm \
-    --volume ${@root}/tests/load:/scripts \
-    grafana/k6 run /scripts/cart.js
-}
+```dale file="words/root/program-asks-full-path.dale"
 ```
 
 - **1** Define la tarea `load-test`.
@@ -131,11 +118,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 <LineByLine>
 
-```dale
-task test {
-  env CONFIG = "${@root}/config/test.toml"
-  in "api" run go test ./...
-}
+```dale file="words/root/together-other-words.dale"
 ```
 
 - **1** Define la tarea `test`.
@@ -159,6 +142,7 @@ tasks.dale: ../../tasks.dale
 Esa línea va a la salida de error, así que no se mezcla con lo que muestra un [`print`](/es/reference/print/).
 
 - **Si el más cercano no se puede usar, es un error,** como un enlace roto o un archivo sin permiso. dale no ejecuta el de arriba, porque es de otro proyecto.
+- **Un enlace a una carpeta no cambia el proyecto.** dale sube por las carpetas de la carpeta real, como hace git, así que la misma carpeta siempre encuentra el mismo `tasks.dale`. `${@root}` también tiene la ruta real.
 - **La búsqueda termina antes de una carpeta de otro usuario.** Esto también puede pasar dentro de tu proyecto, como en un `dist` que un contenedor creó como root. En ese caso, llama a dale desde otra carpeta del proyecto.
 
 ```text

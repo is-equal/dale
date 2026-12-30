@@ -1,7 +1,6 @@
 ---
 title: "text"
 description: "Creates a parameter that accepts any text, even a number."
-example: "words/text.dale"
 forms:
   - "param NAME: text"
   - 'param NAME: text = "TEXT"'
@@ -20,11 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task greet {
-  param name: text
-  print "Hello, ${name}"
-}
+```dale file="words/text/basic-example.dale"
 ```
 
 - **1** Defines the task `greet`.
@@ -65,15 +60,13 @@ error: greet needs the param --name
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-$ dale greet --name=Ana Lima
+```dale fragment file="calls/words/text/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-$ dale greet --name="Ana Lima"
+```dale fragment file="calls/words/text/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -90,11 +83,7 @@ Without quotes, the terminal splits `Lima` from the name, and dale does not know
 
 <LineByLine>
 
-```dale
-task find {
-  param word: text
-  run git grep ${word}
-}
+```dale file="words/text/everyday-use.dale"
 ```
 
 - **1** Defines the task `find`.
@@ -109,15 +98,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run
 
 <LineByLine>
 
-```dale
-task branch {
-  param name: text
-  has_space = text name contains " "
-  if has_space {
-    fail "The name of a branch has no spaces"
-  }
-  run git switch --create ${name}
-}
+```dale file="words/text/together-other-words.dale"
 ```
 
 - **1** Defines the task `branch`.
@@ -144,6 +125,7 @@ In the file, a text has two forms, and a pattern has its own:
 | `/^v[0-9]+/` | [A pattern](/reference/text-extract/#patterns-in-short), to search in a text. |
 
 - `${name}` becomes the value in all three. To show it as it is, write `\${name}`.
+- Another `$` can need a `\` too, as in `\$5`: see [a `$` that is only text](/reference/long-text/#a--that-is-only-text).
 - Braces of another program, as in `"{{.Id}}"`, stay as they are.
 - There are no single quotes:
 

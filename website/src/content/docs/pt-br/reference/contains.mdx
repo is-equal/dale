@@ -19,13 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task send {
-  notes = file "notes.txt" read
-  if text notes contains "TODO" {
-    fail "Finish the notes first"
-  }
-}
+```dale file="words/contains/basic-example.dale"
 ```
 
 - **1** Define a tarefa `send`.
@@ -65,16 +59,13 @@ A tarefa parou de propósito. A mensagem é a que o autor da tarefa escreveu.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-has_todo = text notes.txt contains "TODO"
+```dale fragment file="wrong/words/contains/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-notes = file "notes.txt" read
-has_todo = text notes contains "TODO"
+```dale fragment file="pieces/words/contains/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,13 +85,7 @@ tasks.dale:1:17  error: notes.txt is not a value
 
 <LineByLine>
 
-```dale
-task branch {
-  branch = run git branch --show-current
-  if text branch contains "release" {
-    print "This is a release branch"
-  }
-}
+```dale file="words/contains/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `branch`.
@@ -118,13 +103,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task safe {
-  config = run kubectl config current-context
-  if not text config contains "test" {
-    fail "This is not the test cluster"
-  }
-}
+```dale file="words/contains/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `safe`.

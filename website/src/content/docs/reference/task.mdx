@@ -1,7 +1,6 @@
 ---
 title: "task"
 description: "Creates a task: a group of steps that you run by name."
-example: "words/task.dale"
 forms:
   - |-
     task NAME {
@@ -25,10 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test {
-  run npm test
-}
+```dale file="words/task/basic-example.dale"
 ```
 
 - **1** Defines the task `test`.
@@ -66,18 +62,13 @@ The program `npm` failed, and the task stopped there. The program's output says 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-task test
-  run npm test
+```dale fragment file="wrong/words/task/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-task test {
-  run npm test
-}
+```dale fragment file="pieces/words/task/most-common-mistake.dale"
 ```
 
 </Column>
@@ -104,11 +95,7 @@ To choose something in each call, as in `dale build --target=staging`, give the 
 
 <LineByLine>
 
-```dale
-task build-image {
-  help "Builds the image"
-  run docker build --tag my-app .
-}
+```dale file="words/task/which-names-are-valid.dale"
 ```
 
 - **1** Defines the task `build-image`.
@@ -125,15 +112,7 @@ In this example: [`help`](/reference/help/), [`run`](/reference/run/).
 
 <LineByLine>
 
-```dale
-task release {
-  needs test
-  run ./release.sh
-}
-
-task test {
-  run npm test
-}
+```dale file="words/task/together-other-words.dale"
 ```
 
 - **1** Defines the task `release`.

@@ -12,17 +12,7 @@ Necesitas: `npm` y `tar`. macOS, Windows y casi todos los Linux ya tienen `tar`.
 
 <LineByLine>
 
-```dale
-task package {
-  help "Builds the site and packs it into one file"
-  param app_version: text
-  name = "my-app-${app_version}.tar.gz"
-  run npm run build
-  folder "release" create
-  run tar -czf release/${name} dist
-  hash = file "release/${name}" sha256
-  file "release/${name}.sha256" write "${hash}  ${name}\n"
-}
+```dale file="recipes/package-release/example.dale"
 ```
 
 - **1** Define la tarea `package`.

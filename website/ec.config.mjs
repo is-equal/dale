@@ -5,6 +5,9 @@ import terminal from './src/plugins/terminal.tmLanguage.json' with { type: 'json
 import { terminalCopy } from './src/plugins/terminal-copy.mjs'
 import { unbrokenWords } from './src/plugins/unbroken-words.mjs'
 
+/** @typedef {import('@astrojs/starlight/expressive-code').ExpressiveCodeTheme} Theme */
+
+/** @param {Theme} theme */
 function customizeTheme(theme) {
   withoutItalics(theme)
   theme.settings.push(
@@ -15,13 +18,21 @@ function customizeTheme(theme) {
   )
 }
 
-// The website does not load the italic of the code font, and a slanted copy looks broken.
+/**
+ * The website does not load the italic of the code font, and a slanted copy looks broken.
+ * @param {Theme} theme
+ */
 function withoutItalics(theme) {
   for (const { settings } of theme.settings) {
     if (settings.fontStyle?.includes('italic')) settings.fontStyle = ''
   }
 }
 
+/** @typedef {import('@astrojs/starlight/expressive-code').StarlightExpressiveCodeOptions} Options */
+// TypeScript gives each capture of a JSON file the keys of the others, as undefined, and the type of a grammar refuses them.
+const daleGrammar = /** @type {NonNullable<Exclude<Options['shiki'], boolean | undefined>['langs']>[number]} */ (dale)
+
+/** @type {{ frame: 'none' }} */
 const plain = { frame: 'none' }
 
 export default defineEcConfig({
@@ -31,7 +42,7 @@ export default defineEcConfig({
   minSyntaxHighlightingColorContrast: 5.5,
   // Keeps the tabs, because a Makefile with spaces in their place does not run. content.css gives them their width.
   tabWidth: 0,
-  shiki: { langs: [dale, terminal] },
+  shiki: { langs: [daleGrammar, terminal] },
   plugins: [daleMeaning(), unbrokenWords(), terminalCopy()],
   defaultProps: {
     wrap: true,

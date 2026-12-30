@@ -18,11 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task build {
-  folder "dist" delete
-  folder "public" copy to "dist"
-}
+```dale file="words/folder-copy/basic-example.dale"
 ```
 
 - **1** Define la tarea `build`.
@@ -61,15 +57,13 @@ La carpeta que se iba a copiar no existe. La línea 2 ya se ejecutó, así que a
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-file "public" copy to "dist"
+```dale fragment file="wrong/words/folder-copy/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-folder "public" copy to "dist"
+```dale fragment file="pieces/words/folder-copy/most-common-mistake.dale"
 ```
 
 </Column>
@@ -89,11 +83,7 @@ Para carpetas, la línea empieza con `folder`.
 
 <LineByLine>
 
-```dale
-task backup {
-  day = now "file"
-  folder "uploads" copy to "backups/${day}"
-}
+```dale file="words/folder-copy/everyday-use.dale"
 ```
 
 - **1** Define la tarea `backup`.
@@ -108,11 +98,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`${name}`](/es/reference/value/
 
 <LineByLine>
 
-```dale
-task start-project {
-  param name: text
-  folder "template" copy to "apps/${name}"
-}
+```dale file="words/folder-copy/together-other-words.dale"
 ```
 
 - **1** Define la tarea `start-project`.

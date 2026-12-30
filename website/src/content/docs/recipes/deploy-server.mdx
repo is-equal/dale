@@ -1,7 +1,6 @@
 ---
 title: "Update the app on a server"
 description: "I want to send the new configuration to my server and restart the app there."
-example: "recipes/deploy-server.dale"
 aliases: ["deploy", "ssh", "scp", "remote server", "VPS", "copy to a server"]
 ---
 
@@ -13,16 +12,7 @@ You need: `scp` and `ssh`, with a key that the server accepts. The server needs 
 
 <LineByLine>
 
-```dale
-task deploy {
-  help "Updates the app on the server"
-  param target: staging or production
-  confirm "Updates the app on ${target}"
-  server = "deploy@${target}.my-app.example"
-  run scp compose.yaml ${server}:compose.yaml
-  run ssh ${server} docker compose pull
-  run ssh ${server} docker compose up --detach
-}
+```dale file="recipes/deploy-server/example.dale"
 ```
 
 - **1** Defines the task `deploy`.

@@ -18,12 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task chart {
-  work = folder temporary
-  run ./export-sales --out ${work}/sales.csv
-  run ./draw ${work}/sales.csv --out chart.png
-}
+```dale file="words/folder-temporary/basic-example.dale"
 ```
 
 - **1** Define la tarea `chart`.
@@ -67,15 +62,13 @@ Cuando lees este error, la carpeta ya está borrada.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-folder temporary
+```dale fragment file="wrong/words/folder-temporary/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-work = folder temporary
+```dale fragment file="pieces/words/folder-temporary/most-common-mistake.dale"
 ```
 
 </Column>
@@ -95,14 +88,7 @@ Sin un nombre, ningún paso puede encontrar la carpeta.
 
 <LineByLine>
 
-```dale
-task bundle {
-  work = folder temporary
-  run npx esbuild src/app.js --bundle --outfile=${work}/app.js
-  run ./check-bundle ${work}/app.js
-  file "public/app.js" delete
-  file "${work}/app.js" copy to "public/app.js"
-}
+```dale file="words/folder-temporary/everyday-use.dale"
 ```
 
 - **1** Define la tarea `bundle`.
@@ -120,19 +106,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`f
 
 <LineByLine>
 
-```dale
-function download {
-  param url: text
-  work = folder temporary
-  path = "${work}/download"
-  run curl --fail --location --output ${path} ${url}
-  return path
-}
-
-task import-sales {
-  sales = run download url=https://downloads.example/sales.csv
-  run ./import ${sales}
-}
+```dale file="words/folder-temporary/together-other-words.dale"
 ```
 
 - **1** Define la función `download`.

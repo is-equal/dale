@@ -1,7 +1,6 @@
 ---
 title: "fail"
 description: "Stops the task with an error and shows your message."
-example: "words/fail.dale"
 forms:
   - 'fail "MESSAGE"'
 rules:
@@ -24,14 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  changes = run git status --porcelain
-  if changes is not "" {
-    fail "Commit your changes first"
-  }
-  run docker push registry.example/my-app:latest
-}
+```dale file="words/fail/basic-example.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -72,20 +64,13 @@ The task stopped on purpose. The message comes from whoever wrote the task.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-fail "Write the notes first"
-run npm test
+```dale fragment file="wrong/words/fail/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-has_notes = file "notes.txt" exists
-if not has_notes {
-  fail "Write the notes first"
-}
-run npm test
+```dale fragment file="pieces/words/fail/most-common-mistake.dale"
 ```
 
 </Column>
@@ -105,14 +90,7 @@ The task ends at `fail`, so `npm test` never runs. `fail` almost always goes ins
 
 <LineByLine>
 
-```dale
-task publish {
-  has_version = file "version.txt" exists
-  if not has_version {
-    fail "Create version.txt first"
-  }
-  run docker push registry.example/my-app:latest
-}
+```dale file="words/fail/everyday-use.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -131,14 +109,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 <LineByLine>
 
-```dale
-task scale {
-  param copies: number
-  if copies is 0 {
-    fail "Use at least 1, for example --copies=2"
-  }
-  run kubectl scale deploy/my-app --replicas=${copies}
-}
+```dale file="words/fail/together-other-words.dale"
 ```
 
 - **1** Defines the task `scale`.
@@ -149,7 +120,7 @@ task scale {
 
 </LineByLine>
 
-A good message says what to do. It can have values, as in `fail "${copies} is not enough"`. A [`secret`](/reference/secret/) shows only its name.
+The message is required, and an empty one, as in `fail ""`, is an error of the file. A good message says what to do. It can have values, as in `fail "${copies} is not enough"`. A [`secret`](/reference/secret/) shows only its name.
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`number`](/reference/number/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`if`](/reference/if/), [`is, is not`](/reference/is/).
 

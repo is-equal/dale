@@ -8,7 +8,7 @@ rules:
   - 'No topo do arquivo, vale para todas as tarefas.'
   - 'Numa tarefa, vale daquela linha em diante, inclusive nas funções que ela chama.'
   - 'Numa `function`, acaba junto com a função.'
-  - 'Cada linha tem uma pasta. Uma pasta relativa parte da raiz do projeto.'
+  - 'Cada linha tem uma pasta. Uma pasta relativa parte da raiz do projeto, ou da pasta do `in` em volta.'
   - 'Um valor vazio é erro, mesmo dentro do texto.'
 aliases: ["$PATH", "adicionar ao PATH", "comando não encontrado", "export PATH", "node_modules/.bin", "command not found", "GITHUB_PATH", "append"]
 ---
@@ -22,12 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-env PATH prepend "node_modules/.bin"
-
-task lint {
-  run eslint src
-}
+```dale file="words/env-path/basic-example.dale"
 ```
 
 - **1** Todas as tarefas procuram os programas primeiro na pasta `"node_modules/.bin"`.
@@ -71,15 +66,13 @@ A dale também procura na pasta nova quando verifica os programas antes do prime
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-env PATH = "node_modules/.bin"
+```dale fragment file="wrong/words/env-path/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-env PATH prepend "node_modules/.bin"
+```dale fragment file="pieces/words/env-path/most-common-mistake.dale"
 ```
 
 </Column>
@@ -99,22 +92,7 @@ Com `=`, nenhum outro programa seria achado, nem o `git`.
 
 <LineByLine>
 
-```dale
-env JAVA_HOME: text = ""
-
-function java-home {
-  if JAVA_HOME is not "" {
-    return JAVA_HOME
-  }
-  java = run /usr/libexec/java_home
-  return java
-}
-
-task release {
-  JAVA_HOME = run java-home
-  env PATH prepend "${JAVA_HOME}/bin"
-  run ./gradlew assembleRelease
-}
+```dale file="words/env-path/everyday-use.dale"
 ```
 
 - **1** Lê a variável de ambiente `JAVA_HOME`: um texto. O valor padrão é vazio. Existe em todas as tarefas.
@@ -150,9 +128,7 @@ tasks.dale:13:21  error: JAVA_HOME is empty
 
 Escreva uma linha para cada uma. Com dois `prepend`, a dale procura primeiro no último:
 
-```dale fragment
-env PATH prepend "node_modules/.bin"
-env PATH prepend "tools"
+```dale fragment file="pieces/words/env-path/several-folders.dale"
 ```
 
 Aqui, a dale usa um programa de `tools` no lugar de outro com o mesmo nome em `node_modules/.bin`. A dale escreve o separador de cada sistema, que é `:` no macOS e no Linux e `;` no Windows. Um `:` ou `;` que junta duas pastas no texto é erro.
@@ -163,14 +139,7 @@ Aqui, a dale usa um programa de `tools` no lugar de outro com o mesmo nome em `n
 
 <LineByLine>
 
-```dale
-task build {
-  env PATH remove "/opt/old-tools"
-  if not env PATH contains "/opt/tools" {
-    env PATH append "/opt/tools"
-  }
-  run make-app
-}
+```dale file="words/env-path/remove-folder-ask.dale"
 ```
 
 - **1** Define a tarefa `build`.

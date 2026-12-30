@@ -19,13 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task greet {
-  param names: list of text = []
-  for name in names {
-    print "Hello, ${name}"
-  }
-}
+```dale file="words/list-of/basic-example.dale"
 ```
 
 - **1** Define la tarea `greet`.
@@ -71,15 +65,13 @@ Esta es la tarea `lint`, más abajo. Una lista sin valor por defecto necesita al
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-param names: list
+```dale fragment file="wrong/words/list-of/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-param names: list of text
+```dale fragment file="pieces/words/list-of/most-common-mistake.dale"
 ```
 
 </Column>
@@ -99,11 +91,7 @@ Falta decir qué hay en la lista.
 
 <LineByLine>
 
-```dale
-task lint {
-  param files: list of text
-  run npx eslint ${files...}
-}
+```dale file="words/list-of/everyday-use.dale"
 ```
 
 - **1** Define la tarea `lint`.
@@ -118,13 +106,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task restart {
-  param services: list of text = ["api"]
-  for service in services {
-    run docker compose restart ${service}
-  }
-}
+```dale file="words/list-of/together-other-words.dale"
 ```
 
 - **1** Define la tarea `restart`.
@@ -142,12 +124,7 @@ La coma no separa los elementos. `--names=Ana,Bo` da una lista con un solo eleme
 
 <LaterWords of="text-split" />
 
-```dale fragment
-param names: text
-items = text names split ","
-for item in items {
-  print "Hello, ${item}"
-}
+```dale fragment file="pieces/words/list-of/value-each-time.dale"
 ```
 
 Los elementos pueden tener otros tipos: `list of number`, [`list of version`](/es/reference/version/), `list of json` y [`list of secret`](/es/reference/secret/). dale revisa cada uno antes del primer paso.

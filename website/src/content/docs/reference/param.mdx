@@ -1,7 +1,6 @@
 ---
 title: "param"
 description: "Creates a parameter: a value that the person gives when running the task."
-example: "words/param.dale"
 forms:
   - "param NAME: text"
   - 'param NAME: text = "TEXT"'
@@ -27,11 +26,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task greet {
-  param name: text
-  print "Hello, ${name}"
-}
+```dale file="words/param/basic-example.dale"
 ```
 
 - **1** Defines the task `greet`.
@@ -72,15 +67,13 @@ error: greet needs the param --name
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-$ dale greet name=Ana
+```dale fragment file="calls/words/param/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-$ dale greet --name=Ana
+```dale fragment file="calls/words/param/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -114,11 +107,7 @@ dale checks the value before the first step. After that, a parameter never chang
 
 <LineByLine>
 
-```dale
-task logs {
-  param service: api or web
-  run docker compose logs ${service}
-}
+```dale file="words/param/everyday-use.dale"
 ```
 
 - **1** Defines the task `logs`.
@@ -137,12 +126,7 @@ In this example: [`task`](/reference/task/), [`a or b`](/reference/choice/), [`r
 
 <LineByLine>
 
-```dale
-task report {
-  param format: html or json = html
-  param days: number = 7
-  run ./report --format ${format} --days ${days}
-}
+```dale file="words/param/together-other-words.dale"
 ```
 
 - **1** Defines the task `report`.

@@ -1,7 +1,6 @@
 ---
 title: "confirm"
 description: "Asks a person to confirm. Nothing below it runs without a yes."
-example: "words/confirm.dale"
 forms:
   - |-
     task NAME {
@@ -16,8 +15,8 @@ forms:
       …
     }
 rules:
-  - 'It goes in the steps of a task, also inside an `if`, a `for`, an `in` and the block of a command.'
-  - 'It does not go inside a `function`, an `on error` or an `on exit`.'
+  - 'It goes in the steps of a task or of a `function`, also inside an `if`, a `for`, an `in` and the block of a command.'
+  - 'It does not go inside an `on error` or an `on exit`, or in a function that one of them or a `check` calls.'
   - 'If only `needs` and values that dale already knows are above it, dale asks before everything else. If not, it asks at its line.'
   - 'The message can use any value of the lines above it, but not a `secret`.'
   - '`y`, `Y` and `yes` continue. Any other answer stops the task, with the exit code 1.'
@@ -36,11 +35,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  confirm "Updates the live site"
-  run docker push registry.example/my-app:latest
-}
+```dale file="words/confirm/basic-example.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -49,7 +44,7 @@ task publish {
 
 </LineByLine>
 
-dale shows the plan, which is the list of what will run, and waits for the answer. If the person does not answer yes, no step runs, and dale exits with 1. When there is no person at the terminal, it refuses. An automated service approves with `dale publish --confirm`. If several tasks of the call have a `confirm`, dale asks for each one.
+dale shows the plan, which is the list of what will run, and waits for the answer. If the person does not answer yes, no step runs, and dale exits with 1. When there is no person at the terminal, it refuses. An automated service approves with `dale publish --confirm`. If several tasks of the call have a `confirm`, dale shows the questions that it already knows together, before the first step, and one answer is for all of them.
 
 You choose [when the question comes](#when-the-question-comes) by the place of its line.
 
@@ -91,44 +86,27 @@ Here a pipeline or an AI called the task, and nobody was there to answer. No ste
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-task publish {
-  run push
-}
-
-function push {
-  confirm "Updates the live site"
-  run docker push registry.example/my-app:latest
-}
+```dale fragment file="wrong/words/confirm/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-task publish {
-  confirm "Updates the live site"
-  run push
-}
-
-function push {
-  run docker push registry.example/my-app:latest
-}
+```dale fragment file="pieces/words/confirm/most-common-mistake.dale"
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:6:3  error: confirm does not go inside a function
+tasks.dale:4:7  error: confirm does not go inside on error
 
-    confirm "Updates the live site"
-    ^^^^^^^
-  Cause: a question goes in the steps of a task
-  Next: put confirm in the task, before run push
+        confirm "Brings back the last version"
+        ^^^^^^^
+  Cause: nobody may be there to answer
 ```
 
-In the task, whoever reads it sees that it asks. An `on error` and an `on exit` do not take a `confirm` either, because nobody may be there to answer.
+A failure can come long after the start, when the person already left. An `on exit` does not take a `confirm` for the same reason. A task of its own asks before its first step.
 
 ## When the question comes
 
@@ -139,7 +117,7 @@ dale runs the lines of a task in the order in which you write them, and `confirm
 | Nothing, `needs`, or values that dale already knows, such as a parameter | Before everything else, with the plan |
 | A step, a `print`, or a value that a program or a file gives | At its line |
 
-To ask early, write `confirm` above [`needs`](/reference/needs/). To ask only after the build, keep a value below `needs build` and use it in the question.
+To ask early, write `confirm` above [`needs`](/reference/needs/). To ask only after the build, put a step that shows the result below `needs build`, or keep a value there and use it in the question.
 
 An [`on exit`](/reference/on-exit/) above the question runs after a no too, even if no step ran. If it only cleans up what comes after the question, write it below.
 
@@ -147,12 +125,7 @@ An [`on exit`](/reference/on-exit/) above the question runs after a no too, even
 
 <LineByLine>
 
-```dale
-task reset {
-  help "Starts again with no data"
-  confirm "Deletes the local database"
-  run docker compose down --volumes
-}
+```dale file="words/confirm/everyday-use.dale"
 ```
 
 - **1** Defines the task `reset`.
@@ -168,12 +141,7 @@ In this example: [`task`](/reference/task/), [`help`](/reference/help/), [`run`]
 
 <LineByLine>
 
-```dale
-task deploy {
-  app_version = run git describe --tags
-  confirm "Deploys ${app_version} to production"
-  run ./deploy.sh ${app_version}
-}
+```dale file="words/confirm/show-value-question.dale"
 ```
 
 - **1** Defines the task `deploy`.
@@ -207,14 +175,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/re
 
 <LineByLine>
 
-```dale
-task apply {
-  in "infra" {
-    run terraform plan -out=plan.tfplan
-    confirm "Applies this plan"
-    run terraform apply plan.tfplan
-  }
-}
+```dale file="words/confirm/ask-between-two-steps.dale"
 ```
 
 - **1** Defines the task `apply`.
@@ -249,20 +210,7 @@ In this example: [`task`](/reference/task/), [`in`](/reference/in/), [`run`](/re
 
 <LineByLine>
 
-```dale
-task ship {
-  branch = run git branch --show-current
-  if branch is not "main" {
-    fail "Go to the branch main first"
-  }
-  confirm "Ships the branch main"
-  needs bundle
-  run ./ship.sh
-}
-
-task bundle {
-  run npm run build
-}
+```dale file="words/confirm/check-something-before-question.dale"
 ```
 
 - **1** Defines the task `ship`.
@@ -285,13 +233,7 @@ In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`is, is no
 
 <LineByLine>
 
-```dale
-task publish-all {
-  for app in ["web", "api"] {
-    confirm "Publishes ${app}"
-    run ./publish.sh ${app}
-  }
-}
+```dale file="words/confirm/ask-each-item.dale"
 ```
 
 - **1** Defines the task `publish-all`.
@@ -305,20 +247,37 @@ One answer that is not yes stops the whole task, so the next items do not run ei
 
 In this example: [`task`](/reference/task/), [`for`](/reference/for/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
+## In a function
+
+From version 0.1.2 on, a [`function`](/reference/function/) can ask too. Every task that calls it then has the question:
+
+<LineByLine>
+
+```dale file="words/confirm/function.dale"
+```
+
+- **1** Defines the task `deploy-all`.
+- **2** For each item in the list, with its name in `region`:
+- **3** Calls `deploy`, with this region.
+- **7** Defines the function `deploy`, which only tasks call.
+- **8** Parameter `region`: text. Required.
+- **9** Calls `plan.sh` to show what will change.
+- **10** Asks a person to confirm, with the region in the question.
+- **11** Calls `apply.sh` to make the changes.
+
+</LineByLine>
+
+Each call asks its own question, at its line, or at the start by [the same rule](#when-the-question-comes). An answer that is not yes stops the task, also if the call has an `on error`. The time of the person does not count in the `timeout` of the call.
+
+In this example: [`task`](/reference/task/), [`for`](/reference/for/), [`run`](/reference/run/), [`function`](/reference/function/), [`param`](/reference/param/), [`${name}`](/reference/value/).
+
 ## Ask only for production
 
 There are two ways. The first is one task, with the question inside an `if`:
 
 <LineByLine>
 
-```dale
-task publish-app {
-  param target: staging or production
-  if target is production {
-    confirm "Updates the live site"
-  }
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/confirm/ask-only-task-publish-app.dale"
 ```
 
 - **1** Defines the task `publish-app`.
@@ -343,20 +302,7 @@ The second way is two tasks that call the same function:
 
 <LineByLine>
 
-```dale
-task publish-staging {
-  run push target=staging
-}
-
-task publish-production {
-  confirm "Updates the live site"
-  run push target=production
-}
-
-function push {
-  param target: staging or production
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/confirm/ask-only-task-publish-staging.dale"
 ```
 
 - **1** Defines the task `publish-staging`.
@@ -378,16 +324,7 @@ In these examples: [`task`](/reference/task/), [`if`](/reference/if/), [`functio
 
 <LineByLine>
 
-```dale
-task release {
-  needs publish
-  run ./announce.sh
-}
-
-task publish {
-  confirm "Updates the live site"
-  run docker push registry.example/my-app:latest
-}
+```dale file="words/confirm/answer-pipeline.dale"
 ```
 
 - **1** Defines the task `release`.
@@ -431,12 +368,7 @@ In this example: [`task`](/reference/task/), [`needs`](/reference/needs/), [`run
 
 <LineByLine>
 
-```dale
-task clean-backup {
-  param month: text
-  confirm "Deletes the backup of one month"
-  file "backups/${month}.dump" delete
-}
+```dale file="words/confirm/together-other-words.dale"
 ```
 
 - **1** Defines the task `clean-backup`.

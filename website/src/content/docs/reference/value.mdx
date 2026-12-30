@@ -1,7 +1,6 @@
 ---
 title: "${name}"
 description: "Puts a value inside a command or inside quoted text."
-example: "words/value-in-command.dale"
 forms:
   - "run COMMAND ${NAME}"
   - 'print "TEXT ${NAME}"'
@@ -12,6 +11,7 @@ rules:
   - "For a list, use `${list...}`. `${list}` is an error."
   - "In `if`, in `for` and after `=`, write the name alone."
   - 'To write `${name}` as it is, put a `\` in front: `"\${name}"`. Braces such as `{{.Id}}` are not part of dale, and stay as they are.'
+  - 'A `$` without braces, as in `$name` or `$5`, is an error. In quotes, `\$` writes the sign.'
 aliases: ["interpolation", "template string", "variable", "string concatenation", "concat", "concatenate", "join text", "f-string", "placeholder", "expansion"]
 ---
 
@@ -24,12 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-image = "registry.example/my-app:latest"
-
-task push {
-  run docker push ${image}
-}
+```dale file="words/value/basic-example.dale"
 ```
 
 - **1** `image` now holds `"registry.example/my-app:latest"`.
@@ -60,7 +55,7 @@ tasks.dale:4:19  error: imge does not exist
     run docker push ${imge}
                     ^^^^^^^
   Cause: no line gives it a value
-  did you mean: image
+  did you mean: ${image}
 ```
 
 Here, line 4 has `${imge}`, and no value has that name. In Bash, it would be an empty text.
@@ -73,17 +68,13 @@ Here, line 4 has `${imge}`, and no value has that name. In Bash, it would be an 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-param image: text
-run docker push $image
+```dale fragment file="wrong/words/value/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-param image: text
-run docker push ${image}
+```dale fragment file="pieces/words/value/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,21 +85,17 @@ tasks.dale:2:17  error: $image needs braces
 
   run docker push $image
                   ^^^^^^
-  Cause: image is a value, and in a command a value is ${image}
+  Cause: image is a value, and in a command a value is ${image}. For a $ that is only text, write \$ in quotes
   did you mean: ${image}
 ```
 
-The braces are required. They show where the name ends.
+The braces are required. They show where the name ends. For a `$` that is only text, as in a price or a shell script, see [a `$` that is only text](/reference/long-text/#a--that-is-only-text).
 
 ## In everyday use
 
 <LineByLine>
 
-```dale
-task logs {
-  param service: text
-  run docker compose logs ${service}
-}
+```dale file="words/value/everyday-use.dale"
 ```
 
 - **1** Defines the task `logs`.
@@ -125,12 +112,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 <LineByLine>
 
-```dale
-task save {
-  param name: text
-  day = now "file"
-  file "${name}-${day}.txt" write "Saved\n"
-}
+```dale file="words/value/together-other-words.dale"
 ```
 
 - **1** Defines the task `save`.
@@ -146,13 +128,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 <LineByLine>
 
-```dale
-task image {
-  param target: staging or production
-  app_version = run git describe --tags
-  tag = "my-app:${target}-${app_version}"
-  run docker build --tag ${tag} .
-}
+```dale file="words/value/join-texts.dale"
 ```
 
 - **1** Defines the task `image`.

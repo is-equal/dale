@@ -6,7 +6,6 @@ rules:
   - "Esta tarefa só começa quando todas as outras dão certo."
   - "Se uma falha, as outras ainda rodam até o fim, e todas as falhas aparecem juntas."
   - "A dale decide quantas rodam ao mesmo tempo, conforme a memória e a CPU livres."
-  - "Tarefas com o mesmo `lock` rodam uma depois da outra."
   - "Nenhum programa dessas tarefas recebe o que você digita."
 aliases: ["paralelo", "em paralelo", "simultâneo", "concorrência", "concurrently", "make -j", "npm-run-all", "Promise.all"]
 ---
@@ -19,21 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task check {
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  run npx eslint src
-}
-
-task test {
-  run npm test
-}
+```dale file="words/needs-parallel/basic-example.dale"
 ```
 
 - **1** Define a tarefa `check`.
@@ -86,17 +71,17 @@ tasks.dale:13:3  error: npm failed with exit code 1
 
 lint    failed
 test    failed
-check   skipped
+check   failed   because lint failed
 ```
 
-`lint` falhou, e `test` ainda rodou até o fim, então uma chamada mostra as duas falhas. `check` nem começou.
+`lint` falhou, e `test` ainda rodou até o fim, então uma chamada mostra as duas falhas. `check` nem começou. Ela também falhou, e diz `lint`, a primeira tarefa do bloco que falhou.
 
 </Column>
 </Columns>
 
 ## Quando tarefas falham
 
-Uma falha só impede as tarefas que precisam da que falhou. As outras do bloco rodam até o fim, também as que ainda não começaram, com tudo de que elas precisam.
+Uma falha só impede as tarefas que precisam da que falhou. Essas tarefas também falham, porque o trabalho delas não aconteceu. As outras do bloco rodam até o fim, também as que ainda não começaram, com tudo de que elas precisam.
 
 O texto simples, como o de uma pipeline, diz na hora qual tarefa falhou, se outras ainda rodam. No fim, a dale mostra as falhas uma depois da outra, na ordem do arquivo. Cada uma traz a saída do programa junto do erro, porque lá em cima as linhas de várias tarefas se misturam. Se a saída é longa, ali ficam só as últimas 50 linhas, e ela está inteira mais acima. Uma tarefa sem saída traz só o nome, como em `From lint`.
 
@@ -109,18 +94,13 @@ O Ctrl-C continua parando tudo.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-needs lint, test
+```dale fragment file="wrong/words/needs-parallel/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-needs parallel {
-  lint
-  test
-}
+```dale fragment file="pieces/words/needs-parallel/most-common-mistake.dale"
 ```
 
 </Column>
@@ -131,7 +111,7 @@ tasks.dale:1:11  error: needs has no comma
 
   needs lint, test
             ^
-  Cause: write one needs per line, or use needs parallel { }
+  Cause: write one task in each line, also inside needs parallel { }
 ```
 
 Cada linha de `needs` pede uma tarefa. No `needs parallel`, escreva uma tarefa por linha.
@@ -151,10 +131,12 @@ Os números entre parênteses são a parte da memória livre que a dale não dá
 
 - **Os outros programas contam.** O Docker ou um navegador deixa menos memória livre. Uma dale em outro terminal também.
 - **A dale não sabe quanto um `docker build` vai usar.** O build roda no serviço do Docker, e a dale mede só o comando que o chama. Se dois builds pesados não cabem juntos, ponha-os em um [`needs`](/pt-br/reference/needs/) sem `parallel`.
+- **Tarefas com o mesmo [`lock`](/pt-br/reference/lock/) rodam uma depois da outra.**
 - **A primeira vez pode ser mais lenta.** A dale ainda não conhece a tarefa. Com memória livre de sobra, as novas começam juntas. Com menos, começam aos poucos. Um pipeline não tem histórico, então sempre começa assim.
 - **Uma tarefa sempre roda,** mesmo com pouca memória livre.
 - **Uma tarefa leve não espera memória.** A dale deixa algumas rodarem ao lado de uma pesada, depois que as conhece das últimas vezes.
 - **A dale só espera antes de começar.** Ela nunca para nem pausa uma tarefa que está rodando, porque pode ser um deploy. Se uma tarefa usar muito mais do que nas últimas vezes, o computador ainda pode ficar lento.
+- **Tarefas que nunca terminam podem deixar outra esperando para sempre.** Com cinco servidores no bloco e 4 núcleos livres, quatro começam, e o quinto mostra `waiting for cpu: needs 0.6 of 4 cores, 4 are taken` (esperando CPU: precisa de 0,6 de 4 núcleos, 4 estão ocupados). Chame a tarefa do quinto servidor em outro terminal, onde ela começa na hora. Para iniciar muitos servidores em uma tarefa só, use [`spawn`](/pt-br/reference/spawn/).
 
 O histórico fica no seu computador, na pasta de cache. Ele guarda o tempo, a memória e a CPU de cada tarefa. Nunca guarda a saída, nem o que você escreveu num parâmetro `text`, `number` ou `secret`.
 
@@ -166,22 +148,7 @@ Se a dale esperar sem motivo, dá para [desligar esse controle](/pt-br/reference
 
 <LineByLine>
 
-```dale
-task check-web {
-  help "Checks every web app"
-  needs parallel {
-    check-site
-    check-admin
-  }
-}
-
-task check-site {
-  in "web/site" run npm test
-}
-
-task check-admin {
-  in "web/admin" run npm test
-}
+```dale file="words/needs-parallel/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `check-web`.
@@ -204,18 +171,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/
 
 <LineByLine>
 
-```dale
-task check {
-  needs parallel {
-    test app=api
-    test app=web
-  }
-}
-
-task test {
-  param app: api or web
-  in app run ./test.sh
-}
+```dale file="words/needs-parallel/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `check`.

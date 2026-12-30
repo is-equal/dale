@@ -1,7 +1,6 @@
 ---
 title: "now"
 description: "Gives the current date and time, as a full date, in seconds or for a file name."
-example: "words/now.dale"
 forms:
   - 'NAME = now "utc"'
   - 'NAME = now "file"'
@@ -25,11 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task start {
-  time = now "utc"
-  print "Started at ${time}"
-}
+```dale file="words/now/basic-example.dale"
 ```
 
 - **1** Defines the task `start`.
@@ -73,15 +68,13 @@ Here the file has `now "date"`, a form that does not exist. Nothing ran.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-time = now
+```dale fragment file="wrong/words/now/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-time = now "utc"
+```dale fragment file="pieces/words/now/most-common-mistake.dale"
 ```
 
 </Column>
@@ -101,11 +94,7 @@ Choose one of the forms.
 
 <LineByLine>
 
-```dale
-task backup {
-  stamp = now "file"
-  run pg_dump --file backup-${stamp}.sql my-app
-}
+```dale file="words/now/everyday-use.dale"
 ```
 
 - **1** Defines the task `backup`.
@@ -122,15 +111,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 <LineByLine>
 
-```dale
-task check-backup {
-  last: number = file "last-backup.txt" read
-  time = now "seconds"
-  age = time - last
-  if age > 86400 {
-    fail "The last backup is more than one day old"
-  }
-}
+```dale file="words/now/much-time-has-passed.dale"
 ```
 
 - **1** Defines the task `check-backup`.
@@ -152,12 +133,7 @@ In this example: [`task`](/reference/task/), [`name: number =`](/reference/numbe
 
 <LineByLine>
 
-```dale
-task deploy {
-  start = now "utc"
-  run docker push registry.example/my-app:latest
-  file "history.log" append "${start} published\n"
-}
+```dale file="words/now/together-other-words.dale"
 ```
 
 - **1** Defines the task `deploy`.

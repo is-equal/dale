@@ -11,15 +11,7 @@ Você precisa de: `go` e `npm`.
 
 <LineByLine>
 
-```dale
-task dev {
-  help "Starts the API and the web site until Ctrl-C"
-  env API_URL = "http://localhost:8080"
-  spawn {
-    run go run ./cmd/api
-    in "web" run npm run dev
-  }
-}
+```dale file="recipes/start-servers/example.dale"
 ```
 
 - **1** Define a tarefa `dev`.

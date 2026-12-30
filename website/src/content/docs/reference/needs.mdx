@@ -1,7 +1,6 @@
 ---
 title: "needs"
 description: "Says which task has to finish before this one starts."
-example: "words/needs.dale"
 forms:
   - needs TASK
 rules:
@@ -24,20 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  needs test
-  needs build
-  run docker push registry.example/my-app:latest
-}
-
-task test {
-  run npm test
-}
-
-task build {
-  run docker build --tag registry.example/my-app .
-}
+```dale file="words/needs/basic-example.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -76,10 +62,10 @@ tasks.dale:12:3  error: docker failed with exit code 1
 
 test      done
 build     failed
-publish   skipped
+publish   failed   because build failed
 ```
 
-`build` failed, so `publish` did not even start.
+`build` failed, so `publish` failed too, and did not even start.
 
 </Column>
 </Columns>
@@ -89,15 +75,13 @@ publish   skipped
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-needs biuld
+```dale fragment file="wrong/words/needs/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-needs build
+```dale fragment file="pieces/words/needs/most-common-mistake.dale"
 ```
 
 </Column>
@@ -117,16 +101,7 @@ There is no task with that name. dale shows the closest one.
 
 You can mix `needs` and `needs parallel`. dale goes from top to bottom, and each line waits for the one above it:
 
-```dale fragment
-task release {
-  needs install
-  needs parallel {
-    lint
-    test
-  }
-  needs build
-  run ./release.sh
-}
+```dale fragment file="pieces/words/needs/several-order.dale"
 ```
 
 Here, `install` runs first. Then `lint` and `test` run at the same time. `build` starts only when both succeed.
@@ -137,14 +112,7 @@ If a task always depends on another one, write the `needs` in that task, and not
 
 A line above `needs` runs before the needed tasks:
 
-```dale fragment
-task deploy {
-  if not file "config.json" exists {
-    fail "Create the file config.json first"
-  }
-  needs build
-  run ./deploy.sh
-}
+```dale fragment file="pieces/words/needs/check-something-first.dale"
 ```
 
 Without the file, the task stops and `build` does not start. To stop without an error, use [`return`](/reference/return/#leave-a-task-early). A step such as `run` above `needs` is an error, because you count on the needed tasks before the work of the task.
@@ -153,15 +121,7 @@ Without the file, the task stops and `build` does not start. To stop without an 
 
 <LineByLine>
 
-```dale
-task test-web {
-  needs install
-  in "web" run npm test
-}
-
-task install {
-  in "web" run npm ci
-}
+```dale file="words/needs/everyday-use.dale"
 ```
 
 - **1** Defines the task `test-web`.
@@ -178,27 +138,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`in … 
 
 <LineByLine>
 
-```dale
-task check {
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  needs install
-  run npx eslint src
-}
-
-task test {
-  needs install
-  run npm test
-}
-
-task install {
-  run npm ci
-}
+```dale file="words/needs/two-tasks-need-same.dale"
 ```
 
 - **1** Defines the task `check`.
@@ -233,16 +173,7 @@ In this example: [`task`](/reference/task/), [`needs parallel`](/reference/needs
 
 <LineByLine>
 
-```dale
-task publish {
-  needs test
-  confirm "Updates the live site"
-  run docker push registry.example/my-app:latest
-}
-
-task test {
-  run npm test
-}
+```dale file="words/needs/together-other-words.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -262,14 +193,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`confirm
 
 `needs` asks for a task, which runs before the steps. `run` calls a program or a function at the line where you write it. `run` does not call a task:
 
-```dale fragment
-task publish {
-  run build
-}
-
-task build {
-  run npm run build
-}
+```dale fragment file="pieces/words/needs/easily-confused.dale"
 ```
 
 ```terminal

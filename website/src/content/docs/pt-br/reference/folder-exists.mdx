@@ -6,7 +6,7 @@ rules:
   - 'Um arquivo com esse nome não conta. Para um arquivo, use `file exists`.'
   - 'Use antes de `folder list` e `folder glob`, porque uma pasta que falta é erro para os dois.'
   - 'Se o sistema não deixa a dale olhar, a tarefa para, porque a resposta "não" poderia estar errada.'
-  - 'O caminho parte da raiz do projeto. Um caminho vazio é erro.'
+  - 'O caminho parte da raiz do projeto, ou da pasta do `in` em volta. Um caminho vazio é erro.'
   - 'O caminho não tem padrão. O `dale --check` avisa sobre um `*`, e quem acha várias pastas é o `folder glob`.'
 aliases: ["diretório existe", "pasta não encontrada", "test -d", "[ -d ]", "isdir", "existsSync"]
 ---
@@ -20,12 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task setup {
-  if not folder "node_modules" exists {
-    run npm ci
-  }
-}
+```dale file="words/folder-exists/basic-example.dale"
 ```
 
 - **1** Define a tarefa `setup`.
@@ -66,37 +61,25 @@ O nome da tarefa está errado. A dale mostra o mais parecido.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-if file "dist" exists {
-  print "Found"
-}
+```dale fragment file="pieces/words/folder-exists/most-common-if-file-dist.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-if folder "dist" exists {
-  print "Found"
-}
+```dale fragment file="pieces/words/folder-exists/most-common-if-folder-dist.dale"
 ```
 
 </Column>
 </Columns>
 
-Isso não dá erro, então é difícil perceber. `dist` é uma pasta, e `file … exists` só conta arquivos. A resposta é sempre não.
+Isso não dá erro. `dist` é uma pasta, e `file … exists` só conta arquivos, então a resposta é sempre não. Se a pasta já existe, o [`dale --check`](/pt-br/reference/command/#--check) dá um aviso.
 
 ## No dia a dia
 
 <LineByLine>
 
-```dale
-task publish {
-  if not folder "dist" exists {
-    fail "Run dale build first"
-  }
-  run ./upload dist
-}
+```dale file="words/folder-exists/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -114,15 +97,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task backups {
-  if folder "backups" exists {
-    files = folder "backups" list
-    print files
-  } else {
-    print "No backups yet"
-  }
-}
+```dale file="words/folder-exists/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `backups`.

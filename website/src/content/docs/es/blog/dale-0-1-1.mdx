@@ -15,17 +15,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 - **`exists` se detiene cuando no tiene permiso para mirar.** Antes, [`file … exists`](/es/reference/file-exists/#sin-permiso-para-mirar) y [`folder … exists`](/es/reference/folder-exists/) respondían que no, también para un archivo que existe. Una ruta vacía también es un error.
 - **`file … read` lee hasta 16 MB.** Un archivo más grande va a un programa con [`stdin file`](/es/reference/stdin/#un-archivo):
 
-  ```dale fragment
-  # Before
-  dump = file "backup.sql" read
-  run psql {
-    stdin dump
-  }
-
-  # After
-  run psql {
-    stdin file "backup.sql"
-  }
+  ```dale fragment file="pieces/blog/dale-0-1-1/breaks-dump-file-backup.dale"
   ```
 
 - **Una salida que dale no puede escribir es una falla.** En un disco lleno, `dale version > version.txt` daba un archivo vacío y el código de salida 0. Ahora la tarea se detiene, no empieza ningún otro paso, y dale [sale con 1](/es/reference/command/#cuando-no-se-puede-escribir-la-salida).
@@ -40,22 +30,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 
 - **Una pregunta puede llegar después de las tareas de `needs`.** La 0.1.0 ejecutaba las líneas de arriba de un [`confirm`](/es/reference/confirm/#cuándo-llega-la-pregunta) antes que todo. Ahora dale ejecuta una tarea en el orden en que la escribes. Para preguntar antes del build, escribe `needs` debajo de la pregunta:
 
-  ```dale fragment
-  # Asked before the build in 0.1.0, and asks after it now
-  task publish {
-    needs build
-    app_version = run git describe --tags
-    confirm "Publishes ${app_version}"
-    run ./publish.sh
-  }
-
-  # Asks before the build
-  task publish {
-    app_version = run git describe --tags
-    confirm "Publishes ${app_version}"
-    needs build
-    run ./publish.sh
-  }
+  ```dale fragment file="pieces/blog/dale-0-1-1/breaks-task-publish.dale"
   ```
 
   Lo mismo pasa entre tareas. Si `release` necesita `lint` y después `publish`, la pregunta de `publish` llega después de `lint`. Una pregunta que arriba solo tiene `needs` y valores conocidos sigue llegando antes que todo.

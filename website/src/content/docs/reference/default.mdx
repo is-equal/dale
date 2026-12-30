@@ -1,7 +1,6 @@
 ---
 title: "param … = value"
 description: "Sets the default value of a parameter, used when the person does not give one."
-example: "words/param-default.dale"
 forms:
   - 'param NAME: text = "TEXT"'
   - 'param NAME: A or B = A'
@@ -22,11 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task pack {
-  param format: zip or tar = zip
-  print "Format: ${format}"
-}
+```dale file="words/default/basic-example.dale"
 ```
 
 - **1** Defines the task `pack`.
@@ -68,15 +63,13 @@ The default is only for a missing value. With a wrong value, nothing runs.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-param format = zip
+```dale fragment file="wrong/words/default/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-param format: zip or tar = zip
+```dale fragment file="pieces/words/default/most-common-mistake.dale"
 ```
 
 </Column>
@@ -96,11 +89,7 @@ The type comes first, after a colon, and then the default value. Without a type,
 
 <LineByLine>
 
-```dale
-task serve {
-  param port: text = "8080"
-  run npx http-server --port ${port}
-}
+```dale file="words/default/everyday-use.dale"
 ```
 
 - **1** Defines the task `serve`.
@@ -115,11 +104,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 <LineByLine>
 
-```dale
-task open {
-  env BROWSER: text = "firefox"
-  run open -a ${BROWSER} http://localhost:8080
-}
+```dale file="words/default/together-other-words.dale"
 ```
 
 - **1** Defines the task `open`.
@@ -146,11 +131,7 @@ In this example: [`task`](/reference/task/), [`text`](/reference/text/), [`env N
 
 There is no word for "optional". Use the empty text, and ask whether the person gave something:
 
-```dale fragment
-param note: text = ""
-if note is not "" {
-  run ./notify.sh ${note}
-}
+```dale fragment file="pieces/words/default/optional-value.dale"
 ```
 
 In an environment variable, the default also applies [when the variable is empty](/reference/env-input/#a-variable-that-may-be-missing).

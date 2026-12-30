@@ -1,7 +1,6 @@
 ---
 title: "@exit_code"
 description: "Holds the exit code of the task in `on exit`, or of the command that failed in `on error`."
-example: "words/exit-code.dale"
 forms:
   - |-
     on exit {
@@ -15,7 +14,7 @@ rules:
   - 'It exists only inside `on exit` and `on error`. Anywhere else, it is an error.'
   - 'In `on error`, it is the exit code of that command. A missing program gives 127. In a `check`, it is the code of the last try.'
   - 'If the `timeout` of a `run` ran out, it is 124 in `on error`, and 1 in `on exit`.'
-  - 'In `on exit`, 0 is success, 1 is a `fail`, 2 is an error of dale itself, 127 is a program that was missing in the middle of the task, and 130 is Ctrl-C. The other signals are in the exit codes of the command `dale`.'
+  - 'In `on exit`, 0 is success, 1 is a `fail`, 2 is an error of dale itself, 126 is a file that was there and that the system did not start in the middle of the task, 127 is a program that was missing in the middle of the task, and 130 is Ctrl-C. The other signals are in the exit codes of the command `dale`.'
   - 'If a command that failed stopped the task, it is the exit code of that command.'
   - 'If a signal killed the program, it is 128 plus the number of the signal, such as 137 for signal 9. On Windows, it is the code that the program gave back.'
   - 'Only dale makes the names with `@`, so no parameter or value can use it.'
@@ -30,17 +29,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test {
-  on exit {
-    if @exit_code is 0 {
-      print "All tests passed"
-    } else {
-      print "Ended with ${@exit_code}"
-    }
-  }
-  run npm test
-}
+```dale file="words/exit-code/basic-example.dale"
 ```
 
 - **1** Defines the task `test`.
@@ -88,23 +77,13 @@ The program `npm` failed, and the task stopped there. The program's output says 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-run npm test
-if @exit_code is 0 {
-  print "All tests passed"
-}
+```dale fragment file="wrong/words/exit-code/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-on exit {
-  if @exit_code is 0 {
-    print "All tests passed"
-  }
-}
-run npm test
+```dale fragment file="pieces/words/exit-code/most-common-mistake.dale"
 ```
 
 </Column>
@@ -124,30 +103,21 @@ The code only exists while the task is exiting, or after a command that failed.
 
 <LineByLine>
 
-```dale
-task demo {
-  on exit {
-    if @exit_code is not 0 {
-      run docker compose logs
-    }
-    run docker compose down
-  }
-  run docker compose up --detach
-  run ./demo.sh
-}
+```dale file="words/exit-code/only-something-fails.dale"
 ```
 
 - **1** Defines the task `demo`.
 - **2** From here on, when the task exits, on success, on error or on Ctrl-C:
-- **3** If the task did not succeed:
-- **4** Calls `docker` to show the logs of the programs.
-- **6** Calls `docker` to stop the programs and clean up.
-- **8** Calls `docker` to start the programs.
-- **9** Calls `demo.sh`.
+- **3** Calls `docker` to stop the programs and clean up.
+- **5** From here on, when the task exits, it also does this, and does it first:
+- **6** If the task did not succeed:
+- **7** Calls `docker` to show the logs of the programs.
+- **10** Calls `docker` to start the programs.
+- **11** Calls `demo.sh`.
 
 </LineByLine>
 
-The logs appear only if the task did not succeed, and the cleanup always runs.
+The logs appear only if the task did not succeed. The last `on exit` runs first, so the logs come before `docker compose down`. They are [two blocks](/reference/on-exit/#one-for-each-thing-to-clean-up) because a step that fails stops its block: the cleanup runs even if the logs fail.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`on exit`](/reference/on-exit/).
 
@@ -155,17 +125,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 <LineByLine>
 
-```dale
-task todos {
-  run grep -rn TODO src {
-    on error {
-      if @exit_code is not 1 {
-        fail "grep could not read the folder src"
-      }
-      print "There are no notes"
-    }
-  }
-}
+```dale file="words/exit-code/exit-code-command.dale"
 ```
 
 - **1** Defines the task `todos`.
@@ -195,15 +155,7 @@ When the [`timeout`](/reference/run/#a-time-limit) of a `run` runs out, `@exit_c
 
 <LineByLine>
 
-```dale
-task import {
-  on exit {
-    if @exit_code is not 0 {
-      file "import.log" append "ended with ${@exit_code}\n"
-    }
-  }
-  run ./import.sh
-}
+```dale file="words/exit-code/together-other-words.dale"
 ```
 
 - **1** Defines the task `import`.

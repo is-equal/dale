@@ -20,14 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task deploy {
-  param copies: number = 2
-  if copies > 10 {
-    fail "Use at most 10 copies"
-  }
-  run ./deploy.sh ${copies}
-}
+```dale file="words/compare/basic-example.dale"
 ```
 
 - **1** Define a tarefa `deploy`.
@@ -73,17 +66,13 @@ A tarefa parou de propósito, antes do `deploy.sh`.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-failures = file "failures.txt" read
-if failures > 3 {
+```dale fragment file="wrong/words/compare/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-failures: number = file "failures.txt" read
-if failures > 3 {
+```dale fragment file="pieces/words/compare/most-common-mistake.dale"
 ```
 
 </Column>
@@ -105,13 +94,7 @@ O tipo `version` e o `22.x` estão planejados para a versão <FeatureVersion of=
 
 <LineByLine>
 
-```dale
-task check-node {
-  node: version = run node --version
-  if node < 22.4 or node >= 25 {
-    fail "This project needs Node from 22.4 to 24, and you have ${node}"
-  }
-}
+```dale file="words/compare/two-versions.dale"
 ```
 
 - **1** Define a tarefa `check-node`.
@@ -129,10 +112,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`version`](/pt-br/reference/ve
 
 ## Qualquer versão que começa com 22
 
-```dale fragment
-if node is not 22.x {
-  fail "This project needs Node 22, and you have ${node}"
-}
+```dale fragment file="pieces/words/compare/any-version-starts-22.dale"
 ```
 
 `22.x` representa `22.0.0`, `22.11.1` e todas as outras versões que começam com 22. `22.4.x` também funciona. Com `<` ou `>`, o `x` é um erro, porque não fica claro onde ele termina:

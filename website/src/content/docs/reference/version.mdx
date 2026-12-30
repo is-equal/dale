@@ -1,7 +1,6 @@
 ---
 title: "version"
 description: "Reads a text as a version, so that you can compare it and calculate the next one."
-example: "words/version.dale"
 forms:
   - 'NAME: version = run COMMAND'
   - 'NAMES: list of version = text VALUE lines'
@@ -26,14 +25,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task check-node {
-  node: version = run node --version
-  if node < 22 {
-    fail "Node 22 or newer is needed, and you have ${node}"
-  }
-  run npm ci
-}
+```dale file="words/version/basic-example.dale"
 ```
 
 - **1** Defines the task `check-node`.
@@ -72,16 +64,13 @@ The message shows `v20.11.0`, as node wrote it. For the comparison, the `v` does
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-go: version = run go version
+```dale fragment file="wrong/words/version/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-answer = run go version
-go: version = text answer extract /go([0-9.]+)/
+```dale fragment file="pieces/words/version/most-common-mistake.dale"
 ```
 
 </Column>
@@ -114,15 +103,7 @@ A version that you write in the file needs the type: `min: version = 22.4`. With
 
 <LineByLine>
 
-```dale
-task deploy {
-  param release: version
-  current: version = json file "package.json" get "version"
-  if release < current {
-    fail "${release} is older than ${current}"
-  }
-  run ./deploy.sh ${release}
-}
+```dale file="words/version/receive-version-person.dale"
 ```
 
 - **1** Defines the task `deploy`.
@@ -149,13 +130,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`jso
 
 <LineByLine>
 
-```dale
-task image {
-  content = file "Dockerfile" read
-  wanted: version = text content extract /FROM node:([0-9.]+)/
-  major = version wanted major
-  run docker build --tag my-app:node${major} .
-}
+```dale file="words/version/parts-version.dale"
 ```
 
 - **1** Defines the task `image`.
@@ -170,8 +145,7 @@ task image {
 
 To take only the `v` out, use the version as a text:
 
-```dale fragment
-plain = text tag extract /^v?(.+)$/
+```dale fragment file="pieces/words/version/parts-version.dale"
 ```
 
 In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`text extract`](/reference/text-extract/), [`run`](/reference/run/), [`${name}`](/reference/value/).

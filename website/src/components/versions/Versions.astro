@@ -1,0 +1,224 @@
+---
+/** Two versions of dale side by side. The page has the newest one beside the version before it, and the script changes the pair. */
+import { compare, countOf, explains, type Verdict as VerdictName } from '~/version-changes.mjs'
+import { versionMeasures } from '~/bench.mjs'
+import { bench } from '~/bench-data.mjs'
+import { versionReasons } from '~/bench-texts.mjs'
+import { withCode } from '~/with-code'
+import { cellsOf, texts } from './texts.mjs'
+import Verdict from './Verdict.astro'
+
+const data = { versions: bench.versions.map((name) => ({ name })), measures: versionMeasures(bench), reasons: versionReasons }
+// The script of the browser reads the same data. A "<" would end the element.
+const json = JSON.stringify(data).replaceAll('<', '\\u003c')
+
+const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof texts
+const text = texts[locale]
+const to = data.versions.length - 1
+const from = Math.max(to - 1, 0)
+const rows = compare(data, from, to)
+const pickers = [
+  { side: 'from', label: text.older, chosen: from, isOff: (index: number) => index >= to },
+  { side: 'to', label: text.newer, chosen: to, isOff: (index: number) => index <= from },
+]
+const nameOf = (id: string) => data.measures.find((measure) => measure.id === id)!.name[locale]
+---
+
+<div data-versions data-locale={locale}>
+  <script is:inline type="application/json" data-measures set:html={json} />
+  <div class="version-picker not-content">
+    {/* Without the script, a choice does nothing, so the script turns the pickers on. */}
+    <p class="pair">
+      {
+        pickers.map(({ side, label, chosen, isOff }, order) => (
+          <Fragment>
+            <span>{order === 0 ? text.compare : text.with}</span>{' '}
+            <span class="picker">
+              <select data-side={side} aria-label={label} autocomplete="off" disabled>
+                {data.versions.map(({ name }, index) => <option value={index} selected={index === chosen} disabled={isOff(index)}>{name}</option>)}
+              </select>
+            </span>{' '}
+          </Fragment>
+        ))
+      }
+    </p>
+    <p class="counts" aria-live="polite">
+      {
+        (['worse', 'better', 'same'] as VerdictName[]).map((verdict) => {
+          const count = countOf(rows, verdict)
+          return <span data-count={verdict} hidden={count === 0}><Verdict verdict={verdict} text={`${count}`} word={text.verdicts[verdict][count === 1 ? 0 : 1]} /></span>
+        })
+      }
+    </p>
+  </div>
+  <div class="table-box">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{text.measure}</th>
+          <th scope="col" data-version="from">{data.versions[from].name}</th>
+          <th scope="col" data-version="to">{data.versions[to].name}</th>
+          <th scope="col">{text.difference}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((row) => {
+            const cells = cellsOf(text.language, row)
+            return (
+              <tr data-row={row.change?.verdict ?? 'missing'}>
+                <td set:html={withCode(row.name[locale])} />
+                <td data-cell="before">{cells.before}</td>
+                <td data-cell="after">{cells.after}</td>
+                <td><Verdict verdict={row.change?.verdict} text={cells.difference} word={row.change ? text.verdicts[row.change.verdict][0] : ''} /></td>
+              </tr>
+            )
+          })
+        }
+      </tbody>
+    </table>
+  </div>
+  {
+    data.reasons.map((reason) => (
+      <p data-reason hidden={!explains(data, reason, from, to, rows)}>
+        <strong set:html={withCode(`${reason.version}, ${reason.measures.map(nameOf).join(', ')}:`)} /> <Fragment set:html={withCode(reason.text[locale])} />
+      </p>
+    ))
+  }
+</div>
+
+<script>
+  import { compare, countOf, explains, type Data, type Verdict } from '~/version-changes.mjs'
+  import { cellsOf, signs, texts } from './texts.mjs'
+
+  const root = document.querySelector<HTMLElement>('[data-versions]')!
+  const text = texts[root.dataset.locale as keyof typeof texts]
+  const find = <Kind extends HTMLElement>(selector: string, inside: ParentNode = root) => inside.querySelector<Kind>(selector)!
+  const data = JSON.parse(find('[data-measures]').textContent!) as Data
+  const pickers = { from: find<HTMLSelectElement>('[data-side="from"]'), to: find<HTMLSelectElement>('[data-side="to"]') }
+
+  function writeVerdict(place: HTMLElement, verdict: Verdict | undefined, words: string, many = false) {
+    const mark = find('.verdict', place)
+    if (verdict) mark.dataset.verdict = verdict
+    else delete mark.dataset.verdict
+    find('.sign', mark).textContent = verdict ? signs[verdict] : ''
+    find('[data-text]', mark).textContent = words
+    find('[data-word]', mark).textContent = verdict ? ` ${text.verdicts[verdict][many ? 1 : 0]}` : ''
+  }
+
+  function show() {
+    const [from, to] = [Number(pickers.from.value), Number(pickers.to.value)]
+    // The older version stays on the left, because the words "worse" and "better" follow the time.
+    for (const option of pickers.from.options) option.disabled = option.index >= to
+    for (const option of pickers.to.options) option.disabled = option.index <= from
+    find('[data-version="from"]').textContent = data.versions[from].name
+    find('[data-version="to"]').textContent = data.versions[to].name
+
+    const rows = compare(data, from, to)
+    root.querySelectorAll<HTMLElement>('[data-row]').forEach((line, index) => {
+      const cells = cellsOf(text.language, rows[index])
+      const verdict = rows[index].change?.verdict
+      line.dataset.row = verdict ?? 'missing'
+      find('[data-cell="before"]', line).textContent = cells.before
+      find('[data-cell="after"]', line).textContent = cells.after
+      writeVerdict(line, verdict, cells.difference)
+    })
+    root.querySelectorAll<HTMLElement>('[data-count]').forEach((place) => {
+      const verdict = place.dataset.count as Verdict
+      const count = countOf(rows, verdict)
+      place.hidden = count === 0
+      writeVerdict(place, verdict, `${count}`, count !== 1)
+    })
+    root.querySelectorAll<HTMLElement>('[data-reason]').forEach((place, index) => {
+      place.hidden = !explains(data, data.reasons[index], from, to, rows)
+    })
+  }
+
+  for (const picker of Object.values(pickers)) {
+    picker.disabled = false
+    picker.addEventListener('change', show)
+  }
+</script>
+
+<style>
+  .version-picker,
+  .pair,
+  .counts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  }
+  .version-picker {
+    justify-content: space-between;
+    margin-block: calc(var(--spacing) * 4) calc(var(--spacing) * 2);
+  }
+  .counts {
+    column-gap: calc(var(--spacing) * 4);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Each system draws its own arrow and leaves another space around it, so the arrow is ours. */
+  .picker {
+    position: relative;
+    display: inline-block;
+  }
+  .picker::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: calc(var(--spacing) * 3.5);
+    width: calc(var(--spacing) * 2);
+    height: calc(var(--spacing) * 2);
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+  select {
+    appearance: none;
+    display: block;
+    height: calc(var(--spacing) * 10);
+    margin: 0;
+    padding: 0 calc(var(--spacing) * 9) 0 calc(var(--spacing) * 3);
+    border: 2px solid var(--dale-line);
+    border-radius: var(--dale-radius);
+    background: var(--dale-surface);
+    color: var(--sl-color-white);
+    font: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  select:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+  /* The open list has the colors of the system in some browsers. */
+  option {
+    background: var(--dale-surface);
+    color: var(--sl-color-white);
+  }
+  option:disabled {
+    color: var(--sl-color-gray-3);
+  }
+  th:not(:first-child),
+  td:not(:first-child) {
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  /* The words for a person who does not see the signs stay inside the box that scrolls. */
+  .table-box {
+    position: relative;
+  }
+  @media (width < 40rem) {
+    th:last-child,
+    td:last-child,
+    td:last-child :global(.verdict) {
+      white-space: normal;
+    }
+  }
+  [data-row='same'] {
+    color: var(--sl-color-gray-3);
+  }
+</style>

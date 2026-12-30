@@ -1,13 +1,16 @@
+import { satteri } from '@astrojs/markdown-satteri'
 import starlight from '@astrojs/starlight'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, fontProviders, passthroughImageService } from 'astro/config'
 import { base, locales, site } from './src/address.mjs'
 import { markdownFiles } from './src/markdown/integration.mjs'
+import { exampleFiles } from './src/plugins/example-files.mjs'
 import { sidebar } from './src/sidebar.mjs'
 
 // A link preview needs the whole address.
 const preview = `${site}${base}/preview.png`
 
+/** @type {{ provider: ReturnType<typeof fontProviders.google>, subsets: [string, ...string[]], styles: ['normal'] }} */
 const letters = { provider: fontProviders.google(), subsets: ['latin', 'latin-ext'], styles: ['normal'] }
 
 export default defineConfig({
@@ -33,7 +36,7 @@ export default defineConfig({
   vite: { plugins: [tailwindcss()] },
   image: { service: passthroughImageService() },
   // Curly quotes and long dashes would change "--name" and quoted text in the prose.
-  markdown: { smartypants: false },
+  markdown: { processor: satteri({ features: { smartPunctuation: false }, mdastPlugins: [exampleFiles()] }) },
   integrations: [
     starlight({
       title: 'dale',

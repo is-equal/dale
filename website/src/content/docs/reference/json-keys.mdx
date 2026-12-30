@@ -1,7 +1,6 @@
 ---
 title: "json … keys"
 description: "Lists the names of the fields of a JSON object."
-example: "words/json-keys.dale"
 forms:
   - 'NAME = json VALUE keys'
   - 'NAME = json VALUE keys "PATH"'
@@ -21,13 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task packages {
-  names = json file "package.json" keys "dependencies"
-  total = list names size
-  print "${total} packages:"
-  print names
-}
+```dale file="words/json-keys/basic-example.dale"
 ```
 
 - **1** Defines the task `packages`.
@@ -72,15 +65,13 @@ In this example: [`task`](/reference/task/), [`list … size`](/reference/list-s
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-names = json file "package.json" keys "files"
+```dale fragment file="wrong/words/json-keys/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-names = json file "package.json" get "files[]"
+```dale fragment file="pieces/words/json-keys/most-common-mistake.dale"
 ```
 
 </Column>
@@ -100,14 +91,7 @@ Only an object has names. A list has positions.
 
 <LineByLine>
 
-```dale
-task scripts {
-  names = json file "package.json" keys "scripts"
-  for name in names {
-    command = json file "package.json" get "scripts.${name}"
-    print "${name}: ${command}"
-  }
-}
+```dale file="words/json-keys/name-value.dale"
 ```
 
 - **1** Defines the task `scripts`.

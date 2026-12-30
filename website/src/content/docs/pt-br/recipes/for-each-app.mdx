@@ -11,15 +11,7 @@ Você precisa de: `npm`.
 
 <LineByLine>
 
-```dale
-task build-web {
-  for app in ["site", "admin"] {
-    in "web/${app}" {
-      run npm ci
-      run npm run build
-    }
-  }
-}
+```dale file="recipes/for-each-app/example.dale"
 ```
 
 - **1** Define a tarefa `build-web`.

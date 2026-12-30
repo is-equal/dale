@@ -20,12 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task release {
-  last: number = run ./last-build.sh
-  next = last + 1
-  run docker build --tag my-app:${next} .
-}
+```dale file="words/number-value/basic-example.dale"
 ```
 
 - **1** Define a tarefa `release`.
@@ -66,17 +61,13 @@ O script escreveu `v41`, com uma letra, e a tarefa parou antes do build. A taref
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-last = run ./last-build.sh
-next = last + 1
+```dale fragment file="wrong/words/number-value/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-last: number = run ./last-build.sh
-next = last + 1
+```dale fragment file="pieces/words/number-value/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,8 +85,7 @@ Sem `: number`, a saída do `run` é um texto. A dale vê isso antes de rodar qu
 
 ## Um número com decimais
 
-```dale fragment
-load: number = file "load.txt" read
+```dale fragment file="pieces/words/number-value/number-decimals-load-number-file.dale"
 ```
 
 ```terminal
@@ -105,21 +95,14 @@ tasks.dale:1:16  error: load is not a whole number
 
 A dale não descarta o `.7` por conta própria, para nada sumir sem aviso. Para descartar de propósito, use [`text floor`](/pt-br/reference/text-floor/), que já dá um número:
 
-```dale fragment
-load = file "load.txt" read
-whole = text load floor
+```dale fragment file="pieces/words/number-value/number-decimals-load-file-load.dale"
 ```
 
 ## No dia a dia
 
 <LineByLine>
 
-```dale
-task image {
-  commits: number = run git rev-list --count HEAD
-  build = commits + 1000
-  run docker build --tag my-app:${build} .
-}
+```dale file="words/number-value/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `image`.
@@ -137,13 +120,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task next-tag {
-  tag = run git describe --tags --abbrev=0
-  last: number = text tag extract /v([0-9]+)/
-  next = last + 1
-  run git tag v${next}
-}
+```dale file="words/number-value/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `next-tag`.

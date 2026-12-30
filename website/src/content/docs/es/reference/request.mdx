@@ -21,16 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task notify {
-  env SLACK_WEBHOOK: secret
-  param message: text
-  request POST SLACK_WEBHOOK {
-    body json {
-      text = message
-    }
-  }
-}
+```dale file="words/request/basic-example.dale"
 ```
 
 - **1** Define la tarea `notify`.
@@ -78,15 +69,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`secret`](/es/reference/secret/
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-request "https://api.example.com/status"
+```dale fragment file="wrong/words/request/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-request GET "https://api.example.com/status"
+```dale fragment file="pieces/words/request/most-common-mistake.dale"
 ```
 
 </Column>
@@ -124,18 +113,7 @@ Dentro de `on error`, [`@status`](/es/reference/status/) es el código. Un `fail
 
 <LineByLine>
 
-```dale
-task search {
-  param name: text
-  answer = request GET "https://api.example.com/search" {
-    query {
-      name = name
-      page = 2
-    }
-  }
-  found = response answer text
-  print found
-}
+```dale file="words/request/fields-address.dale"
 ```
 
 - **1** Define la tarea `search`.
@@ -161,23 +139,7 @@ En este ejemplo: [`param`](/es/reference/param/), [`response`](/es/reference/res
 
 <LineByLine>
 
-```dale
-task deployed {
-  env GITHUB_TOKEN: secret
-  param id: text
-  api = "https://api.github.com/repos/acme/app"
-  request POST "${api}/deployments/${id}/statuses" {
-    header {
-      Accept = "application/vnd.github+json"
-      Authorization = "Bearer ${GITHUB_TOKEN}"
-    }
-    body json {
-      state = "success"
-      environment = "production"
-    }
-    timeout 30s
-  }
-}
+```dale file="words/request/headers.dale"
 ```
 
 - **1** Define la tarea `deployed`.
@@ -214,21 +176,7 @@ Algunas API piden un formulario, y no un JSON:
 
 <LineByLine>
 
-```dale
-task refund {
-  env STRIPE_KEY: secret
-  param charge: text
-  confirm "Refund ${charge}?"
-  request POST "https://api.stripe.com/v1/refunds" {
-    header {
-      Authorization = "Bearer ${STRIPE_KEY}"
-    }
-    body form {
-      charge = charge
-      reason = "requested_by_customer"
-    }
-  }
-}
+```dale file="words/request/body.dale"
 ```
 
 - **1** Define la tarea `refund`.
@@ -252,11 +200,7 @@ En este ejemplo: [`confirm`](/es/reference/confirm/), [`secret`](/es/reference/s
 
 dale nunca repite una solicitud por su cuenta. `retry 3` permite 3 intentos más después del primero:
 
-```dale fragment
-answer = request GET "https://api.example.com/status" {
-  retry 3
-  timeout 1m
-}
+```dale fragment file="pieces/words/request/try-again.dale"
 ```
 
 ```terminal
@@ -293,22 +237,7 @@ Así, `retry 5` con `timeout 30m` no pasa media hora en una conexión muerta.
 
 <LineByLine>
 
-```dale
-task end-to-end {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  check request GET "http://localhost:3000/health" {
-    interval 1s
-    timeout 1m
-    on error {
-      run docker compose logs
-      fail "The app did not start"
-    }
-  }
-  run npm run test:e2e
-}
+```dale file="words/request/wait-until-answers.dale"
 ```
 
 - **1** Define la tarea `end-to-end`.

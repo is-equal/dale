@@ -1,7 +1,6 @@
 ---
 title: "="
 description: "Gives a name to a value, for one task or for the whole file."
-example: "words/value.dale"
 forms:
   - 'NAME = "TEXT"'
   - 'NAME = ["ITEM", "ITEM"]'
@@ -14,7 +13,7 @@ rules:
   - 'A word that begins something in dale, such as `env` or `version`, cannot be the name.'
   - 'Text goes in quotes. Without them, it is the name of another value.'
   - 'A task can change a value that it created, but the type stays the same.'
-  - 'In a task, a value that nothing uses is an error. dale finds it before anything runs. At the top, it is only a warning of `dale --check`.'
+  - 'In a task, a value that nothing uses is an error. dale finds it before the task runs. The other tasks still run. At the top, it is only a warning of `dale --check`.'
 aliases: ["variable", "assign", "constant", "set", "let", "const", "var", "declare"]
 ---
 
@@ -27,11 +26,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task push {
-  image = "registry.example/my-app:latest"
-  run docker push ${image}
-}
+```dale file="words/equals/basic-example.dale"
 ```
 
 - **1** Defines the task `push`.
@@ -74,15 +69,13 @@ Here the file has a second value, `registry`, written after the task. Nothing ra
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-image = my-app:latest
+```dale fragment file="wrong/words/equals/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-image = "registry.example/my-app:latest"
+```dale fragment file="pieces/words/equals/most-common-mistake.dale"
 ```
 
 </Column>
@@ -116,12 +109,7 @@ To read a text as another type, write the type after the name: [`last: number =`
 
 <LineByLine>
 
-```dale
-registry = "registry.example"
-
-task push {
-  run docker push ${registry}/my-app:latest
-}
+```dale file="words/equals/value-whole-file.dale"
 ```
 
 - **1** `registry` now holds `"registry.example"`.
@@ -140,15 +128,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 <LineByLine>
 
-```dale
-task weight {
-  total = 0
-  for name in ["site.js", "site.css"] {
-    size = file "dist/${name}" size
-    total = total + size
-  }
-  print "${total} bytes"
-}
+```dale file="words/equals/change-value.dale"
 ```
 
 - **1** Defines the task `weight`.
@@ -166,9 +146,7 @@ The new value must have the same type:
 
 <LaterWords of="number" />
 
-```dale fragment
-total = 0
-total = "none"
+```dale fragment file="pieces/words/equals/change-value.dale"
 ```
 
 ```terminal
@@ -185,13 +163,7 @@ In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`
 
 <LineByLine>
 
-```dale
-task build {
-  param target: staging or production
-  image = "registry.example/my-app:${target}"
-  run docker build --tag ${image} .
-  run docker push ${image}
-}
+```dale file="words/equals/together-other-words.dale"
 ```
 
 - **1** Defines the task `build`.

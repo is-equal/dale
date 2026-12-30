@@ -18,14 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task check-node {
-  node: version = run node --version
-  if node < 22 {
-    fail "Node 22 or newer is needed, and you have ${node}"
-  }
-  run npm ci
-}
+```dale file="words/version/basic-example.dale"
 ```
 
 - **1** Define la tarea `check-node`.
@@ -64,16 +57,13 @@ El mensaje muestra `v20.11.0`, como lo escribió node. En la comparación, la `v
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-go: version = run go version
+```dale fragment file="wrong/words/version/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-answer = run go version
-go: version = text answer extract /go([0-9.]+)/
+```dale fragment file="pieces/words/version/most-common-mistake.dale"
 ```
 
 </Column>
@@ -106,15 +96,7 @@ Una versión escrita en el archivo necesita el tipo: `min: version = 22.4`. Sin 
 
 <LineByLine>
 
-```dale
-task deploy {
-  param release: version
-  current: version = json file "package.json" get "version"
-  if release < current {
-    fail "${release} is older than ${current}"
-  }
-  run ./deploy.sh ${release}
-}
+```dale file="words/version/receive-version-person.dale"
 ```
 
 - **1** Define la tarea `deploy`.
@@ -141,13 +123,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task image {
-  content = file "Dockerfile" read
-  wanted: version = text content extract /FROM node:([0-9.]+)/
-  major = version wanted major
-  run docker build --tag my-app:node${major} .
-}
+```dale file="words/version/parts-version.dale"
 ```
 
 - **1** Define la tarea `image`.
@@ -162,8 +138,7 @@ task image {
 
 Para quitar solo la `v`, usa la versión como texto:
 
-```dale fragment
-plain = text tag extract /^v?(.+)$/
+```dale fragment file="pieces/words/version/parts-version.dale"
 ```
 
 En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`text extract`](/es/reference/text-extract/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).

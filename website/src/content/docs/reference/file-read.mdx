@@ -1,7 +1,6 @@
 ---
 title: "file read"
 description: "Reads a whole file as text, to use its content in the task."
-example: "words/file-read.dale"
 forms:
   - 'NAME = file "PATH" read'
 rules:
@@ -9,8 +8,8 @@ rules:
   - 'The text needs a name: `file "PATH" read` alone is an error.'
   - 'It drops one line break from the end of the file, `\n` or `\r\n`. To write the text back, put `\n` at the end.'
   - 'It changes nothing else: the other lines of a file saved on Windows still end with `\r\n`.'
-  - 'The path starts from the project folder.'
-  - 'A file that is not text in UTF-8 is an error.'
+  - 'The path starts from the project folder, or from the folder of the `in` around it.'
+  - 'A file that is not text in UTF-8 is an error. The invisible mark that some editors put at the start of a file (BOM) stays in the text.'
   - 'It reads up to 16 MB, because the text stays in memory. A larger file is an error.'
 aliases: ["cat", "readFile", "readFileSync", "open file", "load file", "file content", "$(<file)"]
 ---
@@ -24,11 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task version {
-  app_version = file "version.txt" read
-  print "Version ${app_version}"
-}
+```dale file="words/file-read/basic-example.dale"
 ```
 
 - **1** Defines the task `version`.
@@ -68,15 +63,13 @@ The file does not exist, so there is nothing to read.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-file "version.txt" read
+```dale fragment file="wrong/words/file-read/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-app_version = file "version.txt" read
+```dale fragment file="pieces/words/file-read/most-common-mistake.dale"
 ```
 
 </Column>
@@ -96,11 +89,7 @@ Give the text a name.
 
 <LineByLine>
 
-```dale
-task node {
-  node_version = file ".nvmrc" read
-  print "This project uses Node ${node_version}"
-}
+```dale file="words/file-read/everyday-use.dale"
 ```
 
 - **1** Defines the task `node`.
@@ -115,14 +104,7 @@ In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`p
 
 <LineByLine>
 
-```dale
-task check {
-  notes = file "CHANGELOG.md" read
-  has_v2 = text notes contains "v2"
-  if not has_v2 {
-    fail "The changelog does not have v2"
-  }
-}
+```dale file="words/file-read/together-other-words.dale"
 ```
 
 - **1** Defines the task `check`.
@@ -141,12 +123,7 @@ In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`not`](/re
 
 <LineByLine>
 
-```dale
-task next-build {
-  build: number = file "build.txt" read
-  next = build + 1
-  file "build.txt" write "${next}\n"
-}
+```dale file="words/file-read/number-file.dale"
 ```
 
 - **1** Defines the task `next-build`.
@@ -164,14 +141,7 @@ In this example: [`task`](/reference/task/), [`name: number =`](/reference/numbe
 
 <LineByLine>
 
-```dale
-task check-sites {
-  content = file "sites.txt" read
-  sites = text content lines
-  for site in sites {
-    run curl --fail ${site}
-  }
-}
+```dale file="words/file-read/line-time.dale"
 ```
 
 - **1** Defines the task `check-sites`.

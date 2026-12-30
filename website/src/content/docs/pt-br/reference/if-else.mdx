@@ -17,12 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task start {
-  param watch: yes or no = no
-  mode = "dev" if watch else "build"
-  run npm run ${mode}
-}
+```dale file="words/if-else/basic-example.dale"
 ```
 
 - **1** Define a tarefa `start`.
@@ -63,15 +58,13 @@ error: "on" is not a value of param --watch
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-mode = "dev" if watch
+```dale fragment file="wrong/words/if-else/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-mode = "dev" if watch else "build"
+```dale fragment file="pieces/words/if-else/most-common-mistake.dale"
 ```
 
 </Column>
@@ -91,12 +84,7 @@ O `else` é obrigatório. Sem ele, `mode` ficaria sem valor quando `watch` é `n
 
 <LineByLine>
 
-```dale
-task push {
-  param target: staging or production
-  tag = "latest" if target is production else target
-  run docker push registry.example/my-app:${tag}
-}
+```dale file="words/if-else/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `push`.
@@ -114,11 +102,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task report {
-  source = "sales.csv" if file "sales.csv" exists else "sample.csv"
-  run ./report ${source}
-}
+```dale file="words/if-else/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `report`.

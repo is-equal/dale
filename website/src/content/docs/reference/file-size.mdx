@@ -1,7 +1,6 @@
 ---
 title: "file size"
 description: "Gives the size of a file in bytes, for example to find an empty file."
-example: "words/file-size.dale"
 forms:
   - 'if file "PATH" size > NUMBER {'
   - 'NAME = file "PATH" size'
@@ -20,12 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task send {
-  if file "notes.txt" size is 0 {
-    fail "Write the notes first"
-  }
-}
+```dale file="words/file-size/basic-example.dale"
 ```
 
 - **1** Defines the task `send`.
@@ -66,19 +60,13 @@ The file does not exist. If that is normal, ask first with `file exists`.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-if file "app.zip" size > 10MB {
-  print "Too big"
-}
+```dale fragment file="wrong/words/file-size/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-if file "app.zip" size > 10000000 {
-  print "Too big"
-}
+```dale fragment file="pieces/words/file-size/most-common-mistake.dale"
 ```
 
 </Column>
@@ -99,13 +87,7 @@ The size is always in bytes. Write the number without a unit.
 
 <LineByLine>
 
-```dale
-task export {
-  run ./export.sh
-  if file "sales.csv" size is 0 {
-    fail "The export is empty"
-  }
-}
+```dale file="words/file-size/everyday-use.dale"
 ```
 
 - **1** Defines the task `export`.
@@ -121,11 +103,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 <LineByLine>
 
-```dale
-task report {
-  size = file "dist/app.zip" size
-  print "app.zip has ${size} bytes"
-}
+```dale file="words/file-size/together-other-words.dale"
 ```
 
 - **1** Defines the task `report`.
@@ -140,13 +118,7 @@ In this example: [`task`](/reference/task/), [`print`](/reference/print/), [`${n
 
 <LineByLine>
 
-```dale
-task check-size {
-  size = file "dist/app.js" size
-  if size > 500000 {
-    fail "dist/app.js has ${size} bytes, and the limit is 500000"
-  }
-}
+```dale file="words/file-size/limit-size.dale"
 ```
 
 - **1** Defines the task `check-size`.
@@ -164,25 +136,7 @@ These are two questions, because `size` stops the task when the file is missing.
 
 <LineByLine>
 
-```dale
-function has-content {
-  param path: text
-  if not file path exists {
-    return no
-  }
-  if file path size is 0 {
-    return no
-  }
-  return yes
-}
-
-task send-notes {
-  ready = run has-content path=notes.txt
-  if not ready {
-    fail "Write the notes first"
-  }
-  run ./send.sh notes.txt
-}
+```dale file="words/file-size/missing-empty.dale"
 ```
 
 - **1** Defines the function `has-content`.

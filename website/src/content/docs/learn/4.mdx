@@ -16,7 +16,7 @@ exercise:
   answers:
     - match: "needs build target=\\$\\{target\\}"
       right: true
-      output: "File      ok, 4 tasks"
+      output: "File      ok, 4 tasks\nMachine   ok"
       explain: "`build` gets the same value the person chose."
     - match: "needs biuld.*"
       output: |-
@@ -27,11 +27,17 @@ exercise:
           did you mean: build
       explain: "Two letters are swapped. dale shows the closest name that exists in the file."
     - match: "needs build"
-      output: "File      ok, 4 tasks"
+      output: |-
+        File      ok, 4 tasks, 1 warning
+        Machine   ok
+
+        tasks.dale:3:9  warning: publish does not pass target to build
+          Cause: build uses its default, staging. If that is right, write needs build target=staging
+          did you mean: needs build target=${target}
       explain: "It is valid, but `build` would always use `staging`, its default value. The value is still missing."
     - match: "needs build target=target"
       output: |-
-        tasks.dale:3:22  error: "target" is not a value of param target
+        tasks.dale:3:22  error: target is not a value of param target
 
             needs build target=target
                                ^^^^^^
@@ -41,11 +47,15 @@ exercise:
       explain: "The name and the value are right. The quotes are not needed: `${target}` stays a single value without them."
     - match: 'needs build target=\$target'
       output: |-
-        tasks.dale:3:22  error: $target is not a value
-          Cause: dale does not read shell variables
+        tasks.dale:3:22  error: $target needs braces
+
+            needs build target=$target
+                               ^^^^^^^
+          Cause: target is a value, and in a command a value is ${target}. For a $ that is only text, write \$ in quotes
+          did you mean: ${target}
       explain: "That is how Bash does it. Here, the name goes between braces: `${target}`."
     - match: 'needs build target=(staging|production)'
-      output: "File      ok, 4 tasks"
+      output: "File      ok, 4 tasks\nMachine   ok"
       explain: "It is valid, but `build` would always use this place, whatever the person chose."
     - match: 'needs build --target.*'
       explain: "The two dashes are for the terminal. In the file, the name of the parameter goes alone."
@@ -54,7 +64,11 @@ exercise:
     - match: "run build target=\\$\\{target\\}"
       output: |-
         tasks.dale:3:7  error: build is a task, not a program
+
+            run build target=${target}
+                ^^^^^
           Cause: needs is what asks for another task
+          did you mean: needs build target=${target}
       explain: "`run` calls programs and functions. To ask for another task, use `needs`."
 ---
 
@@ -70,30 +84,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine new="1-4, 11-14, 17-23">
 
-```dale
-task lint {
-  run npm run lint
-}
-
-task test {
-  run npm test
-}
-
-task build {
-  param target: staging or production = staging
-  needs parallel {
-    lint
-    test
-  }
-  run docker build --tag my-app:${target} .
-}
-
-task publish {
-  param target: staging or production = staging
-  needs build target=${target}
-  run docker tag my-app:${target} registry.example/my-app:${target}
-  run docker push registry.example/my-app:${target}
-}
+```dale file="learn/4/example.dale"
 ```
 
 - **1** Defines the task `lint`.

@@ -1,65 +1,69 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { compareExamples, examplesOfPages, writeExamples } from './example-files.mjs'
+import { exampleProblems } from './example-files.mjs'
 
-function folderWith(t, files) {
-  const folder = mkdtempSync(join(tmpdir(), 'example-files-'))
-  t.after(() => rmSync(folder, { recursive: true }))
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(folder, path)), { recursive: true })
-    writeFileSync(join(folder, path), text)
-  }
-  return folder
+const block = (meta, code = '') => `\`\`\`dale ${meta}\n${code}\`\`\`\n`
+const run = 'task a {\n  run x\n}\n'
+
+/** @type {(pages: Record<string, string>, files?: Record<string, string>) => string[]} */
+function problems(pages, files = { 'words/run/a.dale': run }) {
+  return exampleProblems(new Map(Object.entries(pages)), new Map(Object.entries(files)))
 }
 
-function page(example, ...codes) {
-  const fences = codes.map((code) => `\`\`\`dale\n${code}\n\`\`\``)
-  return `---\ntitle: "T"\ndescription: "Uses \`run\`."\nexample: "${example}"\n---\n\n${fences.join('\n\n')}\n`
-}
-
-test('an example has the description and the complete codes of its page', (t) => {
-  const docs = folderWith(t, { 'run.mdx': `${page('words/run.dale', 'task a {\n  run x\n}')}\n\`\`\`dale fragment\nrun wrong\n\`\`\`\n` })
-  assert.equal(examplesOfPages(docs).get('words/run.dale'), '# Uses run.\n\ntask a {\n  run x\n}\n')
+test('a page that names each file of examples has no problem', () => {
+  assert.deepEqual(problems({ 'run.mdx': `# Run\n\n${block('fragment file="words/run/a.dale"')}` }), [])
 })
 
-test('a long description becomes several comment lines of 80 columns', (t) => {
-  const text = page('a.dale', 'task a {\n}')
-    .replace('Uses `run`.', `${'word '.repeat(20)}end.`)
-  const docs = folderWith(t, { 'a.mdx': text })
-  assert.equal(
-    examplesOfPages(docs).get('a.dale').split('\n\n')[0],
-    `#${' word'.repeat(15)}\n#${' word'.repeat(5)} end.`,
-  )
+test('dale code written in the page is reported', () => {
+  assert.deepEqual(problems({ 'run.mdx': block('file="words/run/a.dale"'), 'b.mdx': `\n${block('fragment', 'run x\n')}` }), [
+    'b.mdx:2: the dale code is in the page. Move it to a file of examples/, and name the file with file="…".',
+  ])
 })
 
-test('a second task with the same name gets a new name, and so does its call', (t) => {
-  const docs = folderWith(t, { 'a.mdx': page('a.dale', 'task a {\n  run x\n}', 'task a {\n  run y\n}\n\ntask b {\n  needs a\n}') })
-  assert.match(examplesOfPages(docs).get('a.dale'), /task a-2 \{\n {2}run y\n\}\n\ntask b \{\n {2}needs a-2\n\}/)
+test('a block that names a file and has code too is reported', () => {
+  assert.match(problems({ 'run.mdx': block('file="words/run/a.dale"', 'run y\n') }).join(), /has code too/)
+})
+
+test('a block that names a file that does not exist is reported', () => {
+  assert.deepEqual(problems({ 'run.mdx': block('file="words/run/a.dale"') + block('file="words/run/b.dale"') }), [
+    'run.mdx:3: examples/words/run/b.dale does not exist.',
+  ])
 })
 
 for (const path of ['../out.dale', '/out.dale', 'words/../../out.dale', 'README.md']) {
-  test(`the example path ${path} is rejected`, (t) => {
-    const docs = folderWith(t, { 'a.mdx': page(path, 'task a {\n}') })
-    assert.throws(() => examplesOfPages(docs), /a\.mdx: "example" is not a path/)
+  test(`the file name ${path} is rejected`, () => {
+    assert.match(problems({ 'run.mdx': block(`file="${path}"`) }).join(), /is not a path of examples/)
   })
 }
 
-test('two pages cannot write the same example', (t) => {
-  const docs = folderWith(t, { 'a.mdx': page('x.dale', 'task a {\n}'), 'b.mdx': page('x.dale', 'task b {\n}') })
-  assert.throws(() => examplesOfPages(docs), /same example: x\.dale/)
+test('a translation that names other files than its English page is reported', () => {
+  const files = { 'a.dale': run, 'b.dale': run }
+  const pages = { 'run.mdx': block('file="a.dale"') + block('file="b.dale"'), 'es/run.mdx': block('file="b.dale"') + block('file="a.dale"') }
+  assert.deepEqual(problems(pages, files), ['es/run.mdx: names other files of examples/ than the English page, or in another order.'])
 })
 
-test('a file written by hand is reported and stays', (t) => {
-  const folder = folderWith(t, { 'mine.dale': 'task mine {\n}\n', 'README.md': 'By hand', 'old.dale': 'old' })
-  const wanted = new Map([['old.dale', 'new'], ['words/run.dale', 'run']])
-  const { outdated, unknown } = compareExamples(folder, wanted)
-  writeExamples(folder, wanted, outdated)
+test('a file that no page names is reported, and a file that a named file includes is not', () => {
+  const files = { 'a/tasks.dale': 'include "tasks/b.dale"\n', 'a/tasks/b.dale': 'include "c.dale"\n', 'a/tasks/c.dale': run, 'old.dale': run }
+  assert.deepEqual(problems({ 'a.mdx': block('file="a/tasks.dale"') }, files), [
+    'examples/old.dale: no page names this file. Name it in a page, or delete it.',
+  ])
+})
 
-  assert.deepEqual(unknown, ['mine.dale'])
-  assert.ok(existsSync(join(folder, 'mine.dale')) && existsSync(join(folder, 'README.md')))
-  assert.equal(readFileSync(join(folder, 'old.dale'), 'utf8'), 'new')
-  assert.deepEqual(compareExamples(folder, wanted).outdated, [])
+test('two blocks of the English pages that name the same file are reported, and a translation is not', () => {
+  const pages = { 'a.mdx': block('file="a.dale"'), 'b.mdx': block('file="a.dale"'), 'es/a.mdx': block('file="a.dale"') }
+  assert.deepEqual(problems(pages, { 'a.dale': run }), ['b.mdx:1: the block of a.mdx:1 names examples/a.dale too. Each block has its own file.'])
+})
+
+test('a piece includes from the folder of the complete examples of its page', () => {
+  const files = { 'pieces/words/include/a.dale': 'include "tasks/web.dale"\n', 'words/include/tasks/web.dale': run }
+  assert.deepEqual(problems({ 'include.mdx': block('fragment file="pieces/words/include/a.dale"') }, files), [])
+})
+
+test('a call of dale is only in calls/, one line each', () => {
+  const files = { 'calls/a.dale': '$ dale greet --name=Ana\n', 'calls/b.dale': 'run x\n', 'wrong/c.dale': '$ dale greet\n' }
+  const pages = { 'a.mdx': ['a', 'b', 'c'].map((name) => block(`file="${Object.keys(files).find((f) => f.endsWith(`${name}.dale`))}"`)).join('') }
+  assert.deepEqual(problems(pages, files), [
+    'examples/calls/b.dale: a file of calls/ is one call of dale, such as "$ dale greet --name=Ana".',
+    'examples/wrong/c.dale: a call of dale is no dale code. Move it to examples/calls/.',
+  ])
 })

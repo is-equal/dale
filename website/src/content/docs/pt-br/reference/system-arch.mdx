@@ -18,10 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task hello {
-  print "This computer is ${@system_arch}"
-}
+```dale file="words/system-arch/basic-example.dale"
 ```
 
 - **1** Define a tarefa `hello`.
@@ -43,19 +40,13 @@ hello   done
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-if @system_arch is x86_64 {
-  run ./build-intel.sh
-}
+```dale fragment file="wrong/words/system-arch/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-if @system_arch is amd64 {
-  run ./build-intel.sh
-}
+```dale fragment file="pieces/words/system-arch/most-common-mistake.dale"
 ```
 
 </Column>
@@ -102,11 +93,7 @@ O macOS é sempre `amd64` ou `arm64`. O Windows é `amd64`, `arm64` ou `x86`. Os
 
 <LineByLine>
 
-```dale
-task image {
-  platform = "linux/amd64" if @system_arch is amd64 else "linux/arm64"
-  run docker build --platform ${platform} --tag my-app:latest .
-}
+```dale file="words/system-arch/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `image`.

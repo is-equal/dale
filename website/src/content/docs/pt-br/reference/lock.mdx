@@ -18,14 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task migrate lock my-app-db {
-  run npm run migrate
-}
-
-task test-api lock my-app-db {
-  run npm test
-}
+```dale file="words/lock/basic-example.dale"
 ```
 
 - **1** Define a tarefa `migrate`, com a trava `my-app-db`.
@@ -66,19 +59,13 @@ migrate   done   3.1s
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-task migrate lock "my-app-db" {
-  run npm run migrate
-}
+```dale fragment file="wrong/words/lock/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-task migrate lock my-app-db {
-  run npm run migrate
-}
+```dale fragment file="pieces/words/lock/most-common-mistake.dale"
 ```
 
 </Column>
@@ -98,26 +85,7 @@ A trava tem um nome, como uma tarefa tem. As regras são as mesmas: letras, núm
 
 <LineByLine>
 
-```dale
-task prepare {
-  needs parallel {
-    install
-    seed-users
-    seed-orders
-  }
-}
-
-task install {
-  run npm ci
-}
-
-task seed-users lock my-app-db {
-  run ./seed.sh users
-}
-
-task seed-orders lock my-app-db {
-  run ./seed.sh orders
-}
+```dale file="words/lock/tasks-run-same-time.dale"
 ```
 
 - **1** Define a tarefa `prepare`.

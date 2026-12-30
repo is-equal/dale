@@ -1,14 +1,13 @@
 ---
-const texts = {
-  root: { text: 'Version 0.1 of dale is released. The language can still change before 1.0.', install: 'How to install' },
-  'pt-br': { text: 'A versão 0.1 da dale foi lançada. A linguagem ainda pode mudar antes da 1.0.', install: 'Como instalar' },
-  es: { text: 'La versión 0.1 de dale ya se publicó. El lenguaje todavía puede cambiar antes de la 1.0.', install: 'Cómo instalar' },
-}
-const { locale } = Astro.locals.starlightRoute
-const { text, install } = texts[(locale ?? 'root') as keyof typeof texts]
+import { notices, planAddress } from '~/notice.mjs'
+
+const { locale, id } = Astro.locals.starlightRoute
+const name = (locale ?? 'root') as keyof typeof notices
+const { text, plan } = notices[name]
+const isHere = id === (locale ?? '') || id === `${locale ? `${locale}/` : ''}install`
 ---
 
-<p data-pagefind-ignore>{text} <a class="whitespace-nowrap text-ink underline-offset-3 hover:decoration-2" href={`${locale ? `/${locale}` : ''}/install/`}>{install}</a></p>
+{isHere && <p data-pagefind-ignore>{text} <a class="whitespace-nowrap text-ink underline-offset-3 hover:decoration-2" href={planAddress(name)}>{plan}</a></p>}
 
 <style>
   p {

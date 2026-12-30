@@ -12,13 +12,7 @@ Necesitas: `docker` con la sesión iniciada en el servidor de imágenes. Aquí, 
 
 <LineByLine>
 
-```dale
-task publish {
-  help "Pushes the image with the version from package.json"
-  app_version = json file "package.json" get "version"
-  run docker tag my-app registry.example/my-app:${app_version}
-  run docker push registry.example/my-app:${app_version}
-}
+```dale file="recipes/package-version/example.dale"
 ```
 
 - **1** Define la tarea `publish`.
@@ -35,9 +29,7 @@ La imagen `my-app` ya tiene que estar construida. Para cambiar la versión en el
 
 ¿La versión está en un archivo que no es JSON, como `pyproject.toml` o `Cargo.toml`? Pon estas dos líneas en lugar de la línea 3. Usan [`file read`](/es/reference/file-read/) y [`text extract`](/es/reference/text-extract/):
 
-```dale fragment
-content = file "pyproject.toml" read
-app_version = text content extract /^version = "([^"]+)"/m
+```dale fragment file="pieces/recipes/package-version/example.dale"
 ```
 
 <Columns>

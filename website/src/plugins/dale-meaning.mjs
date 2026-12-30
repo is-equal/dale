@@ -3,6 +3,7 @@ import { InlineStyleAnnotation } from '@astrojs/starlight/expressive-code'
 const TEXT_OR_COMMENT = /"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"|(?<=^|\s)#.*/gm
 const INPUT = /^\s*(?:param|env) ([\w-]+): ([^=]*)/
 const NEW_NAME = /(?<=^\s*(?:task [\w-]+ )?)(task|function|lock|param|for) ([A-Z]+)(?![\w-])/g
+/** @type {Record<string, string>} */
 const NAME_SCOPES = {
   task: 'entity.name.function',
   function: 'entity.name.function',
@@ -10,16 +11,22 @@ const NAME_SCOPES = {
   param: 'variable.parameter',
   for: 'variable.parameter',
 }
-const COMPARISON = /([\w-]+)\s+is\s+(?:not\s+)?([\w-]+)/g
+const COMPARISON = /([\w-]+)\s+is\s+(?:not\s+)?(\w[\w.-]*)/g
 const CALL = /^(\s*check\s+|(?:.*?\s)?run\s+)([\w-]+)(?=\s|$)/
 const GIVEN = /(?<=\s)([A-Za-z_][\w-]*)=(\S*)/g
 const PLAIN = /\$\{[^}]*\}|[^\s$]+/g
 const NUMBER = /^(?:\d+|v?\d+(?:\.\d+)+(?:[-+].*)?)$/
 
 /**
+ * @typedef {import('@astrojs/starlight/expressive-code').ExpressiveCodeTheme} Theme
+ * @typedef {{ line: number, columnStart: number, columnEnd: number, scope: string }} Place
+ */
+
+/**
  * Colors the cases that the grammar cannot tell, like editors/vscode/src/colors.js does: "run compose"
  * or "check compose" calls a function when the code declares it, the call gives it values with
  * name=value, and in "env is production" the last word is a choice when the param or the env lists it.
+ * @returns {import('@astrojs/starlight/expressive-code').ExpressiveCodePlugin}
  */
 export function daleMeaning() {
   return {
@@ -36,29 +43,39 @@ export function daleMeaning() {
   }
 }
 
+/** @type {(code: string) => Place[]} */
 export function meaningOf(code) {
   const lines = code.replace(TEXT_OR_COMMENT, blank).split('\n')
   return [...placesForNames(lines), ...comparedChoices(lines), ...functionCalls(lines)]
 }
 
-// The form of a word, such as "param NAME: text", shows the place of a name. The grammar takes the
-// capitals for an error.
+/**
+ * The form of a word, such as "param NAME: text", shows the place of a name. The grammar takes the
+ * capitals for an error.
+ * @type {(lines: string[]) => Place[]}
+ */
 function placesForNames(lines) {
   return lines.flatMap((text, line) =>
     [...text.matchAll(NEW_NAME)].map(({ index, 1: word, 2: name }) => part(line, index + word.length + 1, name, NAME_SCOPES[word])),
   )
 }
 
-// Keeps the length and the line breaks, so a position stays the same.
+/**
+ * Keeps the length and the line breaks, so a position stays the same.
+ * @param {string} text
+ */
 function blank(text) {
   return text.replace(/[^\n]/g, ' ')
 }
 
+/** @type {(line: number, columnStart: number, text: string, scope: string) => Place} */
 function part(line, columnStart, text, scope) {
   return { line, columnStart, columnEnd: columnStart + text.length, scope }
 }
 
+/** @type {(lines: string[]) => Place[]} */
 function comparedChoices(lines) {
+  /** @type {Map<string, string[]>} */
   const topChoices = new Map()
   let choices = topChoices
   return lines.flatMap((text, line) => {
@@ -71,6 +88,7 @@ function comparedChoices(lines) {
   })
 }
 
+/** @type {(lines: string[]) => Place[]} */
 function functionCalls(lines) {
   const functions = new Set(lines.map((text) => text.match(/^function ([\w-]+)/)?.[1]))
   return lines.flatMap((text, line) => {
@@ -80,6 +98,7 @@ function functionCalls(lines) {
   })
 }
 
+/** @type {(text: string, line: number, start: number) => Place[]} */
 function givenValues(text, line, start) {
   return [...text.slice(start).matchAll(GIVEN)].flatMap(({ index, 1: name, 2: value }) => {
     const nameStart = start + index
@@ -94,6 +113,12 @@ function givenValues(text, line, start) {
   })
 }
 
+/**
+ * @param {import('@astrojs/starlight/expressive-code').ExpressiveCodeLine} line
+ * @param {{ columnStart: number, columnEnd: number }} inlineRange
+ * @param {string} scope
+ * @param {{ theme: Theme }[]} styleVariants
+ */
 function paint(line, inlineRange, scope, styleVariants) {
   styleVariants.forEach(({ theme }, styleVariantIndex) => {
     const color = colorOf(theme, scope)
@@ -102,7 +127,9 @@ function paint(line, inlineRange, scope, styleVariants) {
   })
 }
 
+/** @type {(theme: Theme, scope: string) => string | undefined} */
 function colorOf(theme, scope) {
+  /** @type {{ length: number, color?: string }} */
   let best = { length: 0 }
   for (const { scope: scopes, settings } of theme.settings) {
     for (const candidate of [scopes ?? []].flat()) {

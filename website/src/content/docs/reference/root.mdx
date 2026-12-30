@@ -1,7 +1,6 @@
 ---
 title: "@root"
 description: "Holds the full path of the main folder of the project."
-example: "words/root.dale"
 forms:
   - 'run COMMAND ${@root}/PATH'
   - 'NAME = "${@root}/PATH"'
@@ -20,10 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task logo {
-  in "web" run cp ${@root}/logo.svg public/
-}
+```dale file="words/root/basic-example.dale"
 ```
 
 - **1** Defines the task `logo`.
@@ -66,15 +62,13 @@ The program `cp` failed, and the task stopped there. The program's output says w
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-print "${root}/web"
+```dale fragment file="wrong/words/root/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-print "${@root}/web"
+```dale fragment file="pieces/words/root/most-common-mistake.dale"
 ```
 
 </Column>
@@ -86,7 +80,7 @@ tasks.dale:1:8  error: root does not exist
   print "${root}/web"
          ^^^^^^^
   Cause: the values that dale gives begin with @
-  did you mean: @root
+  did you mean: ${@root}
 ```
 
 The `@` is part of the name. A name without it is yours, so `root = "x"` creates another value.
@@ -95,10 +89,7 @@ The `@` is part of the name. A name without it is yours, so `root = "x"` creates
 
 <LineByLine>
 
-```dale
-task sdk {
-  in "tools" run ./generate --out ${@root}/web/sdk
-}
+```dale file="words/root/everyday-use.dale"
 ```
 
 - **1** Defines the task `sdk`.
@@ -112,12 +103,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 <LineByLine>
 
-```dale
-task load-test {
-  run docker run --rm \
-    --volume ${@root}/tests/load:/scripts \
-    grafana/k6 run /scripts/cart.js
-}
+```dale file="words/root/program-asks-full-path.dale"
 ```
 
 - **1** Defines the task `load-test`.
@@ -135,11 +121,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 <LineByLine>
 
-```dale
-task test {
-  env CONFIG = "${@root}/config/test.toml"
-  in "api" run go test ./...
-}
+```dale file="words/root/together-other-words.dale"
 ```
 
 - **1** Defines the task `test`.
@@ -163,6 +145,7 @@ tasks.dale: ../../tasks.dale
 This line goes to the error output, so it does not mix with what a [`print`](/reference/print/) shows.
 
 - **A closest file that dale cannot use is an error,** such as a broken link or a file without permission. dale does not run the one above, because it belongs to another project.
+- **A link to a folder does not change the project.** dale climbs the folders of the real folder, as git does, so the same folder always finds the same `tasks.dale`. `${@root}` is then the real path too.
 - **The search ends before a folder of another user.** This can also happen inside your project, as in a `dist` that a container created as root. Then call dale from another folder of the project.
 
 ```text

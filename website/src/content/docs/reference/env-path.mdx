@@ -1,7 +1,6 @@
 ---
 title: "env PATH"
 description: "Changes the list of folders where the computer looks for programs."
-example: "words/env-path.dale"
 forms:
   - env PATH prepend "FOLDER"
   - env PATH append "FOLDER"
@@ -14,7 +13,7 @@ rules:
   - 'At the top of the file, it applies to every task.'
   - 'In a task, it applies from that line on, also in the functions that the task calls.'
   - 'In a `function`, it ends with the function.'
-  - 'Each line has one folder. A relative one starts at the project root.'
+  - 'Each line has one folder. A relative one starts at the project folder, or at the folder of the `in` around it.'
   - 'An empty value is an error, also inside the text.'
 aliases: ["$PATH", "export PATH", "add to PATH", "node_modules/.bin", "command not found", "GITHUB_PATH", "append"]
 ---
@@ -28,12 +27,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-env PATH prepend "node_modules/.bin"
-
-task lint {
-  run eslint src
-}
+```dale file="words/env-path/basic-example.dale"
 ```
 
 - **1** Every task looks for programs first in the folder `"node_modules/.bin"`.
@@ -77,15 +71,13 @@ dale looks in the new folder too when it checks the programs before the first st
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-env PATH = "node_modules/.bin"
+```dale fragment file="wrong/words/env-path/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-env PATH prepend "node_modules/.bin"
+```dale fragment file="pieces/words/env-path/most-common-mistake.dale"
 ```
 
 </Column>
@@ -105,22 +97,7 @@ With `=`, no other program would be found, not even `git`.
 
 <LineByLine>
 
-```dale
-env JAVA_HOME: text = ""
-
-function java-home {
-  if JAVA_HOME is not "" {
-    return JAVA_HOME
-  }
-  java = run /usr/libexec/java_home
-  return java
-}
-
-task release {
-  JAVA_HOME = run java-home
-  env PATH prepend "${JAVA_HOME}/bin"
-  run ./gradlew assembleRelease
-}
+```dale file="words/env-path/everyday-use.dale"
 ```
 
 - **1** Reads the environment variable `JAVA_HOME`: text. Empty by default. It exists in every task.
@@ -156,9 +133,7 @@ tasks.dale:13:21  error: JAVA_HOME is empty
 
 Write one line for each. With two `prepend`, dale looks first in the last one:
 
-```dale fragment
-env PATH prepend "node_modules/.bin"
-env PATH prepend "tools"
+```dale fragment file="pieces/words/env-path/several-folders.dale"
 ```
 
 Here, a program in `tools` wins over one with the same name in `node_modules/.bin`. dale writes the separator of each system, which is `:` on macOS and Linux and `;` on Windows. A `:` or `;` that joins two folders in the text is an error.
@@ -169,14 +144,7 @@ Here, a program in `tools` wins over one with the same name in `node_modules/.bi
 
 <LineByLine>
 
-```dale
-task build {
-  env PATH remove "/opt/old-tools"
-  if not env PATH contains "/opt/tools" {
-    env PATH append "/opt/tools"
-  }
-  run make-app
-}
+```dale file="words/env-path/remove-folder-ask.dale"
 ```
 
 - **1** Defines the task `build`.

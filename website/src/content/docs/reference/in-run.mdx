@@ -1,17 +1,16 @@
 ---
 title: "in … run"
 description: "Runs a single command inside another folder of the project."
-example: "words/in-run.dale"
 forms:
   - in "FOLDER" run COMMAND
   - in "FOLDER" quiet run COMMAND
   - NAME = in "FOLDER" run COMMAND
 rules:
   - "The folder applies only to this line."
-  - "The path starts from the project root, and the folder has to exist. If it does not, the task stops, even with an `on error`."
+  - "The path starts from the main folder of the project, or from the folder of the `in` around it. The folder has to exist. If it does not, the task stops, even with an `on error`."
   - "The order is fixed: `NAME =`, the folder, `quiet` and `run`."
   - "`quiet` does not go with `NAME =`."
-  - "A function called on this line still starts in the project root."
+  - "It also calls a function, as in `in \"web\" run build`. All its steps run in that folder."
 aliases: ["chdir", "pushd", "working directory", "cwd", "npm --prefix", "git -C", "change directory"]
 ---
 
@@ -23,10 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test-web {
-  in "web" run npm test
-}
+```dale file="words/in-run/basic-example.dale"
 ```
 
 - **1** Defines the task `test-web`.
@@ -64,16 +60,13 @@ The folder has to exist. dale stops there and does not call `npm`.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-run cd web
-run npm test
+```dale fragment file="wrong/words/in-run/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-in "web" run npm test
+```dale fragment file="pieces/words/in-run/most-common-mistake.dale"
 ```
 
 </Column>
@@ -93,10 +86,7 @@ tasks.dale:1:5  error: cd has no effect here
 
 <LineByLine>
 
-```dale
-task test-api {
-  in "api" run go test ./...
-}
+```dale file="words/in-run/everyday-use.dale"
 ```
 
 - **1** Defines the task `test-api`.
@@ -106,17 +96,15 @@ task test-api {
 
 The order is always the same: `name =`, folder, mode and `run`. For example, `id = in "web" run git rev-parse HEAD`, or `in "web" quiet run npm ci`. The only mode is `quiet`. You cannot use it with `name =`, because the output already goes to the value.
 
+In the block of the command, a `stdin file` also starts from this folder. The steps of the block run after the command, in the folder around the line.
+
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
 ## Together with other words
 
 <LineByLine>
 
-```dale
-task test-web {
-  param app: site or admin
-  in "web/${app}" run npm test
-}
+```dale file="words/in-run/together-other-words.dale"
 ```
 
 - **1** Defines the task `test-web`.

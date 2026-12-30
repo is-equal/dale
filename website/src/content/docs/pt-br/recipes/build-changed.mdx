@@ -11,18 +11,7 @@ Você precisa de: `git` e `docker`.
 
 <LineByLine>
 
-```dale
-task build-changed {
-  help "Builds the images of the services that changed"
-  param since: text = "HEAD~1"
-  for service in ["api", "web"] {
-    run git diff --name-only ${since} -- services/${service} {
-      if @output is not "" {
-        run docker build --tag ${service} services/${service}
-      }
-    }
-  }
-}
+```dale file="recipes/build-changed/example.dale"
 ```
 
 - **1** Define a tarefa `build-changed`.

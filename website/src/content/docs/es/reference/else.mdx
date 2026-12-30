@@ -2,6 +2,7 @@
 title: "else"
 description: "Dice qué pasos ejecutar cuando la respuesta del `if` es no, o hace otra pregunta."
 rules:
+  - "Va después del `}` del `if`, en la misma línea o en la de abajo."
   - "Es opcional en `if { }`, y obligatorio cuando el `if` elige un valor en una línea."
   - "`else if` hace otra pregunta, solo cuando todas las respuestas anteriores son no."
   - "Después del bloque, un nombre nuevo solo se puede usar si todos los lados lo crean, y uno de ellos es el `else`."
@@ -16,15 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task mode {
-  param watch: yes or no = no
-  if watch {
-    print "Development"
-  } else {
-    print "Production"
-  }
-}
+```dale file="words/else/basic-example.dale"
 ```
 
 - **1** Define la tarea `mode`.
@@ -68,19 +61,13 @@ Un parámetro `yes or no` no acepta `on`. No se ejecutó ninguno de los dos lado
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-if watch {
-  mode = "dev"
-}
-print mode
+```dale fragment file="wrong/words/else/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-mode = "dev" if watch else "prod"
-print mode
+```dale fragment file="pieces/words/else/most-common-mistake.dale"
 ```
 
 </Column>
@@ -100,15 +87,7 @@ Si `watch` es `no`, `mode` nunca recibe un valor. Con `else`, recibe un valor en
 
 <LineByLine>
 
-```dale
-task start {
-  param watch: yes or no = no
-  if watch {
-    run npm run dev
-  } else {
-    run npm start
-  }
-}
+```dale file="words/else/everyday-use.dale"
 ```
 
 - **1** Define la tarea `start`.
@@ -126,17 +105,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task deploy {
-  param target: local or staging or production = local
-  if target is production {
-    run ./deploy.sh
-  } else if target is staging {
-    run ./deploy-staging.sh
-  } else {
-    print "Nothing to deploy"
-  }
-}
+```dale file="words/else/ask-another-question.dale"
 ```
 
 - **1** Define la tarea `deploy`.
@@ -150,7 +119,7 @@ task deploy {
 
 </LineByLine>
 
-dale pregunta de arriba abajo, y solo se ejecuta el primer lado con la respuesta sí. Puedes escribir varios `else if`. El último `else` es opcional.
+dale pregunta de arriba abajo, y solo se ejecuta el primer lado con la respuesta sí. Puedes escribir varios `else if`. El último `else` es opcional. En una opción entre varias, también toma [una que agregas después](/es/reference/choice/#agregar-una-opción).
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`param … = value`](/es/reference/default/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`print`](/es/reference/print/).
 
@@ -158,14 +127,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task notes {
-  if file "notes.txt" exists {
-    print "There are notes"
-  } else {
-    print "No notes yet"
-  }
-}
+```dale file="words/else/together-other-words.dale"
 ```
 
 - **1** Define la tarea `notes`.

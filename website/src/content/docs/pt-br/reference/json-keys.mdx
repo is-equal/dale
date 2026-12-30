@@ -16,13 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task packages {
-  names = json file "package.json" keys "dependencies"
-  total = list names size
-  print "${total} packages:"
-  print names
-}
+```dale file="words/json-keys/basic-example.dale"
 ```
 
 - **1** Define a tarefa `packages`.
@@ -67,15 +61,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`list … size`](/pt-br/refere
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-names = json file "package.json" keys "files"
+```dale fragment file="wrong/words/json-keys/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-names = json file "package.json" get "files[]"
+```dale fragment file="pieces/words/json-keys/most-common-mistake.dale"
 ```
 
 </Column>
@@ -95,14 +87,7 @@ Só um objeto tem nomes. Uma lista tem posições.
 
 <LineByLine>
 
-```dale
-task scripts {
-  names = json file "package.json" keys "scripts"
-  for name in names {
-    command = json file "package.json" get "scripts.${name}"
-    print "${name}: ${command}"
-  }
-}
+```dale file="words/json-keys/name-value.dale"
 ```
 
 - **1** Define a tarefa `scripts`.

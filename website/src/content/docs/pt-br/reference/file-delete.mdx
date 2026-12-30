@@ -18,10 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task clean {
-  file "dist/old.zip" delete
-}
+```dale file="words/file-delete/basic-example.dale"
 ```
 
 - **1** Define a tarefa `clean`.
@@ -60,15 +57,13 @@ Aqui a tarefa tem um parâmetro, `name`, e apaga `"dist/${name}"`. O valor sairi
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-file "dist" delete
+```dale fragment file="wrong/words/file-delete/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-folder "dist" delete
+```dale fragment file="pieces/words/file-delete/most-common-mistake.dale"
 ```
 
 </Column>
@@ -88,11 +83,7 @@ Cada palavra só apaga o seu tipo. Assim, um nome errado não leva uma pasta int
 
 <LineByLine>
 
-```dale
-task reset-session {
-  file ".session" delete
-  print "Sign in again"
-}
+```dale file="words/file-delete/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `reset-session`.
@@ -107,11 +98,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`print`](/pt-br/reference/prin
 
 <LineByLine>
 
-```dale
-task build {
-  file "dist/app.zip" delete
-  run ./pack --out dist/app.zip
-}
+```dale file="words/file-delete/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `build`.

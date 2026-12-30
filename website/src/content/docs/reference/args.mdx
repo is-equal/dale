@@ -1,13 +1,12 @@
 ---
 title: "@args"
 description: "Holds everything the person types after `--` in the terminal."
-example: "words/args.dale"
 forms:
   - "run COMMAND ${@args...}"
 rules:
   - "It always exists, without a `param`. The `@` says that it comes from dale."
   - "If the task does not use `@args`, anything after `--` is an error."
-  - "In a function, it holds what comes after `--` in the `run` that called it."
+  - "In a function, it holds what comes after `--` in the `run` that called it. If the function does not use `@args`, that `--` is an error."
   - "dale does not check these values."
   - "A task called by `needs` does not get the `@args` of the task that asked for it."
 aliases: ["$*", "argv", "rest", "varargs", "extra arguments", "pass-through", "forward arguments"]
@@ -21,10 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task e2e {
-  run npx playwright test ${@args...}
-}
+```dale file="words/args/basic-example.dale"
 ```
 
 - **1** Defines the task `e2e`.
@@ -64,15 +60,13 @@ The task `lint` does not use `${@args...}`. dale says so, instead of ignoring wh
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-$ dale e2e --grep login
+```dale fragment file="calls/words/args/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-$ dale e2e -- --grep login
+```dale fragment file="calls/words/args/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -89,11 +83,7 @@ Without the two dashes, dale thinks `--grep` is meant for it.
 
 <LineByLine>
 
-```dale
-task kubectl {
-  help "Runs kubectl on the test cluster"
-  run kubectl --context test ${@args...}
-}
+```dale file="words/args/everyday-use.dale"
 ```
 
 - **1** Defines the task `kubectl`.
@@ -110,14 +100,7 @@ In this example: [`task`](/reference/task/), [`help`](/reference/help/), [`run`]
 
 <LineByLine>
 
-```dale
-function compose {
-  run docker compose --file compose.test.yaml ${@args...}
-}
-
-task stop {
-  run compose -- down --volumes
-}
+```dale file="words/args/together-other-words.dale"
 ```
 
 - **1** Defines the function `compose`, which only tasks call.
@@ -135,10 +118,7 @@ In this example: [`task`](/reference/task/), [`function`](/reference/function/),
 
 `npm test` keeps the options for itself. To reach the program that the script calls, npm needs a `--` of its own:
 
-```dale fragment
-task test {
-  run npm test -- ${@args...}
-}
+```dale fragment file="pieces/words/args/npm.dale"
 ```
 
 ```terminal

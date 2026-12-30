@@ -1,7 +1,6 @@
 ---
 title: "quiet"
 description: "Hides the output of a program, unless the program fails."
-example: "words/quiet.dale"
 forms:
   - quiet run COMMAND
   - in "FOLDER" quiet run COMMAND
@@ -21,10 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task images {
-  quiet run docker pull postgres:17
-}
+```dale file="words/quiet/basic-example.dale"
 ```
 
 - **1** Defines the task `images`.
@@ -65,15 +61,13 @@ The first line comes from docker. `quiet` shows it because the program failed.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-run quiet docker pull postgres:17
+```dale fragment file="wrong/words/quiet/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-quiet run docker pull postgres:17
+```dale fragment file="pieces/words/quiet/most-common-mistake.dale"
 ```
 
 </Column>
@@ -84,7 +78,7 @@ tasks.dale:1:5  error: quiet is not a program
 
   run quiet docker pull postgres:17
       ^^^^^
-  Cause: quiet comes before run, and run comes before a program
+  Cause: quiet comes before run, as in quiet run npm test
 ```
 
 `quiet` comes before `run`, on the same line.
@@ -93,10 +87,7 @@ tasks.dale:1:5  error: quiet is not a program
 
 <LineByLine>
 
-```dale
-task install {
-  in "web" quiet run npm ci
-}
+```dale file="words/quiet/everyday-use.dale"
 ```
 
 - **1** Defines the task `install`.
@@ -115,15 +106,13 @@ Do not hide a command that asks something, because nobody sees the question:
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-quiet run npm login
+```dale fragment file="pieces/words/quiet/command-asks-quiet-run-npm.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-run npm login
+```dale fragment file="pieces/words/quiet/command-asks-run-npm-login.dale"
 ```
 
 </Column>
@@ -137,14 +126,7 @@ A question of dale is different. `quiet` does not hide it, as when a function [d
 
 <LineByLine>
 
-```dale
-task build {
-  quiet run docker build --tag my-app . {
-    on error {
-      fail "The image did not build"
-    }
-  }
-}
+```dale file="words/quiet/together-other-words.dale"
 ```
 
 - **1** Defines the task `build`.

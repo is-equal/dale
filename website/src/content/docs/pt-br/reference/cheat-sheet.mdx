@@ -14,45 +14,7 @@ Só as palavras da versão 0.1 funcionam hoje. Uma palavra de uma versão poster
 
 <LineByLine>
 
-```dale fragment
-# The tasks of my-app
-
-registry = "registry.example"
-
-task test {
-  help "Checks the code"
-  files = folder "src" glob "*.ts"
-  run npx eslint ${files...}
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  check curl --fail localhost:8080 {
-    timeout 1m
-  }
-  for app in ["site", "admin"] {
-    in "web/${app}" run npm test
-  }
-}
-
-task publish {
-  param target: staging or production = staging
-  env DEPLOY_TOKEN: secret
-  needs test
-  confirm "Updates the live site"
-  app_version = run git describe --tags
-  image = "${registry}/my-app:${target}-${app_version}"
-  run docker build --tag ${image} .
-  run docker push ${image} {
-    on error {
-      fail "Sign in first: docker login"
-    }
-  }
-  if target is production {
-    run ./announce.sh ${app_version}
-  }
-  run ./deploy.sh ${image}
-}
+```dale fragment file="pieces/words/cheat-sheet/file-most-common-words.dale"
 ```
 
 - **1** Um comentário. A dale ignora.
@@ -96,7 +58,8 @@ task publish {
 | `"text"` | Texto, com `${name}`, `\n` e `\"`. Um texto sempre pede aspas, menos nas palavras de um comando: sem elas, é o nome de um valor. |
 | `"""text"""` | Texto de várias linhas, ou com muitas aspas dentro. |
 | `/pattern/` | Um padrão, ou regex, depois de `extract`, `find`, `matches` e `replace`. As letras `g`, `i`, `m` e `s` vão depois dele, como em `/error/i`. |
-| `${name}` | Um valor, num comando, num texto ou num padrão. `\${name}` fica como está. |
+| `${name}` | Um valor, num comando, num texto ou num padrão. Entre aspas, `\${name}` fica como está. |
+| `\$` | Entre aspas, [um `$` que é só texto](/pt-br/reference/long-text/#um--que-é-só-texto), como em `"\$5"`. |
 | `@root`, `@args` | [Um valor que vem da dale](/pt-br/built-in-values/). Num texto ou num comando: `${@root}`. |
 | `@pipe` | [O que chegou à dale por um pipe](/pt-br/reference/pipe/), como em `stdin @pipe`. |
 | `${list...}` | Cada item de uma lista como um argumento separado. |

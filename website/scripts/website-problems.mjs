@@ -5,9 +5,21 @@ import { attributesOf, decode } from '../src/markdown/html-tree.mjs'
 const minimumText = 80
 const errorPage = '404.html'
 
-/** Examines the built website in the folder "dist" and gives one line of text for each problem. */
+/**
+ * @typedef {import('../src/markdown/html-tree.mjs').Attributes} Attributes
+ * @typedef {import('../src/sidebar.mjs').Item} Item
+ * @typedef {Record<string, { lang: string }>} Locales
+ * @typedef {{ tags: Attributes[], ids: Set<string | undefined>, title: string, text: string }} Page
+ * @typedef {{ dist: string, files: Set<string>, pages: Map<string, Page>, locales: Locales, otherLocales: string[], root: string }} Built
+ */
+
+/**
+ * Examines the built website in the folder "dist" and gives one line of text for each problem.
+ * @param {{ dist: string, site: string, base: string, locales: Locales, sidebar: Item[] }} website
+ */
 export function checkWebsite({ dist, site, base, locales, sidebar }) {
   const files = new Set(listFiles(dist))
+  /** @type {Built['pages']} */
   const pages = new Map([...files].filter((path) => path.endsWith('.html')).map((path) => [path, readPage(dist, path)]))
   const otherLocales = Object.keys(locales).filter((locale) => locale !== 'root')
   const built = { dist, files, pages, locales, otherLocales, root: `${site}${base}/` }
@@ -23,13 +35,16 @@ export function checkWebsite({ dist, site, base, locales, sidebar }) {
   return { pageCount: pages.size, problems }
 }
 
+/** @param {string} folder */
 function listFiles(folder) {
-  return readdirSync(folder, { recursive: true }).map((path) => path.split(sep).join('/'))
+  return readdirSync(folder, { recursive: true, encoding: 'utf8' }).map((path) => path.split(sep).join('/'))
 }
 
+/** @type {(dist: string, path: string) => Page} */
 function readPage(dist, path) {
   const html = readFileSync(join(dist, path), 'utf8').replace(/(<(script|style)\b[^>]*>)[\s\S]*?<\/\2>|<!--[\s\S]*?-->/g, '$1')
   const main = html.match(/<main[\s\S]*<\/main>/)?.[0] ?? ''
+  /** @type {Attributes[]} */
   const tags = [...html.matchAll(/<([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/gi)].map(([, name, text]) => ({
     name: name.toLowerCase(),
     ...attributesOf(text),
@@ -42,10 +57,12 @@ function readPage(dist, path) {
   }
 }
 
+/** @param {string} html */
 function textOf(html) {
   return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
+/** @type {(built: Built) => string[]} */
 function brokenAddresses(built) {
   const found = new Set()
   for (const [path, { tags }] of built.pages) {
@@ -59,28 +76,36 @@ function brokenAddresses(built) {
   return [...found]
 }
 
-/** The addresses that a tag opens or loads. isLink: a reader follows it, so it stays in the language, or says the other one. */
+/**
+ * The addresses that a tag opens or loads. isLink: a reader follows it, so it stays in the language, or says the other one.
+ * @type {(tag: Attributes) => { address: string, isLink?: boolean, language?: string }[]}
+ */
 function addressesOf(tag) {
-  const isShareImage = ['og:image', 'twitter:image'].includes(tag.property ?? tag.name)
+  const isShareImage = ['og:image', 'twitter:image'].includes(tag.property ?? tag.name ?? '')
   if (tag.name === 'a' && tag.href !== undefined) return [{ address: tag.href, isLink: true, language: tag.hreflang }]
   // The language picker is a select, and the value of each option is a page.
   if (tag.name === 'option' && tag.value?.startsWith('/')) return [{ address: tag.value }]
-  if (tag.name === 'link' && !['canonical', 'alternate'].includes(tag.rel)) return [{ address: tag.href ?? '' }]
-  if (isShareImage) return [{ address: tag.content }]
+  if (tag.name === 'link' && !['canonical', 'alternate'].includes(tag.rel ?? '')) return [{ address: tag.href ?? '' }]
+  if (isShareImage) return [{ address: tag.content ?? '' }]
   const sources = tag.srcset?.split(',').map((source) => source.trim().split(' ')[0]) ?? []
   return [tag.src, ...sources].filter((address) => address !== undefined).map((address) => ({ address }))
 }
 
+/** @type {(built: Built, path: string) => string} */
 function languageOf(built, path) {
   return built.locales[localeOf(built, path)].lang
 }
 
-/** language: the one that the reader of the link expects. */
+/**
+ * language: the one that the reader of the link expects.
+ * @type {(built: Built, from: string, address: string, language: string | false | undefined) => string | undefined}
+ */
 function addressProblem(built, from, address, language) {
   if (address === '') return 'the address is empty'
   const url = URL.parse(address, addressOf(built, from))
-  const path = url && decodePath(url.pathname)
-  const anchor = url && decodePath(url.hash.slice(1))
+  if (!url) return 'the address is not valid'
+  const path = decodePath(url.pathname)
+  const anchor = decodePath(url.hash.slice(1))
   if (path === undefined || anchor === undefined) return 'the address is not valid'
   const root = new URL(built.root)
   if (url.origin !== root.origin) return undefined
@@ -90,17 +115,20 @@ function addressProblem(built, from, address, language) {
   const file = path.slice(root.pathname.length)
   if (language && from !== errorPage && languageOf(built, file) !== language) return 'the link goes to another language'
   const target = file === '' || file.endsWith('/') ? `${file}index.html` : file
-  if (!built.pages.has(target)) return missingFileProblem(built, file)
-  if (anchor && anchor !== '_top' && !built.pages.get(target).ids.has(anchor)) return `the page has no #${anchor}`
+  const page = built.pages.get(target)
+  if (!page) return missingFileProblem(built, file)
+  if (anchor && anchor !== '_top' && !page.ids.has(anchor)) return `the page has no #${anchor}`
   return undefined
 }
 
+/** @type {(built: Built, file: string) => string | undefined} */
 function missingFileProblem({ files, pages }, file) {
   if (pages.has(`${file}/index.html`)) return 'the address of a page ends with /'
   if (files.has(file) && /\.\w+$/.test(file)) return undefined
   return 'the page or file does not exist'
 }
 
+/** @param {string} text */
 function decodePath(text) {
   try {
     return decodeURIComponent(text)
@@ -109,27 +137,33 @@ function decodePath(text) {
   }
 }
 
+/** @type {(built: Built, path: string) => string} */
 function addressOf({ root }, path) {
   return root + path.replace(/index\.html$/, '')
 }
 
+/** @type {(built: Built, path: string) => string} */
 function localeOf({ otherLocales }, path) {
   return otherLocales.find((locale) => path.startsWith(`${locale}/`)) ?? 'root'
 }
 
+/** @type {(built: Built, path: string) => string} */
 function withoutLocale(built, path) {
   const locale = localeOf(built, path)
   return locale === 'root' ? path : path.slice(locale.length + 1)
 }
 
+/** @type {(locale: string, path: string) => string} */
 function pathIn(locale, path) {
   return locale === 'root' ? path : `${locale}/${path}`
 }
 
+/** @param {Built} built */
 function contentPages({ pages }) {
   return [...pages.keys()].filter((path) => path !== errorPage)
 }
 
+/** @type {(built: Built) => string[]} */
 function missingTranslations(built) {
   const paths = new Set(contentPages(built).map((path) => withoutLocale(built, path)))
   const missing = [...paths].flatMap((path) =>
@@ -139,12 +173,13 @@ function missingTranslations(built) {
   )
   // Starlight fills a missing translation with the page in the default language.
   const filled = contentPages(built).filter((path) => {
-    const main = built.pages.get(path).tags.find(({ name }) => name === 'main')
+    const main = built.pages.get(path)?.tags.find(({ name }) => name === 'main')
     return main?.lang !== built.locales[localeOf(built, path)].lang
   })
   return [...missing, ...filled.map((path) => `${path}: the page is not translated`)]
 }
 
+/** @type {(built: Built, sidebar: Item[]) => string[]} */
 function missingFromSidebar(built, sidebar) {
   const listed = new Set(slugsOf(sidebar).map((slug) => `${slug}/index.html`))
   return contentPages(built)
@@ -152,10 +187,12 @@ function missingFromSidebar(built, sidebar) {
     .map((path) => `${path}: the page is not in src/sidebar.mjs`)
 }
 
+/** @type {(items: Item[]) => string[]} */
 function slugsOf(items) {
-  return items.flatMap((item) => (typeof item === 'string' ? [item] : item.items ? slugsOf(item.items) : [item.slug]))
+  return items.flatMap((item) => (typeof item === 'string' ? [item] : 'items' in item ? slugsOf(item.items) : [item.slug]))
 }
 
+/** @type {(built: Built) => string[]} */
 function badPages({ pages }) {
   return [...pages].flatMap(([path, { title, text }]) => [
     ...(title ? [] : [`${path}: the page has no h1`]),
@@ -163,28 +200,37 @@ function badPages({ pages }) {
   ])
 }
 
-/** On a phone, the menu is the only way to the other parts of the website, so the pages without a list need it too. */
+/**
+ * On a phone, the menu is the only way to the other parts of the website, so the pages without a list need it too.
+ * @type {(built: Built) => string[]}
+ */
 function missingMenu({ pages }) {
+  /** @param {Page} page */
   const hasMenu = ({ tags, ids }) => tags.some(({ name, popovertarget }) => name === 'button' && ids.has(popovertarget))
   return [...pages].filter(([, page]) => !hasMenu(page)).map(([path]) => `${path}: the page has no menu button for a phone`)
 }
 
-/** A search engine ignores the languages of a page if one of them does not point back. */
+/**
+ * A search engine ignores the languages of a page if one of them does not point back.
+ * @type {(built: Built) => string[]}
+ */
 function wrongLanguageLinks(built) {
   return contentPages(built).flatMap((path) => {
     // text-problems.mjs checks the link to the Markdown version.
-    const links = built.pages.get(path).tags.filter(({ name, type }) => name === 'link' && type !== 'text/markdown')
+    const tags = built.pages.get(path)?.tags ?? []
+    const links = tags.filter(({ name, type }) => name === 'link' && type !== 'text/markdown')
     const page = withoutLocale(built, path)
     const expected = [
       ['canonical', addressOf(built, path)],
       ...Object.entries(built.locales).map(([locale, { lang }]) => [lang, addressOf(built, pathIn(locale, page))]),
       ['x-default', addressOf(built, page)],
     ]
-    const found = links.filter(({ rel }) => ['canonical', 'alternate'].includes(rel)).map(({ hreflang, href }) => [hreflang ?? 'canonical', href])
+    const found = links.filter(({ rel }) => ['canonical', 'alternate'].includes(rel ?? '')).map(({ hreflang, href }) => [hreflang ?? 'canonical', href])
     return difference(expected.map(String), found.map(String)).map((text) => `${path}: head: ${text}`)
   })
 }
 
+/** @type {(built: Built) => string[]} */
 function sitemapProblems(built) {
   if (!built.files.has('sitemap-index.xml')) return ['sitemap-index.xml: the file does not exist']
   const maps = locations(built, 'sitemap-index.xml').map((address) => address.replace(built.root, ''))
@@ -195,10 +241,12 @@ function sitemapProblems(built) {
   return difference(expected, found).map((text) => `sitemap: ${text}`)
 }
 
+/** @type {(built: Built, path: string) => string[]} */
 function locations({ dist }, path) {
   return [...readFileSync(join(dist, path), 'utf8').matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => decode(match[1]))
 }
 
+/** @type {(expected: string[], found: string[]) => string[]} */
 function difference(expected, found) {
   return [
     ...expected.filter((item) => !found.includes(item)).map((item) => `${item} is missing`),

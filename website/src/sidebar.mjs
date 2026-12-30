@@ -1,4 +1,19 @@
-// The order of the menu. The text of a link is the title of its page.
+/**
+ * The order of the menu. The text of a link is the title of its page.
+ * @typedef {{ label: string, translations: Record<string, string>, collapsed: boolean }} Heading
+ * @typedef {Heading & { items: Item[] }} Group
+ * @typedef {{ slug: string, label: string, translations: Record<string, string> }} Link
+ * @typedef {string | Link | Group} Item
+ */
+
+/**
+ * @template {Item} T
+ * @param {string} label
+ * @param {string} pt
+ * @param {string} es
+ * @param {T[]} items
+ * @returns {Heading & { items: T[] }}
+ */
 const group = (label, pt, es, items) => ({
   label,
   translations: { 'pt-BR': pt, es },
@@ -6,10 +21,14 @@ const group = (label, pt, es, items) => ({
   items,
 })
 
+/** @type {(label: string, pt: string, es: string, items: Item[]) => Group} */
 const openGroup = (...parts) => ({ ...group(...parts), collapsed: false })
 
-// The groups of the words have names of things, and the recipes have names of actions, because who opens
-// the reference already saw a word, and who opens a recipe has a goal.
+/**
+ * The groups of the words have names of things, and the recipes have names of actions, because who opens
+ * the reference already saw a word, and who opens a recipe has a goal.
+ * @type {(Heading & { items: string[] })[]}
+ */
 export const wordGroups = [
   group('Tasks and functions', 'Tarefas e funções', 'Tareas y funciones', [
     'reference/task',
@@ -151,6 +170,7 @@ export const wordGroups = [
   ]),
 ]
 
+/** @type {(Heading & { items: string[] })[]} */
 export const recipeGroups = [
   group('Start the project', 'Começar o projeto', 'Empezar el proyecto', [
     'recipes/setup',
@@ -210,7 +230,10 @@ const guides = openGroup('Using dale', 'Usar a dale', 'Usar dale', [
 // The title of the page is the name of its group.
 const allRecipes = { slug: 'recipes', label: 'All recipes', translations: { 'pt-BR': 'Todas as receitas', es: 'Todas las recetas' } }
 
-/** A group is a link of the top bar and has its own menu. A page outside the groups has no menu. */
+/**
+ * A group is a link of the top bar and has its own menu. A page outside the groups has no menu.
+ * @type {Item[]}
+ */
 export const sidebar = [
   group('Learn', 'Aprender', 'Aprender', [
     'install',

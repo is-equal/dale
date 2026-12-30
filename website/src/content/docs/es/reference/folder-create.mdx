@@ -6,7 +6,7 @@ rules:
   - 'Si ya existe un archivo con ese nombre, es un error.'
   - 'No necesitas preguntar antes con `folder exists`.'
   - 'Úsala para una carpeta vacía, o antes de un programa que necesita la carpeta. `file write`, `file append`, `copy to`, `move to` y `stdout file` ya crean las carpetas que faltan.'
-  - 'La ruta parte de la carpeta del proyecto.'
+  - 'La ruta parte de la carpeta del proyecto, o de la carpeta del `in` que hay alrededor.'
 aliases: ["nueva carpeta", "crear directorio", "mkdir", "mkdir -p", "md", "makedirs", "mkdirSync"]
 ---
 
@@ -18,10 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task prepare {
-  folder "dist" create
-}
+```dale file="words/folder-create/basic-example.dale"
 ```
 
 - **1** Define la tarea `prepare`.
@@ -60,15 +57,13 @@ Ya existe un archivo con el nombre `dist`. dale no lo cambió. Borra el archivo 
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-run mkdir dist
+```dale fragment file="pieces/words/folder-create/most-common-run-mkdir-dist.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-folder "dist" create
+```dale fragment file="pieces/words/folder-create/most-common-folder-dist-create.dale"
 ```
 
 </Column>
@@ -84,11 +79,7 @@ En macOS y Linux, funciona la primera vez. La segunda, la carpeta ya existe, y `
 
 <LineByLine>
 
-```dale
-task report {
-  folder "reports" create
-  run ./report --out reports/today.html
-}
+```dale file="words/folder-create/everyday-use.dale"
 ```
 
 - **1** Define la tarea `report`.
@@ -103,12 +94,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
 <LineByLine>
 
-```dale
-task empty {
-  folder "dist" delete
-  folder "dist" create
-  run npm run build
-}
+```dale file="words/folder-create/together-other-words.dale"
 ```
 
 - **1** Define la tarea `empty`.
@@ -124,12 +110,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`f
 
 <LineByLine>
 
-```dale
-task start-app {
-  param name: text
-  folder "apps/${name}/src" create
-  file "apps/${name}/README.md" write "# ${name}\n"
-}
+```dale file="words/folder-create/folder-inside-another.dale"
 ```
 
 - **1** Define la tarea `start-app`.

@@ -1,7 +1,6 @@
 ---
 title: "Free the space that Docker uses"
 description: "I want to delete the old images and containers without losing the data of a database."
-example: "recipes/clean-docker.dale"
 aliases: ["docker prune", "docker system prune", "disk full", "no space left on device", "volumes", "docker volume prune"]
 ---
 
@@ -13,23 +12,7 @@ You need: `docker`.
 
 <LineByLine>
 
-```dale
-task clean-docker {
-  help "Deletes the old containers and images that nothing uses"
-  param older: text = "168h"
-  confirm "Deletes unused containers and images created over ${older} ago"
-  run docker container prune --force --filter until=${older}
-  run docker image prune --all --force --filter until=${older}
-}
-
-task clean-volumes {
-  help "Deletes the data of this project that no container uses"
-  run docker volume ls --filter dangling=true \
-    --filter label=com.docker.compose.project=my-app
-  confirm "Deletes these volumes of my-app. The data does not come back"
-  run docker volume prune --all --force \
-    --filter label=com.docker.compose.project=my-app
-}
+```dale file="recipes/clean-docker/example.dale"
 ```
 
 - **1** Defines the task `clean-docker`.

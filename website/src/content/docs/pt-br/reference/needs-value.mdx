@@ -16,17 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production
-  needs build target=${target}
-  run docker push registry.example/my-app:${target}
-}
-
-task build {
-  param target: staging or production
-  run docker build --tag registry.example/my-app:${target} .
-}
+```dale file="words/needs-value/basic-example.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -64,10 +54,10 @@ tasks.dale:9:3  error: docker failed with exit code 1
   Cause: target is staging
 
 build target=staging     failed
-publish target=staging   skipped
+publish target=staging   failed   because build failed
 ```
 
-`build` falhou, então `publish` nem começou.
+`build` falhou, então `publish` também falhou, e nem começou.
 
 </Column>
 </Columns>
@@ -77,26 +67,13 @@ publish target=staging   skipped
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-task publish {
-  needs build app_version=${app_version}
-  app_version = run git describe
-}
+```dale fragment file="wrong/words/needs-value/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-function build {
-  param app_version: text
-  run docker build --tag my-app:${app_version} .
-}
-
-task publish {
-  app_version = run git describe
-  run build app_version=${app_version}
-}
+```dale fragment file="pieces/words/needs-value/most-common-mistake.dale"
 ```
 
 </Column>
@@ -122,17 +99,7 @@ Se o parâmetro da outra tarefa é obrigatório, passe um valor. Se ele tem um [
 
 Se as duas tarefas têm um parâmetro com o mesmo nome e você o deixa de fora, `dale --check` dá um aviso. Aqui, `dale publish --target=production` criaria a imagem de `staging`:
 
-```dale fragment
-task publish {
-  param target: staging or production
-  needs build
-  run docker push registry.example/my-app:${target}
-}
-
-task build {
-  param target: staging or production = staging
-  run docker build --tag registry.example/my-app:${target} .
-}
+```dale fragment file="pieces/words/needs-value/which-values-can-pass.dale"
 ```
 
 ```terminal
@@ -141,24 +108,17 @@ tasks.dale:3:9  warning: publish does not pass target to build
   did you mean: needs build target=${target}
 ```
 
-A tarefa roda mesmo assim, com o valor padrão. Qualquer uma das duas linhas tira o aviso.
+A tarefa roda mesmo assim, com o valor padrão. Qualquer uma das duas linhas tira o aviso. Um `run` que chama uma função dá o mesmo aviso.
 
-Todo valor possível precisa servir para a outra tarefa. Se `publish` aceita `local` e `build` não, `target=${target}` é um erro antes de rodar qualquer coisa, seja qual for a escolha da pessoa.
+A outra tarefa precisa aceitar o valor. Se `publish` aceita `local` e `build` não, `dale publish --target=local` é um erro antes de rodar qualquer coisa. As outras opções funcionam, então `dale --check` dá um aviso com o nome `local`.
+
+Sem `${ }`, uma palavra é só texto: `image=image` passa a palavra `image`, e não o valor `image`. O `dale --check` dá um aviso se a tarefa tem um `param` ou um `env` com o nome `image`, mas não para um valor que uma linha da tarefa cria, porque o `needs` roda antes. Para o texto, use aspas: `image="image"`.
 
 ## No dia a dia
 
 <LineByLine>
 
-```dale
-task check-admin {
-  needs lint app=admin
-  in "web/admin" run npm test
-}
-
-task lint {
-  param app: site or admin
-  in "web/${app}" run npm run lint
-}
+```dale file="words/needs-value/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `check-admin`.
@@ -176,18 +136,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`needs`](/pt-br/reference/need
 
 <LineByLine>
 
-```dale
-task check {
-  needs parallel {
-    lint app=site
-    lint app=admin
-  }
-}
-
-task lint {
-  param app: site or admin
-  in "web/${app}" run npm run lint
-}
+```dale file="words/needs-value/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `check`.

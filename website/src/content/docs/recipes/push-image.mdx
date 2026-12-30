@@ -1,7 +1,6 @@
 ---
 title: "Sign in and push an image"
 description: "I want one command that pushes the image, in the pipeline and on my computer, without showing the password."
-example: "recipes/push-image.dale"
 aliases: ["docker login", "docker push", "registry", "ghcr", "GitLab registry", "--password-stdin", "GitHub Actions", "GitLab CI"]
 ---
 
@@ -13,19 +12,7 @@ You need: `docker`, and a user and a token that can push to your image server.
 
 <LineByLine>
 
-```dale
-task push {
-  help "Builds the image and pushes it to the image server"
-  param image: text
-  env REGISTRY: text
-  env REGISTRY_USER: text
-  env REGISTRY_TOKEN: secret
-  run docker login --username ${REGISTRY_USER} --password-stdin ${REGISTRY} {
-    stdin REGISTRY_TOKEN
-  }
-  run docker build --tag ${image} .
-  run docker push ${image}
-}
+```dale file="recipes/push-image/example.dale"
 ```
 
 - **1** Defines the task `push`.

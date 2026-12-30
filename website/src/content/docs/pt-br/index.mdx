@@ -15,7 +15,9 @@ import Reason from '~/components/home/Reason.astro'
 import Reasons from '~/components/home/Reasons.astro'
 import Sides from '~/components/home/Sides.astro'
 import Simulator from '~/components/home/Simulator.astro'
-import { measured } from '~/measured.mjs'
+import Bench from '~/components/Bench.astro'
+import { bench } from '~/bench-data.mjs'
+import { homeBars } from '~/bench.mjs'
 
 <Opening
   title="Rode quantas tarefas couberem"
@@ -29,17 +31,7 @@ import { measured } from '~/measured.mjs'
     <Button href="#other-tools">Veja quando não usar</Button>
   </Fragment>
 
-```dale fragment
-task check {
-  needs parallel {
-    lint
-    types
-    test-api
-    test-web
-    build
-    docs
-  }
-}
+```dale fragment file="pieces/home/example.dale"
 ```
 
 </Opening>
@@ -50,9 +42,9 @@ A dale começa as tarefas que cabem na memória livre, e as outras esperam. O `m
 
 <Simulator />
 
-<Measured title="Medido, não simulado" bars={measured.times}>
+<Measured title="Medido, não simulado" bars={homeBars(bench)}>
 
-Seis passos pesados do projeto da dale, em um MacBook Pro M1 com 16 GB e mais de 9 GB livres. Os três levaram quase o mesmo tempo: o `make -j8` rodou os seis juntos e não foi mais rápido que o `make -j4`. Com a dale, ninguém escolheu um número. A dale já conhecia os passos de três rodadas anteriores, e a primeira vez pode ser mais lenta. A dale usou {measured.moreMemory}% mais memória que o `make -j4`. Não medimos com pouca memória livre.
+<Bench part="home" />
 
 [Como medimos, e onde a dale perde](/pt-br/speed/)
 
@@ -67,16 +59,7 @@ Alguém digita `productoin`, ou usa um computador sem o docker. A dale avisa ant
 <Sides>
 <div>
 
-```dale
-task test {
-  run npm test
-}
-
-task publish {
-  param target: staging or production
-  needs test
-  run docker push registry.example/my-app:${target}
-}
+```dale file="home/example-task-test.dale"
 ```
 
 A lista de valores no `param` já é a verificação. `dale --check` também procura todos os programas do arquivo, e não roda nenhuma tarefa. Para um programa que só aparece dentro de um `if`, ele dá apenas um aviso. [Como verificar](/pt-br/learn/8/)
@@ -119,10 +102,7 @@ A dale encerra os programas que uma tarefa deixou em segundo plano, mesmo se alg
 
 <Fragment slot="example">
 
-```dale
-task dev {
-  run sleep 600
-}
+```dale file="home/example-task-dev.dale"
 ```
 
 ```terminal
@@ -184,7 +164,7 @@ tasks.dale:13:3  error: npm failed with exit code 1
 
 lint    failed
 test    failed
-check   skipped
+check   failed   because lint failed
 ```
 
 </Fragment>
@@ -239,7 +219,7 @@ A dale ganha em algumas linhas e perde em outras.
 <dt>As tarefas são muito curtas</dt>
 <dd>
 
-**Make ou Bash.** Os dois [começam uma tarefa pequena mais rápido](/pt-br/speed/#onde-a-dale-perde).
+**Make ou Bash.** A dale verifica cada tarefa e abre um segundo processo antes do programa. [Veja quanto uma tarefa pequena leva com cada um](/pt-br/speed/#tarefas-pequenas).
 
 </dd>
 </div>

@@ -3,10 +3,10 @@ title: "in … run"
 description: "Roda um único comando dentro de outra pasta do projeto."
 rules:
   - "A pasta só vale para esta linha."
-  - "O caminho parte da raiz do projeto, e a pasta precisa existir. Se ela falta, a tarefa para, mesmo com um `on error`."
+  - "O caminho parte da raiz do projeto, ou da pasta do `in` em volta. A pasta precisa existir. Se ela falta, a tarefa para, mesmo com um `on error`."
   - "A ordem é fixa: `NAME =`, a pasta, `quiet` e `run`."
   - "`quiet` não combina com `NAME =`."
-  - "Uma função chamada nesta linha ainda começa na raiz do projeto."
+  - "Também chama uma função, como em `in \"web\" run build`. Todos os passos dela rodam nessa pasta."
 aliases: ["mudar de pasta", "rodar em outra pasta", "diretório", "pushd", "cwd", "working directory", "npm --prefix", "git -C"]
 ---
 
@@ -18,10 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test-web {
-  in "web" run npm test
-}
+```dale file="words/in-run/basic-example.dale"
 ```
 
 - **1** Define a tarefa `test-web`.
@@ -59,16 +56,13 @@ A pasta precisa existir. A dale para ali e não chama `npm`.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-run cd web
-run npm test
+```dale fragment file="wrong/words/in-run/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-in "web" run npm test
+```dale fragment file="pieces/words/in-run/most-common-mistake.dale"
 ```
 
 </Column>
@@ -88,10 +82,7 @@ tasks.dale:1:5  error: cd has no effect here
 
 <LineByLine>
 
-```dale
-task test-api {
-  in "api" run go test ./...
-}
+```dale file="words/in-run/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `test-api`.
@@ -101,17 +92,15 @@ task test-api {
 
 A ordem é sempre a mesma: `name =`, pasta, modo e `run`. Por exemplo, `id = in "web" run git rev-parse HEAD`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Ele não pode ser usado com `name =`, porque a saída já vai para o valor.
 
+No bloco do comando, um `stdin file` também parte dessa pasta. Os passos do bloco rodam depois do comando, na pasta em volta da linha.
+
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 ## Junto com outras palavras
 
 <LineByLine>
 
-```dale
-task test-web {
-  param app: site or admin
-  in "web/${app}" run npm test
-}
+```dale file="words/in-run/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `test-web`.

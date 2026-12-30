@@ -1,13 +1,12 @@
 ---
 title: "@system_version"
 description: "Holds the version of the system, such as `24.04` or `15.2`."
-example: "words/system-version.dale"
 forms:
   - 'if @system_version >= 24.04 { … }'
   - 'if @system_version is 24.04 { … }'
   - 'NAME = version @system_version major'
 rules:
-  - 'Its type is `version`, so it goes without quotes in a comparison.'
+  - 'Its type is `version`, so `<` and `>` follow the order of the versions, and `22.x` works after `is`.'
   - 'On Linux, it is the `VERSION_ID` of the file `/etc/os-release`. What comes after the numbers goes away.'
   - 'A Linux without versions, such as Arch, gives `nil`. To compare or show a `nil` stops the task.'
   - 'On macOS, it is the version of the system, such as `15.2`. On Windows, it has three numbers, such as `10.0.26100`.'
@@ -23,10 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task hello {
-  print "This is ${@system_name} ${@system_version}"
-}
+```dale file="words/system-version/basic-example.dale"
 ```
 
 - **1** Defines the task `hello`.
@@ -59,47 +55,33 @@ macOS went from 15 straight to 26. `@system_version >= 15` works for both.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-if @system_version is "24.04" {
-  run ./setup.sh
-}
+```dale fragment file="wrong/words/system-version/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-if @system_version is 24.04 {
-  run ./setup.sh
-}
+```dale fragment file="pieces/words/system-version/most-common-mistake.dale"
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:23  error: @system_version is a version, and "24.04" is a text
+tasks.dale:1:20  error: 22.x works only with is
 
-  if @system_version is "24.04" {
-                        ^^^^^^^
-  Cause: a version has no quotes: 24.04
-  did you mean: 24.04
+  if @system_version > 22.x {
+                     ^^^^^^
+  did you mean: >= 23
 ```
 
-Its type is [`version`](/reference/version/), and a version goes without quotes.
+`22.x` is any version that starts with 22, so only `is` can ask for it. For a newer one, write the first version that counts.
 
 ## In everyday use
 
 <LineByLine>
 
-```dale
-task setup {
-  if @system_name is not ubuntu or @system_version < 22.04 {
-    fail "This task needs Ubuntu 22.04 or newer"
-  }
-  major = version @system_version major
-  run ./setup.sh ${major}
-}
+```dale file="words/system-version/everyday-use.dale"
 ```
 
 - **1** Defines the task `setup`.
@@ -116,12 +98,7 @@ In this example: [`task`](/reference/task/), [`@system_name`](/reference/system-
 
 ## A Linux without versions
 
-```dale fragment
-if @system_version is nil {
-  print "This Linux has no version"
-} else {
-  print "This is version ${@system_version}"
-}
+```dale fragment file="pieces/words/system-version/linux-without-versions.dale"
 ```
 
 Some systems get updates all the time and have no number. If your task also runs on them, ask with [`is nil`](/reference/nil/) before you compare or show the version. The Arch image for containers is different: its version is a date, such as `20261018.0.612668`.

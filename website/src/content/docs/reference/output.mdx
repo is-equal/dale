@@ -1,7 +1,6 @@
 ---
 title: "@output"
 description: "Holds the output of a command, inside the block of that command."
-example: "words/output.dale"
 forms:
   - |-
     run COMMAND {
@@ -25,15 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task version {
-  run git describe --tags {
-    on error {
-      fail "There is no tag yet"
-    }
-    print "Version ${@output}"
-  }
-}
+```dale file="words/output/basic-example.dale"
 ```
 
 - **1** Defines the task `version`.
@@ -77,17 +68,13 @@ The first line is the error output of git, which `@output` does not keep. Then c
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-run git describe --tags
-print @output
+```dale fragment file="wrong/words/output/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-app_version = run git describe --tags
-print app_version
+```dale fragment file="pieces/words/output/most-common-mistake.dale"
 ```
 
 </Column>
@@ -107,13 +94,7 @@ tasks.dale:2:7  error: @output does not exist here
 
 <LineByLine>
 
-```dale
-task publish {
-  run git describe --tags {
-    run docker tag my-app registry.example/my-app:${@output}
-    run docker push registry.example/my-app:${@output}
-  }
-}
+```dale file="words/output/everyday-use.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -133,15 +114,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 <LineByLine>
 
-```dale
-task audit {
-  run npm audit --json {
-    on error {
-      file "audit.json" write @output
-      fail "There are problems: read audit.json"
-    }
-  }
-}
+```dale file="words/output/after-failure.dale"
 ```
 
 - **1** Defines the task `audit`.
@@ -152,7 +125,7 @@ task audit {
 
 </LineByLine>
 
-In `on error`, `@output` is what the program wrote before it failed. When the `on error` uses `@output`, dale does not show the output, because you decide what to do with it. If it only asks about it, as in `if @output is ""`, the output still appears. Here, npm writes the report and then fails:
+In `on error`, `@output` is what the program wrote before it failed. An output that is not text, or is larger than 16 MB, also runs the `on error`, even if the program ended well. After a `timeout`, it is an empty text, and dale shows what the program wrote. When the `on error` uses `@output`, dale does not show the output, because you decide what to do with it. If it only asks about it, as in `if @output is ""`, the output still appears. Here, npm writes the report and then fails:
 
 ```terminal
 $ dale audit
@@ -167,16 +140,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`on erro
 
 <LineByLine>
 
-```dale
-task changes {
-  run git status --porcelain {
-    if @output is "" {
-      print "Nothing to commit"
-    } else {
-      print @output
-    }
-  }
-}
+```dale file="words/output/together-other-words.dale"
 ```
 
 - **1** Defines the task `changes`.
@@ -196,7 +160,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`print`]
 
 ## Easily confused with
 
-With [a name and `=` before `run`](/reference/run/#keep-the-output), the output is available in the whole task, and the command takes no `on error` and no steps. `@output` is available only inside the block.
+With [a name and `=` before `run`](/reference/run/#keep-the-output), the output is available in the whole task, and the command takes no steps. `@output` is available only inside the block.
 
 ## When not to use it
 

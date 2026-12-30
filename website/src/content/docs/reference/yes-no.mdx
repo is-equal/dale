@@ -1,7 +1,6 @@
 ---
 title: "yes or no"
 description: "Creates a parameter that accepts only two answers: yes or no."
-example: "words/yes-no.dale"
 forms:
   - "param NAME: yes or no = no"
   - "if NAME {"
@@ -21,13 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task start {
-  param watch: yes or no = no
-  if watch {
-    print "Watching files"
-  }
-}
+```dale file="words/yes-no/basic-example.dale"
 ```
 
 - **1** Defines the task `start`.
@@ -69,15 +62,13 @@ The answer is yes or no. Nothing ran.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-$ dale start --watch no
+```dale fragment file="calls/words/yes-no/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-$ dale start --watch=no
+```dale fragment file="calls/words/yes-no/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -97,14 +88,7 @@ error: start has no argument no
 
 <LineByLine>
 
-```dale
-task build {
-  param fresh: yes or no = no
-  if fresh {
-    folder "dist" delete
-  }
-  run npm run build
-}
+```dale file="words/yes-no/everyday-use.dale"
 ```
 
 - **1** Defines the task `build`.
@@ -121,14 +105,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`par
 
 <LineByLine>
 
-```dale
-task restore {
-  param backup: yes or no = yes
-  if not backup {
-    print "No backup: the old data is lost"
-  }
-  run ./restore.sh
-}
+```dale file="words/yes-no/together-other-words.dale"
 ```
 
 - **1** Defines the task `restore`.
@@ -145,13 +122,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`par
 
 In a command, `${watch}` gives the word `yes`, and most programs do not know it. Add the option only when the answer is yes:
 
-```dale fragment
-param watch: yes or no = no
-options = []
-if watch {
-  list options add "--watch"
-}
-run npx vitest ${options...}
+```dale fragment file="pieces/words/yes-no/turn-option-program.dale"
 ```
 
 An empty list adds nothing to the command. If the program expects one of two words, choose it [on one line](/reference/if-else/): `level = "debug" if verbose else "info"`.

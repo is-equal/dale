@@ -1,7 +1,6 @@
 ---
 title: "Test everything with one command"
 description: "I want to check the whole project without remembering every command."
-example: "recipes/check-everything.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,22 +11,7 @@ You need: `npm`, with ESLint installed in the project.
 
 <LineByLine>
 
-```dale
-task check {
-  help "Runs every check"
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  run npx eslint src
-}
-
-task test {
-  run npm test
-}
+```dale file="recipes/test/example.dale"
 ```
 
 - **1** Defines the task `check`.
@@ -72,10 +56,10 @@ tasks.dale:10:3  error: npx failed with exit code 1
 
 lint    failed
 test    done
-check   skipped
+check   failed   because lint failed
 ```
 
-`lint` failed, so `check` was skipped.
+`lint` failed, so `check` failed too. Its steps did not run.
 
 </Column>
 </Columns>

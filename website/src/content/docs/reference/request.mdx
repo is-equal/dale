@@ -1,7 +1,6 @@
 ---
 title: "request"
 description: "Calls an API, without `curl` or another program."
-example: "words/request.dale"
 forms:
   - |-
     request METHOD "URL" {
@@ -38,16 +37,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task notify {
-  env SLACK_WEBHOOK: secret
-  param message: text
-  request POST SLACK_WEBHOOK {
-    body json {
-      text = message
-    }
-  }
-}
+```dale file="words/request/basic-example.dale"
 ```
 
 - **1** Defines the task `notify`.
@@ -95,15 +85,13 @@ In this example: [`task`](/reference/task/), [`secret`](/reference/secret/), [`p
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-request "https://api.example.com/status"
+```dale fragment file="wrong/words/request/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-request GET "https://api.example.com/status"
+```dale fragment file="pieces/words/request/most-common-mistake.dale"
 ```
 
 </Column>
@@ -141,18 +129,7 @@ Inside `on error`, [`@status`](/reference/status/) is the code. A `fail` there s
 
 <LineByLine>
 
-```dale
-task search {
-  param name: text
-  answer = request GET "https://api.example.com/search" {
-    query {
-      name = name
-      page = 2
-    }
-  }
-  found = response answer text
-  print found
-}
+```dale file="words/request/fields-address.dale"
 ```
 
 - **1** Defines the task `search`.
@@ -178,23 +155,7 @@ In this example: [`param`](/reference/param/), [`response`](/reference/response/
 
 <LineByLine>
 
-```dale
-task deployed {
-  env GITHUB_TOKEN: secret
-  param id: text
-  api = "https://api.github.com/repos/acme/app"
-  request POST "${api}/deployments/${id}/statuses" {
-    header {
-      Accept = "application/vnd.github+json"
-      Authorization = "Bearer ${GITHUB_TOKEN}"
-    }
-    body json {
-      state = "success"
-      environment = "production"
-    }
-    timeout 30s
-  }
-}
+```dale file="words/request/headers.dale"
 ```
 
 - **1** Defines the task `deployed`.
@@ -231,21 +192,7 @@ Some APIs want a form, and not a JSON:
 
 <LineByLine>
 
-```dale
-task refund {
-  env STRIPE_KEY: secret
-  param charge: text
-  confirm "Refund ${charge}?"
-  request POST "https://api.stripe.com/v1/refunds" {
-    header {
-      Authorization = "Bearer ${STRIPE_KEY}"
-    }
-    body form {
-      charge = charge
-      reason = "requested_by_customer"
-    }
-  }
-}
+```dale file="words/request/body.dale"
 ```
 
 - **1** Defines the task `refund`.
@@ -269,11 +216,7 @@ In this example: [`confirm`](/reference/confirm/), [`secret`](/reference/secret/
 
 dale never repeats a request by itself. `retry 3` allows 3 more tries after the first one:
 
-```dale fragment
-answer = request GET "https://api.example.com/status" {
-  retry 3
-  timeout 1m
-}
+```dale fragment file="pieces/words/request/try-again.dale"
 ```
 
 ```terminal
@@ -310,22 +253,7 @@ So `retry 5` with `timeout 30m` does not spend half an hour in a dead connection
 
 <LineByLine>
 
-```dale
-task end-to-end {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  check request GET "http://localhost:3000/health" {
-    interval 1s
-    timeout 1m
-    on error {
-      run docker compose logs
-      fail "The app did not start"
-    }
-  }
-  run npm run test:e2e
-}
+```dale file="words/request/wait-until-answers.dale"
 ```
 
 - **1** Defines the task `end-to-end`.

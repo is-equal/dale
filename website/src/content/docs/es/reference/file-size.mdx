@@ -16,12 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task send {
-  if file "notes.txt" size is 0 {
-    fail "Write the notes first"
-  }
-}
+```dale file="words/file-size/basic-example.dale"
 ```
 
 - **1** Define la tarea `send`.
@@ -62,19 +57,13 @@ El archivo no existe. Si eso es normal, pregunta antes con `file exists`.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-if file "app.zip" size > 10MB {
-  print "Too big"
-}
+```dale fragment file="wrong/words/file-size/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-if file "app.zip" size > 10000000 {
-  print "Too big"
-}
+```dale fragment file="pieces/words/file-size/most-common-mistake.dale"
 ```
 
 </Column>
@@ -95,13 +84,7 @@ El tamaño siempre está en bytes. Escribe el número sin unidad.
 
 <LineByLine>
 
-```dale
-task export {
-  run ./export.sh
-  if file "sales.csv" size is 0 {
-    fail "The export is empty"
-  }
-}
+```dale file="words/file-size/everyday-use.dale"
 ```
 
 - **1** Define la tarea `export`.
@@ -117,11 +100,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 <LineByLine>
 
-```dale
-task report {
-  size = file "dist/app.zip" size
-  print "app.zip has ${size} bytes"
-}
+```dale file="words/file-size/together-other-words.dale"
 ```
 
 - **1** Define la tarea `report`.
@@ -136,13 +115,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/),
 
 <LineByLine>
 
-```dale
-task check-size {
-  size = file "dist/app.js" size
-  if size > 500000 {
-    fail "dist/app.js has ${size} bytes, and the limit is 500000"
-  }
-}
+```dale file="words/file-size/limit-size.dale"
 ```
 
 - **1** Define la tarea `check-size`.
@@ -160,25 +133,7 @@ Son dos preguntas, porque `size` detiene la tarea cuando el archivo falta. Si pr
 
 <LineByLine>
 
-```dale
-function has-content {
-  param path: text
-  if not file path exists {
-    return no
-  }
-  if file path size is 0 {
-    return no
-  }
-  return yes
-}
-
-task send-notes {
-  ready = run has-content path=notes.txt
-  if not ready {
-    fail "Write the notes first"
-  }
-  run ./send.sh notes.txt
-}
+```dale file="words/file-size/missing-empty.dale"
 ```
 
 - **1** Define la función `has-content`.

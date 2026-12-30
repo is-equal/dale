@@ -1,7 +1,6 @@
 ---
 title: "lock"
 description: "Lets only one task with the same lock run at a time on the computer."
-example: "words/lock.dale"
 forms:
   - |-
     task NAME lock LOCK {
@@ -24,14 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task migrate lock my-app-db {
-  run npm run migrate
-}
-
-task test-api lock my-app-db {
-  run npm test
-}
+```dale file="words/lock/basic-example.dale"
 ```
 
 - **1** Defines the task `migrate`, with the lock `my-app-db`.
@@ -72,19 +64,13 @@ migrate   done   3.1s
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-task migrate lock "my-app-db" {
-  run npm run migrate
-}
+```dale fragment file="wrong/words/lock/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-task migrate lock my-app-db {
-  run npm run migrate
-}
+```dale fragment file="pieces/words/lock/most-common-mistake.dale"
 ```
 
 </Column>
@@ -104,26 +90,7 @@ The lock has a name, as a task has. It follows the same rules: letters, numbers,
 
 <LineByLine>
 
-```dale
-task prepare {
-  needs parallel {
-    install
-    seed-users
-    seed-orders
-  }
-}
-
-task install {
-  run npm ci
-}
-
-task seed-users lock my-app-db {
-  run ./seed.sh users
-}
-
-task seed-orders lock my-app-db {
-  run ./seed.sh orders
-}
+```dale file="words/lock/tasks-run-same-time.dale"
 ```
 
 - **1** Defines the task `prepare`.

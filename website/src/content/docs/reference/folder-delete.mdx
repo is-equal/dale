@@ -1,7 +1,6 @@
 ---
 title: "folder delete"
 description: "Deletes a folder and everything in it, but never an empty path."
-example: "words/folder-delete.dale"
 forms:
   - 'folder "PATH" delete'
 rules:
@@ -22,10 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task clean {
-  folder "dist" delete
-}
+```dale file="words/folder-delete/basic-example.dale"
 ```
 
 - **1** Defines the task `clean`.
@@ -64,15 +60,13 @@ Here the task has a parameter, `month`, and deletes `"backups/${month}"`. The va
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-folder "" delete
+```dale fragment file="wrong/words/folder-delete/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-folder "dist" delete
+```dale fragment file="pieces/words/folder-delete/most-common-mistake.dale"
 ```
 
 </Column>
@@ -92,11 +86,7 @@ An empty path is never deleted, not even with `confirm`.
 
 <LineByLine>
 
-```dale
-task fresh {
-  folder "node_modules" delete
-  run npm ci
-}
+```dale file="words/folder-delete/everyday-use.dale"
 ```
 
 - **1** Defines the task `fresh`.
@@ -111,13 +101,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
 <LineByLine>
 
-```dale
-task clean-all {
-  confirm "Deletes the build files of both apps"
-  for app in ["site", "admin"] {
-    folder "web/${app}/dist" delete
-  }
-}
+```dale file="words/folder-delete/together-other-words.dale"
 ```
 
 - **1** Defines the task `clean-all`.
@@ -133,11 +117,7 @@ In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`f
 
 <LineByLine>
 
-```dale
-task clean-cache {
-  cache = run npm config get cache
-  folder cache delete
-}
+```dale file="words/folder-delete/outside-project.dale"
 ```
 
 - **1** Defines the task `clean-cache`.

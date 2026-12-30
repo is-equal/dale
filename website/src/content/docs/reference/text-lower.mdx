@@ -1,7 +1,6 @@
 ---
 title: "text lower"
 description: "Changes a text to lowercase, for example for a Docker image name."
-example: "words/text-lower.dale"
 forms:
   - 'NAME = text VALUE lower'
 rules:
@@ -19,12 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task image {
-  param name: text
-  small = text name lower
-  run docker build --tag ${small} .
-}
+```dale file="words/text-lower/basic-example.dale"
 ```
 
 - **1** Defines the task `image`.
@@ -68,16 +62,13 @@ The program `docker` failed, and the task stopped there. The program's output sa
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-print "${text name lower}"
+```dale fragment file="wrong/words/text-lower/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-small = text name lower
-print small
+```dale fragment file="pieces/words/text-lower/most-common-mistake.dale"
 ```
 
 </Column>
@@ -97,15 +88,7 @@ Only the name of a value goes inside `${ }`.
 
 <LineByLine>
 
-```dale
-task check-notes {
-  notes = file "notes.txt" read
-  small = text notes lower
-  has_todo = text small contains "todo"
-  if has_todo {
-    fail "Finish the notes first"
-  }
-}
+```dale file="words/text-lower/search-ignore-capital-letters.dale"
 ```
 
 - **1** Defines the task `check-notes`.
@@ -125,12 +108,7 @@ In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/
 
 <LineByLine>
 
-```dale
-task package-name {
-  branch = run git branch --show-current
-  small = text branch lower
-  print "my-app-${small}"
-}
+```dale file="words/text-lower/together-other-words.dale"
 ```
 
 - **1** Defines the task `package-name`.

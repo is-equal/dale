@@ -2,11 +2,11 @@
 title: "stdin"
 description: "Entrega un texto a la entrada de un programa, como un token que no debe aparecer en el comando."
 rules:
-  - 'Es la primera línea del bloque de un `run`, antes de `stdout`, `timeout` y `on error`, y solo una vez.'
+  - 'Va en el bloque de un `run`, antes de los pasos, y solo una vez. Con `stdout`, `timeout` y `on error`, el orden es libre.'
   - 'Acepta texto, número, versión o JSON, y no agrega nada al final. Una lista va con un elemento por línea. `nil` es un error.'
   - 'Un `secret` no aparece en el comando, en el plan ni en un error.'
   - '`stdin file` acepta un archivo de cualquier tamaño, o un dispositivo como `/dev/null`. Una carpeta y un pipe con nombre son un error.'
-  - 'También va en un `check`, antes de `interval`. Cada intento recibe el texto desde el principio.'
+  - 'También va en un `check`. Cada intento recibe el texto desde el principio.'
   - 'No va en `spawn`, en el `run` de una función ni en `NAME = run`.'
 aliases: ["pipe", "|", "<<<", "heredoc", "--password-stdin", "entrada estándar", "input", "echo | ", "docker login"]
 ---
@@ -19,13 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task login {
-  env REGISTRY_TOKEN: secret
-  run docker login --username ci --password-stdin registry.example {
-    stdin REGISTRY_TOKEN
-  }
-}
+```dale file="words/stdin/basic-example.dale"
 ```
 
 - **1** Define la tarea `login`.
@@ -78,24 +72,20 @@ Un programa que lee todo de su entrada, casi siempre con una opción propia:
 
 No responde preguntas. Para un programa que hace varias, como `npm init`, usa un `run` común y responde con el teclado, o usa la opción del programa que omite las preguntas, como `--yes`. `sudo` y `ssh` piden la contraseña directamente en la terminal, así que `stdin` no les responde.
 
-Si el programa necesita un salto de línea al final, escríbelo en el texto: `stdin "${name}\n"`.
+Si el programa necesita un salto de línea al final, escríbelo en el texto: `stdin "${name}\n"`. En un script de shell, cada `$` del shell necesita una `\`: mira [un `$` que es solo texto](/es/reference/long-text/#un--que-es-solo-texto).
 
 ## El error más común
 
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-REGISTRY_TOKEN | run docker login --password-stdin
+```dale fragment file="wrong/words/stdin/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-run docker login --password-stdin {
-  stdin REGISTRY_TOKEN
-}
+```dale fragment file="pieces/words/stdin/most-common-mistake.dale"
 ```
 
 </Column>
@@ -115,17 +105,7 @@ tasks.dale:1:16  error: | is not part of the language
 
 <LineByLine>
 
-```dale
-task apply {
-  param target: staging or production
-  manifest = run kubectl kustomize infra/${target}
-  run kubectl apply --filename - {
-    stdin manifest
-    on error {
-      fail "The cluster refused the change"
-    }
-  }
-}
+```dale file="words/stdin/everyday-use.dale"
 ```
 
 - **1** Define la tarea `apply`.
@@ -144,12 +124,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task restore {
-  run docker compose exec -T db psql --username app {
-    stdin file "backup.sql"
-  }
-}
+```dale file="words/stdin/file.dale"
 ```
 
 - **1** Define la tarea `restore`.
@@ -172,14 +147,7 @@ dale envía el archivo tal como es, aunque sea grande. Si el archivo no existe, 
 
 ## Guardar la respuesta
 
-```dale fragment
-run curl --fail --json @- https://api.example.com/pulls {
-  stdin payload
-  on error {
-    fail "The API refused the pull request"
-  }
-  print @output
-}
+```dale fragment file="pieces/words/stdin/keep-answer.dale"
 ```
 
 `stdin` y [`@output`](/es/reference/output/) van en el mismo bloque: el primero es lo que curl lee, y el otro es lo que responde. Para armar un `payload` como este, mira [`json { }`](/es/reference/json-new/).

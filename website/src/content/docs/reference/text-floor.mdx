@@ -1,7 +1,6 @@
 ---
 title: "text floor"
 description: "Drops the decimals of a number, so that `3.7` becomes 3."
-example: "words/text-floor.dale"
 forms:
   - "NAME = text VALUE floor"
 rules:
@@ -20,12 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task coverage {
-  total = file "coverage.txt" read
-  percent = text total floor
-  print "Coverage: ${percent}%"
-}
+```dale file="words/text-floor/basic-example.dale"
 ```
 
 - **1** Defines the task `coverage`.
@@ -67,16 +61,13 @@ The file has a `%` after the number. Take only the number with [`text extract`](
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-percent: number = file "coverage.txt" read
+```dale fragment file="wrong/words/text-floor/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-total = file "coverage.txt" read
-percent = text total floor
+```dale fragment file="pieces/words/text-floor/most-common-mistake.dale"
 ```
 
 </Column>
@@ -96,18 +87,7 @@ tasks.dale:1:19  error: percent is not a whole number
 
 <LineByLine>
 
-```dale
-task speed {
-  time = run curl \
-    --silent \
-    --output /dev/null \
-    --write-out "%{time_total}" \
-    https://my-app.example
-  seconds = text time floor
-  if seconds is not 0 {
-    fail "The site took ${seconds} seconds or more to answer"
-  }
-}
+```dale file="words/text-floor/everyday-use.dale"
 ```
 
 - **1** Defines the task `speed`.
@@ -126,13 +106,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 <LineByLine>
 
-```dale
-task test {
-  average = file "average-ms.txt" read
-  ms = text average floor
-  limit = ms * 2
-  run npx jest --testTimeout=${limit}
-}
+```dale file="words/text-floor/together-other-words.dale"
 ```
 
 - **1** Defines the task `test`.

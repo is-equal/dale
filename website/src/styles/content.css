@@ -31,7 +31,7 @@
     outline: 3px solid var(--dale-focus) !important;
     outline-offset: -3px;
   }
-  :is(:is(.tools, .settings) select, .choice input, li.press a, .page-list a, .search-start a, .pagefind-ui__result-link, .learn-progress a):focus-visible {
+  :is(:is(.tools, .settings) select, .version-picker select[data-by-pointer], .choice input, li.press a, .page-list a, .search-start a, .pagefind-ui__result-link, .learn-progress a):focus-visible {
     outline: none !important;
   }
   ::selection {

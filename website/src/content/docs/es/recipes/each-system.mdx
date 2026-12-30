@@ -12,26 +12,7 @@ Necesitas: `curl` y `tar`. macOS y Windows ya traen los dos. En Windows, llama a
 
 <LineByLine>
 
-```dale
-task install-tool {
-  help "Downloads the tool to the folder bin"
-  os = "darwin" if @system is macos else "${@system}"
-  cpu = "x86_64" if @system_arch is amd64 else "${@system_arch}"
-  libc = "-musl" if @system_name is alpine else ""
-  kind = "zip" if @system is windows else "tar.gz"
-  archive = "tool-${os}-${cpu}${libc}.${kind}"
-  url = "https://downloads.example/1.4.0/${archive}"
-  work = folder temporary
-  run curl --fail --location --output ${work}/${archive} ${url}
-  run curl --fail --location --output ${work}/${archive}.sha256 ${url}.sha256
-  published = file "${work}/${archive}.sha256" read
-  wanted = text published extract /^([0-9a-f]+)/
-  if file "${work}/${archive}" sha256 is not wanted {
-    fail "The file is not the one that the author published"
-  }
-  folder "bin" create
-  in "bin" run tar -xf ${work}/${archive}
-}
+```dale file="recipes/each-system/example.dale"
 ```
 
 - **1** Define la tarea `install-tool`.
@@ -64,11 +45,7 @@ La suma muestra que el archivo llegó entero. Viene del mismo servidor, así que
 
 Algunos autores publican un solo archivo con las sumas de todas las descargas. En ese caso, haz que la línea 11 lo descargue en `${work}/checksums.txt` y pon estas líneas en lugar de las líneas 12 y 13. Encuentran la línea de tu archivo y sacan el código:
 
-```dale fragment
-all = file "${work}/checksums.txt" read
-matches = text all find "${archive}"
-line = list matches item 0
-wanted = text line extract /^([0-9a-f]+)/
+```dale fragment file="pieces/recipes/each-system/example.dale"
 ```
 
 Si el archivo es el propio programa, y no un `tar.gz`, borra el `bin/tool` anterior en la línea 18 y copia el nuevo con [`file copy`](/es/reference/file-copy/). En macOS y Linux, deja que se ejecute con `run chmod +x bin/tool`.

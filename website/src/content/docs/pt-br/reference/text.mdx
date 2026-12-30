@@ -16,11 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task greet {
-  param name: text
-  print "Hello, ${name}"
-}
+```dale file="words/text/basic-example.dale"
 ```
 
 - **1** Define a tarefa `greet`.
@@ -61,15 +57,13 @@ Faltou informar `name`. Nada rodou.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-$ dale greet --name=Ana Lima
+```dale fragment file="calls/words/text/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-$ dale greet --name="Ana Lima"
+```dale fragment file="calls/words/text/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -86,11 +80,7 @@ Sem aspas, o terminal separa `Lima` do nome, e a dale não sabe o que fazer com 
 
 <LineByLine>
 
-```dale
-task find {
-  param word: text
-  run git grep ${word}
-}
+```dale file="words/text/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `find`.
@@ -105,15 +95,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task branch {
-  param name: text
-  has_space = text name contains " "
-  if has_space {
-    fail "The name of a branch has no spaces"
-  }
-  run git switch --create ${name}
-}
+```dale file="words/text/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `branch`.
@@ -140,6 +122,7 @@ No arquivo, um texto tem duas formas, e um padrão tem a dele:
 | `/^v[0-9]+/` | [Um padrão](/pt-br/reference/text-extract/#os-padrões-em-resumo), para procurar num texto. |
 
 - `${name}` vira o valor nas três. Para mostrá-lo como está, escreva `\${name}`.
+- Outro `$` também pode precisar de uma `\`, como em `\$5`: veja [um `$` que é só texto](/pt-br/reference/long-text/#um--que-é-só-texto).
 - Chaves de outro programa, como em `"{{.Id}}"`, ficam como estão.
 - Não existem aspas simples:
 

@@ -19,16 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-function commit {
-  id = run git rev-parse --short HEAD
-  return id
-}
-
-task show {
-  id = run commit
-  print id
-}
+```dale file="words/return/basic-example.dale"
 ```
 
 - **1** Define la función `commit`, que solo usan las tareas.
@@ -75,19 +66,13 @@ Esta es la función `port`, más abajo, sin el último `return`. Con `staging`, 
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-task commit {
-  return "a1b2"
-}
+```dale fragment file="wrong/words/return/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-function commit {
-  return "a1b2"
-}
+```dale fragment file="pieces/words/return/most-common-mistake.dale"
 ```
 
 </Column>
@@ -107,16 +92,7 @@ Solo una función devuelve un valor. Una tarea no tiene a quién devolvérselo, 
 
 <LineByLine>
 
-```dale
-function app-version {
-  app_version = file "version.txt" read
-  return app_version
-}
-
-task show {
-  app_version = run app-version
-  print app_version
-}
+```dale file="words/return/everyday-use.dale"
 ```
 
 - **1** Define la función `app-version`, que solo usan las tareas.
@@ -134,22 +110,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/funct
 
 <LineByLine>
 
-```dale
-function is-main {
-  branch = run git branch --show-current
-  if branch is "main" {
-    return yes
-  }
-  return no
-}
-
-task deploy {
-  ready = run is-main
-  if not ready {
-    fail "Go to the branch main first"
-  }
-  run ./deploy.sh
-}
+```dale file="words/return/answer-yes-no.dale"
 ```
 
 - **1** Define la función `is-main`, que solo usan las tareas.
@@ -173,19 +134,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/funct
 
 <LineByLine>
 
-```dale
-task release {
-  if not file "changes.txt" exists {
-    print "Nothing to release"
-    return
-  }
-  needs build
-  run ./release.sh
-}
-
-task build {
-  run npm run build
-}
+```dale file="words/return/leave-task-early.dale"
 ```
 
 - **1** Define la tarea `release`.
@@ -216,20 +165,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`fil
 
 <LineByLine>
 
-```dale
-function image-id {
-  run docker image inspect --format "{{.Id}}" my-app {
-    on error {
-      return ""
-    }
-    return @output
-  }
-}
-
-task show-image {
-  id = run image-id
-  print "Image: ${id}"
-}
+```dale file="words/return/block-command.dale"
 ```
 
 - **1** Define la función `image-id`, que solo usan las tareas.
@@ -251,20 +187,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/funct
 
 <LineByLine>
 
-```dale
-function port {
-  param target: staging or production
-  if target is production {
-    return "443"
-  }
-  return "8080"
-}
-
-task open {
-  param target: staging or production
-  chosen = run port target=${target}
-  print "Port ${chosen}"
-}
+```dale file="words/return/together-other-words.dale"
 ```
 
 - **1** Define la función `port`, que solo usan las tareas.

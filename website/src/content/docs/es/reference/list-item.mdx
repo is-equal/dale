@@ -18,14 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task tags {
-  param tag: text
-  parts = text tag split "."
-  major = list parts item 0
-  minor = list parts item 1
-  print "Tags: ${major} and ${major}.${minor}"
-}
+```dale file="words/list-item/basic-example.dale"
 ```
 
 - **1** Define la tarea `tags`.
@@ -69,15 +62,13 @@ El texto `1` no tiene punto, así que la lista tiene un solo elemento.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-first = list parts item 1
+```dale fragment file="wrong/words/list-item/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-first = list parts item 0
+```dale fragment file="pieces/words/list-item/most-common-mistake.dale"
 ```
 
 </Column>
@@ -89,13 +80,7 @@ El elemento 1 es el segundo. Si la lista tiene dos elementos, no aparece ningún
 
 <LineByLine>
 
-```dale
-task rollback {
-  all = run git tag --sort=-creatordate
-  tags = text all lines
-  previous = list tags item 1
-  run ./deploy.sh ${previous}
-}
+```dale file="words/list-item/everyday-use.dale"
 ```
 
 - **1** Define la tarea `rollback`.
@@ -112,10 +97,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`t
 
 ## Tomar el último elemento
 
-```dale fragment
-total = list tags size
-last = total - 1
-newest = list tags item last
+```dale fragment file="pieces/words/list-item/take-last-item.dale"
 ```
 
 No existe una palabra para el último elemento, así que cuenta los elementos antes con [`list … size`](/es/reference/list-size/). Si la lista está vacía, la tarea se detiene en la segunda línea, porque un número nunca baja de 0.

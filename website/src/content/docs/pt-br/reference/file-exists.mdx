@@ -6,7 +6,7 @@ rules:
   - 'Uma pasta com esse nome não conta. Para uma pasta, use `folder exists`.'
   - 'Um arquivo vazio conta. Para saber se ele está vazio, use `file size`.'
   - 'Se o sistema não deixa a dale olhar, a tarefa para, porque a resposta "não" poderia estar errada.'
-  - 'O caminho parte da raiz do projeto. Um caminho vazio é erro.'
+  - 'O caminho parte da raiz do projeto, ou da pasta do `in` em volta. Um caminho vazio é erro.'
   - 'O caminho não tem padrão. O `dale --check` avisa sobre um `*`, e quem acha vários arquivos é o `folder glob`.'
 aliases: ["arquivo não encontrado", "arquivo faltando", "test -f", "[ -f ]", "-e", "existsSync", "isfile", "stat"]
 ---
@@ -20,13 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task notes {
-  if file "notes.txt" exists {
-    notes = file "notes.txt" read
-    print notes
-  }
-}
+```dale file="words/file-exists/basic-example.dale"
 ```
 
 - **1** Define a tarefa `notes`.
@@ -68,19 +62,13 @@ O nome da tarefa está errado. A dale mostra o mais parecido.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-if file notes.txt exists {
-  print "Found"
-}
+```dale fragment file="wrong/words/file-exists/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-if file "notes.txt" exists {
-  print "Found"
-}
+```dale fragment file="pieces/words/file-exists/most-common-mistake.dale"
 ```
 
 </Column>
@@ -101,13 +89,7 @@ Sem aspas, a dale procura um valor com esse nome. Ponha o caminho entre aspas.
 
 <LineByLine>
 
-```dale
-task setup {
-  if not file ".env" exists {
-    fail "Copy .env.example to .env"
-  }
-  run npm ci
-}
+```dale file="words/file-exists/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `setup`.
@@ -125,14 +107,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task note {
-  if file "notes.txt" exists {
-    file "notes.txt" append "One more\n"
-  } else {
-    file "notes.txt" write "First\n"
-  }
-}
+```dale file="words/file-exists/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `note`.
@@ -149,12 +124,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [
 
 <LineByLine>
 
-```dale
-task start {
-  local = "config.local.json"
-  config = local if file local exists else "config.json"
-  run ./serve --config ${config}
-}
+```dale file="words/file-exists/choose-between-two-files.dale"
 ```
 
 - **1** Define a tarefa `start`.

@@ -1,7 +1,6 @@
 ---
 title: "text split"
 description: "Splits a text into a list, at each separator, such as a comma."
-example: "words/text-split.dale"
 forms:
   - "NAME = text VALUE split \"SEPARATOR\""
 rules:
@@ -21,14 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task deploy {
-  env APP_LIST: text
-  apps = text APP_LIST split ","
-  for app in apps {
-    run ./deploy.sh ${app}
-  }
-}
+```dale file="words/text-split/basic-example.dale"
 ```
 
 - **1** Defines the task `deploy`.
@@ -81,15 +73,13 @@ tasks.dale:5:5  error: ./deploy.sh failed with exit code 1
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-apps = text APP_LIST split ""
+```dale fragment file="wrong/words/text-split/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-apps = text APP_LIST split ","
+```dale fragment file="pieces/words/text-split/most-common-mistake.dale"
 ```
 
 </Column>
@@ -109,13 +99,7 @@ Say what is between the items. `split` does not break a text into letters.
 
 <LineByLine>
 
-```dale
-task image {
-  param app_version: text
-  parts = text app_version split "."
-  major = list parts item 0
-  run docker build --tag my-app:${app_version} --tag my-app:${major} .
-}
+```dale file="words/text-split/everyday-use.dale"
 ```
 
 - **1** Defines the task `image`.
@@ -134,14 +118,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 <LineByLine>
 
-```dale
-task test {
-  env APP_LIST: text = "site,admin"
-  apps = text APP_LIST split ","
-  names = list apps join " and "
-  print "Testing ${names}"
-  run npx jest ${apps...}
-}
+```dale file="words/text-split/together-other-words.dale"
 ```
 
 - **1** Defines the task `test`.

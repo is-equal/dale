@@ -2,6 +2,10 @@
 export const site = 'https://is-equal.github.io'
 export const base = '/dale'
 
+/**
+ * @typedef {keyof typeof locales} Locale
+ * @typedef {Record<Locale, string>} Texts One text in each language.
+ */
 export const locales = {
   root: { label: 'English', lang: 'en' },
   'pt-br': { label: 'Português (BR)', lang: 'pt-BR' },

@@ -10,21 +10,12 @@ import LaterWords from '~/components/LaterWords.astro'
 
 O arquivo se chama `tasks.dale`, e a pasta dele é a raiz do projeto. Uma tarefa funciona de qualquer pasta dentro dele: veja [onde a dale acha o projeto](/pt-br/reference/root/#onde-a-dale-acha-o-projeto). A ordem é sempre a mesma: [`include`](/pt-br/reference/include/), depois os valores do arquivo inteiro, depois as tarefas e funções.
 
-```dale fragment
-registry = "registry.example"
-
-task push {
-  help "Sends the image"
-  param target: staging or production
-  needs image
-  confirm "Updates the live site"
-  run docker push ${registry}/my-app:${target}
-}
+```dale fragment file="pieces/words/rules/file.dale"
 ```
 
-Uma tarefa também tem ordem: [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`env NAME: type`](/pt-br/reference/env-input/), [`needs`](/pt-br/reference/needs/) e, depois, os passos. Os três do meio vão em qualquer ordem. A dale roda `needs`, [`confirm`](/pt-br/reference/confirm/) e os passos na ordem em que você escreve. Acima do `needs` só vai uma linha que guarda um valor, [verifica algo](/pt-br/reference/needs/#verificar-algo-antes), mostra ou pergunta. Um [`lock`](/pt-br/reference/lock/) vai na primeira linha, depois do nome da tarefa. Deixe de fora o que você não precisa.
+Uma tarefa também tem ordem: [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`env NAME: type`](/pt-br/reference/env-input/), [`needs`](/pt-br/reference/needs/) e, depois, os passos. Os quatro primeiros vão em qualquer ordem. A dale roda `needs`, [`confirm`](/pt-br/reference/confirm/) e os passos na ordem em que você escreve. Acima do `needs` só vai uma linha que guarda um valor, [verifica algo](/pt-br/reference/needs/#verificar-algo-antes), mostra ou pergunta. Um [`lock`](/pt-br/reference/lock/) vai na primeira linha, depois do nome da tarefa. Deixe de fora o que você não precisa.
 
-Cada passo tem a sua linha. Um bloco abre com `{` no fim da linha e fecha com `}`. O recuo é só para as pessoas, com espaços ou com tabs: ele não muda o sentido.
+Cada passo tem a sua linha. Um bloco abre com `{` no fim da linha e fecha com `}`. Um bloco com um só passo também pode ficar em uma linha, como em `if watch { print "on" }`. Os itens de uma lista podem ocupar várias linhas, e pode haver uma vírgula depois do último. Uma pergunta dentro de `( )` também. O recuo é só para as pessoas, com espaços ou com tabs: ele não muda o sentido.
 
 ## Nomes
 
@@ -40,11 +31,7 @@ Todo nome que você cria começa com uma letra. O resto depende do que ele nomei
 
 Assim, um valor nunca parece uma variável de ambiente, e `web-port` nunca parece uma subtração. Você chama uma tarefa e uma função como um comando, por isso o nome delas pode ter `-`.
 
-```dale fragment
-task build-image {
-  image_name = "my-app"
-  run docker build --tag ${image_name} .
-}
+```dale fragment file="pieces/words/rules/names.dale"
 ```
 
 - Uma maiúscula ou um `-` no lugar errado é erro, e a dale dá o nome certo: `web_port` para `webPort`.
@@ -60,29 +47,14 @@ task build-image {
 
 Um valor no topo do arquivo existe em todas as tarefas. Um valor ou um parâmetro criado numa tarefa só existe nela.
 
-```dale fragment
-registry = "registry.example"
-
-task push {
-  image = "my-app:latest"
-  run docker push ${registry}/${image}
-}
+```dale fragment file="pieces/words/rules/where-value-registry-registry-example.dale"
 ```
 
 Nenhuma outra tarefa vê `image`. E nenhuma tarefa pode criar outro `registry`, porque o nome já está no topo.
 
 Um valor que a tarefa criou pode mudar depois. O tipo continua o mesmo, e uma mudança dentro de um `if` ou de um `for` continua valendo depois dele:
 
-```dale fragment
-result = "ok"
-for app in ["site", "admin"] {
-  run ./check.sh ${app} {
-    on error {
-      result = "failed"
-    }
-  }
-}
-print "The check: ${result}"
+```dale fragment file="pieces/words/rules/where-value-result-ok.dale"
 ```
 
 Três coisas nunca mudam: um valor que o topo do arquivo cria, um parâmetro e o nome de um `for`. Uma variável de ambiente que o topo recebe, como em `env JAVA_HOME: text`, não é uma delas. Uma tarefa pode [mudar essa variável](/pt-br/reference/env-input/#mudar-numa-tarefa-só) com `JAVA_HOME = "/opt/java-17"`, só para ela.
@@ -107,10 +79,9 @@ Assim, `dale --help` e `dale --check` nunca rodam um programa. Leve a linha para
 
 ## Caminhos
 
-Todo caminho parte da raiz do projeto, mesmo num arquivo incluído. Para rodar em outra pasta, use [`in`](/pt-br/reference/in/).
+Uma tarefa começa na raiz do projeto, mesmo num arquivo incluído, e todo caminho também. Para rodar em outra pasta, use [`in`](/pt-br/reference/in/), que funciona como um `cd` que termina com o bloco.
 
-```dale fragment
-in "web" run npm test
+```dale fragment file="pieces/words/rules/paths.dale"
 ```
 
 ## Texto e aspas
@@ -131,11 +102,7 @@ As palavras de um comando não precisam de aspas. Uma [opção de `param`](/pt-b
 
 Num comando, num texto e num padrão, escreva [`${name}`](/pt-br/reference/value/). No `if`, no `for` e depois de `=`, escreva só o nome.
 
-```dale fragment
-image = "my-app:${target}"
-if watch {
-  run docker logs ${image}
-}
+```dale fragment file="pieces/words/rules/values.dale"
 ```
 
 Mantenha as chaves ao passar um valor para uma tarefa ou função, como em `needs build target=${target}`. Elas só aceitam um nome: nem conta, nem comando.
@@ -148,10 +115,7 @@ Mantenha as chaves ao passar um valor para uma tarefa ou função, como em `need
 
 <LaterWords of="math" />
 
-```dale fragment
-param port: number = 8080
-admin_port = port + 1
-run ./serve --port ${port} --admin-port ${admin_port}
+```dale fragment file="pieces/words/rules/math.dale"
 ```
 
 - Os sinais são `+`, `-`, `*`, `/`, `%` (o resto da divisão) e `^` (potência).
@@ -164,8 +128,7 @@ run ./serve --port ${port} --admin-port ${admin_port}
 
 No [`run`](/pt-br/reference/run/), um espaço separa um argumento do outro. Se o argumento tem espaço, use aspas:
 
-```dale fragment
-run git commit --message "Fix the cart"
+```dale fragment file="pieces/words/rules/commands-spaces.dale"
 ```
 
 `${name}` é sempre um argumento só, mesmo que o valor tenha espaços, aspas ou `;`. Ele nunca vira outro comando.
@@ -174,21 +137,14 @@ run git commit --message "Fix the cart"
 
 Num comando, uma lista precisa de três pontos. [`${files...}`](/pt-br/reference/list-value/) passa cada item como um argumento separado, e uma lista vazia não passa nada. O primeiro item tem a posição 0, como em [`list parts item 0`](/pt-br/reference/list-item/).
 
-```dale fragment
-files = folder "src" glob "*.ts"
-run npx prettier --check ${files...}
+```dale fragment file="pieces/words/rules/lists.dale"
 ```
 
 ## Comentários e linhas longas
 
 O que vem depois de um `#` é um comentário, no começo da linha ou depois de um espaço, inclusive num comando. Entre aspas, o `#` é só texto. Uma `\` no fim da linha continua o comando na linha de baixo.
 
-```dale fragment
-# The image that goes to the server
-run docker build \
-  --file web/Dockerfile \
-  --tag my-app .
-run docker push my-app # Needs a login
+```dale fragment file="pieces/words/rules/comments-long-lines.dale"
 ```
 
 Outro formato não é erro, mas o padrão é o mesmo em todos os projetos:
@@ -217,8 +173,7 @@ O `run` inicia um programa direto, sem um shell. Por isso, estes sinais são err
 
 Chaves que são do programa também precisam de aspas:
 
-```dale fragment
-run docker inspect --format "{{.Id}}" my-app
+```dale fragment file="pieces/words/rules/shell-signs-do-not.dale"
 ```
 
 ## Antes do primeiro passo
@@ -234,10 +189,7 @@ Se algo está errado, nenhum passo roda. Um programa que só outra tarefa usa n�
 
 Há duas exceções. Um programa sobre o qual a tarefa pergunta com [`program … exists`](/pt-br/reference/program/), ou que ela só chama com [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), não precisa estar instalado, porque a tarefa diz o que fazer sem ele. E um programa dentro de um `if` pode não existir em todos os sistemas, então a dale só procura esse programa quando a tarefa chega nele:
 
-```dale fragment
-if @system is not windows {
-  run chmod +x bin/my-app
-}
+```dale fragment file="pieces/words/rules/before-first-if-system-not.dale"
 ```
 
 Esta tabela diz quando a dale dá o erro:
@@ -248,15 +200,11 @@ Esta tabela diz quando a dale dá o erro:
 | Depois de um passo que pode terminar a tarefa, como um `if` com `fail` | Pelo nome, como `docker`: antes do primeiro passo. Com caminho, como `./my-app`: na linha dele | Na linha dele |
 | Num `if`, num `on error`, abaixo de um `on error` no mesmo bloco ou num [`for`](/pt-br/reference/for/) que pode não ter itens | Na linha dele | Na linha dele |
 | Depois de um programa que pode criar o que falta, como um build | Com caminho, como `./my-app`: na linha dele | Um arquivo: na linha dele |
-| No valor padrão de um [`env NAME: type`](/pt-br/reference/env-input/) de uma função | — | Na chamada da função |
+| No valor padrão de um [`env NAME: type`](/pt-br/reference/env-input/) de uma função | — | Antes do primeiro passo. Se um passo acima pode mudar o valor, na chamada da função |
 
 A dale pede cedo um programa como o docker porque é pior parar no meio de um deploy. Um programa com caminho é um arquivo do projeto, então a tarefa pode perguntar por ele antes e mostrar a sua mensagem:
 
-```dale fragment
-if not file "my-app" exists {
-  fail "Build the app first: dale build"
-}
-run ./my-app
+```dale fragment file="pieces/words/rules/before-first-if-not-file.dale"
 ```
 
 Quando o erro só vem na linha, o [`dale --check`](/pt-br/reference/command/#--check) pode avisar antes.
@@ -283,27 +231,7 @@ A dale não traz os programas que você chama. `run grep` e `run ./deploy.sh` de
 
 Uma tarefa de que outras duas precisam roda uma vez só. Aqui, `lint` e `test` precisam de `install`:
 
-```dale fragment
-task check {
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  needs install
-  run npx eslint src
-}
-
-task test {
-  needs install
-  run npm test
-}
-
-task install {
-  run npm ci
-}
+```dale fragment file="pieces/words/rules/order-run.dale"
 ```
 
 ```terminal
@@ -321,15 +249,7 @@ Com valores diferentes, não é a mesma tarefa: `build target=staging` e `build 
 
 Quando um comando de uma tarefa falha, a dale mostra uma linha só, porque o programa já disse o motivo. Numa função, ou com `${ }` no comando ou na pasta do `in`, ela mostra mais:
 
-```dale fragment
-function build {
-  param image: text
-  in "api" run docker build --tag ${image} .
-}
-
-task publish {
-  run build image=my-app:latest
-}
+```dale fragment file="pieces/words/rules/error-shows.dale"
 ```
 
 ```terminal
@@ -359,15 +279,9 @@ tasks.dale:3:3  error: docker failed with exit code 1
 - **Um programa do [`spawn`](/pt-br/reference/spawn/) que falha** enquanto a tarefa ainda roda.
 - **Ctrl-C.**
 - **Uma resposta que não é sim** a um [`confirm`](/pt-br/reference/confirm/). Nada abaixo dele roda.
-- **Uma tarefa de que ela precisa e que falhou.** Os passos desta tarefa não rodam. As outras tarefas de um [`needs parallel`](/pt-br/reference/needs-parallel/) ainda rodam até o fim.
+- **Uma tarefa de que ela precisa e que falhou.** Os passos desta tarefa não rodam, e a tarefa também falha. As outras tarefas de um [`needs parallel`](/pt-br/reference/needs-parallel/) ainda rodam até o fim.
 
-```dale fragment
-run ./notify.sh {
-  on error {
-    print "The message was not sent"
-  }
-}
-run ./deploy.sh
+```dale fragment file="pieces/words/rules/stops-task.dale"
 ```
 
 O primeiro erro interrompe a tarefa, a não ser que o comando tenha `on error`. Aqui, a tarefa segue se `notify.sh` falhar, e é interrompida se `deploy.sh` falhar. Em todos os casos, o `on exit` por onde a tarefa já passou ainda roda. O número que a `dale` devolve está em [códigos de saída](/pt-br/reference/command/#códigos-de-saída).

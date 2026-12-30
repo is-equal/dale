@@ -31,8 +31,6 @@ export const collections = {
     loader: docsLoader(),
     schema: docsSchema({
       extend: z.object({
-        // The file of ../examples that scripts/examples.mjs writes from the page.
-        example: z.string().optional(),
         exercise: exercise.optional(),
         // The day of a post of the blog: 2026-12-23
         date: z.date().optional(),

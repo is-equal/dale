@@ -15,7 +15,9 @@ import Reason from '~/components/home/Reason.astro'
 import Reasons from '~/components/home/Reasons.astro'
 import Sides from '~/components/home/Sides.astro'
 import Simulator from '~/components/home/Simulator.astro'
-import { measured } from '~/measured.mjs'
+import Bench from '~/components/Bench.astro'
+import { bench } from '~/bench-data.mjs'
+import { homeBars } from '~/bench.mjs'
 
 <Opening
   title="Run as many tasks as fit"
@@ -29,17 +31,7 @@ import { measured } from '~/measured.mjs'
     <Button href="#other-tools">See when not to use it</Button>
   </Fragment>
 
-```dale fragment
-task check {
-  needs parallel {
-    lint
-    types
-    test-api
-    test-web
-    build
-    docs
-  }
-}
+```dale fragment file="pieces/home/example.dale"
 ```
 
 </Opening>
@@ -50,9 +42,9 @@ dale starts the tasks that fit in the free memory, and the others wait. `make -j
 
 <Simulator />
 
-<Measured title="Measured, not simulated" bars={measured.times}>
+<Measured title="Measured, not simulated" bars={homeBars(bench)}>
 
-Six heavy steps of the project of dale, on one MacBook Pro M1 with 16 GB and more than 9 GB free. The three took almost the same time: `make -j8` ran all six together and was no faster than `make -j4`. With dale, nobody chose a number. dale already knew the steps from three earlier runs, and a first run can be slower. dale used {measured.moreMemory}% more memory than `make -j4`. We did not measure with little free memory.
+<Bench part="home" />
 
 [How we measured, and where dale loses](/speed/)
 
@@ -67,16 +59,7 @@ Someone types `productoin`, or uses a computer without docker. dale says it befo
 <Sides>
 <div>
 
-```dale
-task test {
-  run npm test
-}
-
-task publish {
-  param target: staging or production
-  needs test
-  run docker push registry.example/my-app:${target}
-}
+```dale file="home/example-task-test.dale"
 ```
 
 The list of values in `param` is the check. `dale --check` also looks for every program of the file, and runs no task. For a program that is only inside an `if`, it gives just a warning. [How to check](/learn/8/)
@@ -119,10 +102,7 @@ dale stops the programs that a task left in the background, also if somebody kil
 
 <Fragment slot="example">
 
-```dale
-task dev {
-  run sleep 600
-}
+```dale file="home/example-task-dev.dale"
 ```
 
 ```terminal
@@ -222,7 +202,7 @@ tasks.dale:13:3  error: npm failed with exit code 1
 
 lint    failed
 test    failed
-check   skipped
+check   failed   because lint failed
 ```
 
 </Fragment>
@@ -294,7 +274,7 @@ dale wins some rows and loses others.
 <dt>The tasks are very short</dt>
 <dd>
 
-**Make or Bash.** Both [start a small task faster](/speed/#where-dale-loses).
+**Make or Bash.** dale checks each task and starts a second process before the program. [See how long a small task takes with each](/speed/#small-tasks).
 
 </dd>
 </div>

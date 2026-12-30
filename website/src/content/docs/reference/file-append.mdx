@@ -1,7 +1,6 @@
 ---
 title: "file append"
 description: "Adds text to the end of a file and keeps what was already there."
-example: "words/file-append.dale"
 forms:
   - 'file "PATH" append "TEXT\n"'
   - 'file "PATH" append VALUE'
@@ -21,12 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  time = now "utc"
-  run docker push registry.example/my-app:latest
-  file "history.log" append "${time} published\n"
-}
+```dale file="words/file-append/basic-example.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -67,15 +61,13 @@ Here the task writes to `"logs/history.log"`, and there is already a file with t
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-run echo published >> history.log
+```dale fragment file="wrong/words/file-append/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-file "history.log" append "published\n"
+```dale fragment file="pieces/words/file-append/most-common-mistake.dale"
 ```
 
 </Column>
@@ -95,11 +87,7 @@ tasks.dale:1:20  error: >> is not part of the language
 
 <LineByLine>
 
-```dale
-task note {
-  param line: text
-  file "notes.txt" append "${line}\n"
-}
+```dale file="words/file-append/everyday-use.dale"
 ```
 
 - **1** Defines the task `note`.
@@ -114,12 +102,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 <LineByLine>
 
-```dale
-task visit {
-  for page in ["home", "cart"] {
-    file "pages.txt" append "${page}\n"
-  }
-}
+```dale file="words/file-append/together-other-words.dale"
 ```
 
 - **1** Defines the task `visit`.

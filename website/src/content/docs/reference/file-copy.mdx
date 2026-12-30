@@ -1,7 +1,6 @@
 ---
 title: "file copy"
 description: "Copies a file to a new path, and never replaces an existing file."
-example: "words/file-copy.dale"
 forms:
   - 'file "PATH" copy to "NEW_PATH"'
 rules:
@@ -20,13 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task setup {
-  has_env = file ".env" exists
-  if not has_env {
-    file ".env.example" copy to ".env"
-  }
-}
+```dale file="words/file-copy/basic-example.dale"
 ```
 
 - **1** Defines the task `setup`.
@@ -66,15 +59,13 @@ The file to copy does not exist. Nothing changed.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-file "LICENSE" copy "dist/LICENSE"
+```dale fragment file="wrong/words/file-copy/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-file "LICENSE" copy to "dist/LICENSE"
+```dale fragment file="pieces/words/file-copy/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,11 +85,7 @@ tasks.dale:1:21  error: to is missing
 
 <LineByLine>
 
-```dale
-task backup {
-  day = now "file"
-  file "app.db" copy to "backups/${day}.db"
-}
+```dale file="words/file-copy/everyday-use.dale"
 ```
 
 - **1** Defines the task `backup`.
@@ -113,11 +100,7 @@ In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=
 
 <LineByLine>
 
-```dale
-task build {
-  run ./build.sh
-  file "LICENSE" copy to "dist/LICENSE"
-}
+```dale file="words/file-copy/together-other-words.dale"
 ```
 
 - **1** Defines the task `build`.
@@ -141,24 +124,14 @@ tasks.dale:3:3  error: dist/LICENSE already exists
 
 If you want to replace it, say so. Delete the old copy first:
 
-```dale fragment
-file "dist/LICENSE" delete
-file "LICENSE" copy to "dist/LICENSE"
+```dale fragment file="pieces/words/file-copy/if-new-path-taken.dale"
 ```
 
 ## Several files
 
 <LineByLine>
 
-```dale
-task copy-docs {
-  folder "dist" delete
-  pages = folder "docs" glob "*.md"
-  for page in pages {
-    name = text page extract /([^\/]+)$/
-    file page copy to "dist/${name}"
-  }
-}
+```dale file="words/file-copy/several-files.dale"
 ```
 
 - **1** Defines the task `copy-docs`.

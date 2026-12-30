@@ -1,12 +1,12 @@
 ---
 title: "in"
-description: "Roda todos os passos de um bloco dentro de outra pasta."
+description: "Roda um bloco dentro de outra pasta, como um cd que termina com o bloco."
 rules:
-  - "O caminho parte da raiz do projeto, mesmo num arquivo que veio com `include`."
+  - "O caminho parte da pasta em volta: a raiz do projeto, ou a pasta do `in` de fora."
   - "A pasta precisa existir. Se não existe, a tarefa para."
-  - "Depois do bloco, a tarefa volta à raiz do projeto."
-  - "Uma função chamada dentro do bloco ainda começa na raiz do projeto."
-  - "A pasta pode ficar fora do projeto. Um `file` no bloco continua partindo da raiz."
+  - "Tudo no bloco começa ali: programas, `file`, `folder`, `stdin file` e as funções que você chama."
+  - "Depois do bloco, a pasta é a de antes."
+  - "A pasta pode ficar fora do projeto. Para um caminho a partir da raiz do projeto, escreva `${@root}` na frente."
 aliases: ["cd", "mudar de pasta", "entrar na pasta", "diretório", "pushd", "cwd", "working directory", "change directory"]
 ---
 
@@ -18,13 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test-web {
-  in "web" {
-    run npm ci
-    run npm test
-  }
-}
+```dale file="words/in/basic-example.dale"
 ```
 
 - **1** Define a tarefa `test-web`.
@@ -34,7 +28,11 @@ task test-web {
 
 </LineByLine>
 
-Os dois comandos rodam na pasta `web`. Depois do bloco, tudo volta para a raiz do projeto.
+Ele funciona como um `cd` que termina com o bloco. Os dois comandos rodam na pasta `web`. Depois do bloco, tudo volta para a raiz do projeto. Se a pasta é um link, `..` é a pasta em volta da pasta real, como no `cd -P`.
+
+Todos os caminhos do bloco também partem dali. Assim, `file "version.txt" read` lê `web/version.txt`, e `folder "dist" glob "*.js"` dá caminhos que um programa do bloco pode usar. Um `in` dentro de outro soma: `in "admin"` neste bloco é `web/admin`. Para um arquivo da raiz do projeto, escreva `"${@root}/version.txt"`.
+
+Antes da 0.1.2, só um programa que você escreve no bloco começava ali. Um arquivo, uma pasta, um `in` de dentro e uma função chamada começavam na raiz do projeto. Se um caminho do bloco só existe a partir da raiz do projeto, a dale dá um aviso com o caminho que funciona agora. Para um `exists`, o aviso só vem no [`dale --check`](/pt-br/reference/command/#--check), porque "não" pode ser a resposta certa. A dale não avisa abaixo de um programa ou de um `needs`, porque eles poderiam criar o caminho. E não avisa sobre um caminho que existe nas duas pastas, como `package.json`, nem sobre um programa de uma função. E o `dale --check` não tem como saber uma pasta ou um caminho com um parâmetro, como em `in "web/${app}"`. Olhe você mesmo essas linhas.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -64,19 +62,13 @@ O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-in "wbe" {
-  run npm test
-}
+```dale fragment file="pieces/words/in/most-common-wbe.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-in "web" {
-  run npm test
-}
+```dale fragment file="pieces/words/in/most-common-web.dale"
 ```
 
 </Column>
@@ -93,13 +85,7 @@ A pasta precisa existir. A dale interrompe a tarefa ali, em vez de rodar no luga
 
 <LineByLine>
 
-```dale
-task build-admin {
-  in "web/admin" {
-    run npm ci
-    run npm run build
-  }
-}
+```dale file="words/in/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `build-admin`.
@@ -113,28 +99,18 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 ## Com uma função
 
-Uma função começa na raiz do projeto, mesmo quando é chamada dentro do bloco. Assim, ela faz a mesma coisa de onde quer que seja chamada. Para rodar em outra pasta, ponha o `in` dentro da função:
+Uma função roda na pasta em que é chamada. Assim, uma função só serve para várias pastas:
 
-```dale fragment
-function build {
-  param app: text
-  in "web/${app}" run npm run build
-}
+```dale fragment file="pieces/words/in/function.dale"
 ```
+
+Para uma chamada só, `in "site" run build` faz o mesmo. Se uma função precisa sempre da mesma pasta, comece-a com `in "${@root}/web"`.
 
 ## Junto com outras palavras
 
 <LineByLine>
 
-```dale
-task build-all {
-  for app in ["site", "admin"] {
-    in "web/${app}" {
-      run npm ci
-      run npm run build
-    }
-  }
-}
+```dale file="words/in/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `build-all`.
@@ -145,7 +121,7 @@ task build-all {
 
 </LineByLine>
 
-O caminho parte sempre da raiz do projeto, mesmo numa tarefa que veio de outro arquivo com `include`.
+Uma tarefa sempre começa na raiz do projeto, mesmo se ela veio de outro arquivo com `include` ou se outra tarefa a pede com `needs`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`for … in`](/pt-br/reference/for/).
 

@@ -1,7 +1,6 @@
 ---
 title: "json … get"
 description: "Reads a field from a JSON, in a file or in the answer of a program."
-example: "words/json-get.dale"
 forms:
   - 'NAME = json VALUE get "PATH"'
   - 'NAME = json file "PATH" get "PATH"'
@@ -25,11 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task image {
-  app_version = json file "package.json" get "version"
-  run docker build --tag my-app:${app_version} .
-}
+```dale file="words/json-get/basic-example.dale"
 ```
 
 - **1** Defines the task `image`.
@@ -102,15 +97,13 @@ Here, the JSON is in `data`. For a file, write `json file "config.json"` instead
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-tag = json release get ".tagName"
+```dale fragment file="wrong/words/json-get/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-tag = json release get "tagName"
+```dale fragment file="pieces/words/json-get/most-common-mistake.dale"
 ```
 
 </Column>
@@ -128,8 +121,7 @@ The dot at the start belongs to `jq`. Here, the path starts with the name.
 
 ## A field that may be missing
 
-```dale fragment
-port: number = json file "config.json" get "port" default 8080
+```dale fragment file="pieces/words/json-get/field-may-be-missing.dale"
 ```
 
 `default` gives the value for when the field is missing or is `null`. A `0`, a `false` or an empty text stay as they are. In jq, `//` replaces a `false` too.
@@ -148,12 +140,7 @@ port: number = json file "config.json" get "port" default 8080
 
 Without a type, the value is a text. Write the type to compare it, to do math or to use it in an `if`:
 
-```dale fragment
-port: number = json data get "port"
-app: version = json data get "version"
-draft: yes or no = json data get "draft"
-sizes: list of number = json data get "assets[].size"
-token: secret = json data get "token"
+```dale fragment file="pieces/words/json-get/number-version-yes-no.dale"
 ```
 
 [`number`](/reference/number-value/) reads `8080` and also `"8080"`, in quotes. It takes only whole numbers, so keep a `1.5` as text. With [`yes or no`](/reference/yes-no/), `true` is yes and `false` is no. With [`secret`](/reference/secret/), dale hides the value from this line on. If `data` comes from a program, write [`data: secret = run …`](/reference/secret/#from-the-answer-of-a-program) instead.
@@ -167,14 +154,7 @@ tasks.dale:1:16  error: "port" is a text, not a number
 
 <LineByLine>
 
-```dale
-task assets {
-  release = run gh release view --json tagName,assets
-  tag = json release get "tagName"
-  names = json release get "assets[].name"
-  print "Files of ${tag}:"
-  print names
-}
+```dale file="words/json-get/everyday-use.dale"
 ```
 
 - **1** Defines the task `assets`.
@@ -192,15 +172,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/re
 
 <LineByLine>
 
-```dale
-task list-pods {
-  data = run kubectl get pods --output json
-  for pod in json data get "items[]" {
-    name = json pod get "metadata.name"
-    phase = json pod get "status.phase"
-    print "${name}: ${phase}"
-  }
-}
+```dale file="words/json-get/several-fields-each-item.dale"
 ```
 
 - **1** Defines the task `list-pods`.
@@ -251,8 +223,7 @@ jq does these things better:
 
 Call it as any other program, with the filter in quotes:
 
-```dale fragment
-total = run jq "[.items[].price] | add" orders.json
+```dale fragment file="pieces/words/json-get/not-use.dale"
 ```
 
 Whoever runs the task needs to have jq. To give it a value instead of a file, use [`stdin`](/reference/stdin/).

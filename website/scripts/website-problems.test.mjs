@@ -65,6 +65,7 @@ for (const [rule, body, expected] of [
   ['a link to another language', '<a href="/docs/es/a/">a</a>', /another language/],
   ['a link that says the wrong language', '<a href="/docs/a/" hreflang="es">a</a>', /another language/],
   ['an address with a bad escape', '<a href="/docs/%zz/">a</a>', /not valid/],
+  ['an address that no browser can read', '<a href="https://">a</a>', /https:\/\/: the address is not valid/],
   ['an image with another letter case', '<img src="/docs/Logo.svg">', /Logo\.svg: the page or file does not exist/],
   ['a missing image for link previews', `<meta property="og:image" content="${root}gone.png">`, /gone\.png/],
   ['a language option without a page', '<option value="/docs/es/b/">es</option>', /es\/b\//],

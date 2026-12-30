@@ -1,7 +1,6 @@
 ---
 title: "folder move"
 description: "Moves a folder to another place, or gives it a new name."
-example: "words/folder-move.dale"
 forms:
   - 'folder "PATH" move to "NEW_PATH"'
 rules:
@@ -21,12 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task update-site {
-  run ./build.sh
-  folder "site" delete
-  folder "dist" move to "site"
-}
+```dale file="words/folder-move/basic-example.dale"
 ```
 
 - **1** Defines the task `update-site`.
@@ -66,15 +60,13 @@ tasks.dale:4:3  error: dist does not exist
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-folder "dist" rename to "site"
+```dale fragment file="wrong/words/folder-move/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-folder "dist" move to "site"
+```dale fragment file="pieces/words/folder-move/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,12 +86,7 @@ Renaming and moving are the same action: `move`.
 
 <LineByLine>
 
-```dale
-task archive {
-  day = now "file"
-  folder "reports" move to "archive/${day}"
-  folder "reports" create
-}
+```dale file="words/folder-move/everyday-use.dale"
 ```
 
 - **1** Defines the task `archive`.
@@ -115,12 +102,7 @@ In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=
 
 <LineByLine>
 
-```dale
-task rename {
-  param from: text
-  param name: text
-  folder "apps/${from}" move to "apps/${name}"
-}
+```dale file="words/folder-move/together-other-words.dale"
 ```
 
 - **1** Defines the task `rename`.
@@ -136,16 +118,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 <LineByLine>
 
-```dale
-task safe-update {
-  run ./build.sh
-  has_dist = folder "dist" exists
-  if not has_dist {
-    fail "build.sh did not create the folder dist"
-  }
-  folder "site" delete
-  folder "dist" move to "site"
-}
+```dale file="words/folder-move/keep-old-folder-until.dale"
 ```
 
 - **1** Defines the task `safe-update`.

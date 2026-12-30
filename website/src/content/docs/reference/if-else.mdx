@@ -1,7 +1,6 @@
 ---
 title: "value if … else"
 description: "Chooses one of two values with a question, on a single line."
-example: "words/value-if-else.dale"
 forms:
   - NAME = "A" if QUESTION else "B"
 rules:
@@ -20,12 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task start {
-  param watch: yes or no = no
-  mode = "dev" if watch else "build"
-  run npm run ${mode}
-}
+```dale file="words/if-else/basic-example.dale"
 ```
 
 - **1** Defines the task `start`.
@@ -66,15 +60,13 @@ error: "on" is not a value of param --watch
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-mode = "dev" if watch
+```dale fragment file="wrong/words/if-else/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-mode = "dev" if watch else "build"
+```dale fragment file="pieces/words/if-else/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,12 +86,7 @@ The `else` is required. Without it, `mode` would have no value when `watch` is n
 
 <LineByLine>
 
-```dale
-task push {
-  param target: staging or production
-  tag = "latest" if target is production else target
-  run docker push registry.example/my-app:${tag}
-}
+```dale file="words/if-else/everyday-use.dale"
 ```
 
 - **1** Defines the task `push`.
@@ -117,11 +104,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a o
 
 <LineByLine>
 
-```dale
-task report {
-  source = "sales.csv" if file "sales.csv" exists else "sample.csv"
-  run ./report ${source}
-}
+```dale file="words/if-else/together-other-words.dale"
 ```
 
 - **1** Defines the task `report`.

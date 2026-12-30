@@ -17,12 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task coverage {
-  total = file "coverage.txt" read
-  percent = text total floor
-  print "Coverage: ${percent}%"
-}
+```dale file="words/text-floor/basic-example.dale"
 ```
 
 - **1** Define la tarea `coverage`.
@@ -64,16 +59,13 @@ El archivo tiene un `%` después del número. Antes, saca solo el número con [`
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-percent: number = file "coverage.txt" read
+```dale fragment file="wrong/words/text-floor/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-total = file "coverage.txt" read
-percent = text total floor
+```dale fragment file="pieces/words/text-floor/most-common-mistake.dale"
 ```
 
 </Column>
@@ -93,18 +85,7 @@ tasks.dale:1:19  error: percent is not a whole number
 
 <LineByLine>
 
-```dale
-task speed {
-  time = run curl \
-    --silent \
-    --output /dev/null \
-    --write-out "%{time_total}" \
-    https://my-app.example
-  seconds = text time floor
-  if seconds is not 0 {
-    fail "The site took ${seconds} seconds or more to answer"
-  }
-}
+```dale file="words/text-floor/everyday-use.dale"
 ```
 
 - **1** Define la tarea `speed`.
@@ -123,13 +104,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 <LineByLine>
 
-```dale
-task test {
-  average = file "average-ms.txt" read
-  ms = text average floor
-  limit = ms * 2
-  run npx jest --testTimeout=${limit}
-}
+```dale file="words/text-floor/together-other-words.dale"
 ```
 
 - **1** Define la tarea `test`.

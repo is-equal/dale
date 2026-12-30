@@ -18,10 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task clean {
-  file "dist/old.zip" delete
-}
+```dale file="words/file-delete/basic-example.dale"
 ```
 
 - **1** Define la tarea `clean`.
@@ -60,15 +57,13 @@ Aquí la tarea tiene un parámetro, `name`, y borra `"dist/${name}"`. El valor s
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-file "dist" delete
+```dale fragment file="wrong/words/file-delete/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-folder "dist" delete
+```dale fragment file="pieces/words/file-delete/most-common-mistake.dale"
 ```
 
 </Column>
@@ -88,11 +83,7 @@ Cada palabra solo borra su tipo. Así, un nombre equivocado no se lleva una carp
 
 <LineByLine>
 
-```dale
-task reset-session {
-  file ".session" delete
-  print "Sign in again"
-}
+```dale file="words/file-delete/everyday-use.dale"
 ```
 
 - **1** Define la tarea `reset-session`.
@@ -107,11 +98,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/).
 
 <LineByLine>
 
-```dale
-task build {
-  file "dist/app.zip" delete
-  run ./pack --out dist/app.zip
-}
+```dale file="words/file-delete/together-other-words.dale"
 ```
 
 - **1** Define la tarea `build`.

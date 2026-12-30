@@ -1,7 +1,6 @@
 ---
 title: "on error"
 description: "Says what to do when a command fails: stop, undo something or go on."
-example: "words/on-error.dale"
 forms:
   - |-
     run COMMAND {
@@ -14,7 +13,7 @@ forms:
       on error { … }
     }
 rules:
-  - 'It goes inside the braces of a `run` or a `check`.'
+  - 'It goes inside the braces of a `run` or a `check`. `run ls on error { … }` is an error.'
   - 'In a `run`, it goes before the steps, which run only if the command worked. `stdin` and `timeout` can go before or after it.'
   - 'Without `fail` in it, the task goes on.'
   - 'Inside it, `@exit_code` is the exit code of the command, and `@output` is its standard output.'
@@ -23,7 +22,7 @@ rules:
   - 'An empty `on error` is an error. One that only has `print` gives a warning in `dale --check`, and the result line counts the failure as ignored.'
   - 'A name exists after the block only if both `on error` and the other steps create it, with the same type.'
   - 'It also runs when the `timeout` of the command runs out. Then `@exit_code` is 124 in a `run`.'
-  - '`NAME = run …` does not accept `on error`.'
+  - 'In `NAME = run …`, each way through it gives the name a value, or ends with `fail` or `return`.'
 aliases: ["try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e", "error handling"]
 ---
 
@@ -36,14 +35,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task infra {
-  run terraform validate {
-    on error {
-      fail "Fix the infra files first"
-    }
-  }
-}
+```dale file="words/on-error/basic-example.dale"
 ```
 
 - **1** Defines the task `infra`.
@@ -85,22 +77,13 @@ The first line comes from terraform. Then comes your message, and `Cause:` says 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-run terraform validate
-on error {
-  fail "Fix it"
-}
+```dale fragment file="wrong/words/on-error/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-run terraform validate {
-  on error {
-    fail "Fix it"
-  }
-}
+```dale fragment file="pieces/words/on-error/most-common-mistake.dale"
 ```
 
 </Column>
@@ -120,15 +103,7 @@ tasks.dale:2:1  error: on error is outside a command
 
 <LineByLine>
 
-```dale
-task deploy {
-  run ./deploy.sh {
-    on error {
-      run ./rollback.sh
-      fail "Rolled back to the previous version"
-    }
-  }
-}
+```dale file="words/on-error/undo-before-stopping.dale"
 ```
 
 - **1** Defines the task `deploy`.
@@ -149,15 +124,7 @@ This publishes even when the tests fail:
 
 <LineByLine>
 
-```dale
-task publish {
-  run npm test {
-    on error {
-      print "The tests failed"
-    }
-  }
-  run npm publish
-}
+```dale file="words/on-error/if-forget-fail.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -183,25 +150,13 @@ tasks.dale:3:5  warning: this on error only prints, so the task goes on
   Cause: only fail stops the task
 ```
 
-It is not an error, because sometimes going on is right, as when a notification is not sent. If the block has another step, such as a `run` or a new value, it handled the failure: there is no warning, and the result line says only `done`. With only a [`return`](/reference/return/), there is no warning either, but the result line counts the failure as ignored.
+It is not an error, because sometimes going on is right, as when a notification is not sent. If the block has another step, such as a `run` or a new value, it handled the failure: there is no warning, and the result line says `done, 1 failure handled: npm test (exit code 1)`. With only a [`return`](/reference/return/), there is no warning either, but the result line counts the failure as ignored.
 
 ## One message for several commands
 
 <LineByLine>
 
-```dale
-function ship {
-  run ./build.sh
-  run ./upload.sh
-}
-
-task ship-site {
-  run ship {
-    on error {
-      fail "The new version is not live"
-    }
-  }
-}
+```dale file="words/on-error/message-several-commands.dale"
 ```
 
 - **1** Defines the function `ship`, which only tasks call.
@@ -222,16 +177,7 @@ In this example: [`function`](/reference/function/), [`task`](/reference/task/),
 
 <LineByLine>
 
-```dale
-task show-version {
-  run git describe --tags {
-    on error {
-      app_version = "dev"
-    }
-    app_version = @output
-  }
-  print "Version ${app_version}"
-}
+```dale file="words/on-error/value-fails.dale"
 ```
 
 - **1** Defines the task `show-version`.
@@ -243,9 +189,38 @@ task show-version {
 
 </LineByLine>
 
-`app_version = run git …` does not accept `on error`, so a failure stops the task. In the block, both sides create `app_version`, and it exists after it. If only one side creates it, using it later is an error.
+In the block, both sides create `app_version`, and it exists after it. If only one side creates it, using it later is an error.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`@output`](/reference/output/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
+### In fewer lines
+
+From version 0.1.2 on, `NAME = run …` accepts `on error` too, so the same task gets shorter:
+
+```dale fragment file="pieces/words/on-error/fewer-lines.dale"
+```
+
+If git works, `app_version` has its output. If git fails, the block gives the value. A block that can end without one is an error, because `app_version` would have no value:
+
+{/* dale
+task show-version {
+  app_version = run git describe --tags {
+    on error {
+      print "No tag yet"
+    }
+  }
+  print "Version ${app_version}"
+}
+*/}
+
+```terminal
+tasks.dale:3:5  error: app_version can have no value here
+
+      on error {
+      ^^^^^^^^
+  Cause: if git describe --tags fails, this on error can end without a new value for app_version
+  Next: give app_version a value in each way through it, or end with fail or return
+```
 
 ## Keep what the command wrote
 
@@ -253,15 +228,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/re
 
 <LineByLine>
 
-```dale
-task types {
-  run npx tsc --noEmit {
-    on error {
-      file "types.log" write @output
-      fail "The errors are in types.log"
-    }
-  }
-}
+```dale file="words/on-error/keep-command-wrote.dale"
 ```
 
 - **1** Defines the task `types`.
@@ -272,7 +239,7 @@ task types {
 
 </LineByLine>
 
-`@output` is the standard output of the command until it failed. When the `on error` uses it, dale does not show it on the screen. If it only asks about it, as in `if @output is ""`, the output still appears. The error output still appears.
+`@output` is the standard output of the command until it failed. After a `timeout`, it is an empty text, and dale shows what the program wrote. When the `on error` uses it, dale does not show it on the screen. If it only asks about it, as in `if @output is ""`, the output still appears. The error output still appears.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file write`](/reference/file-write/), [`@output`](/reference/output/), [`fail`](/reference/fail/).
 
@@ -284,18 +251,7 @@ The first way is to ask before you call it, with [`program … exists`](/referen
 
 <LineByLine>
 
-```dale
-task lint {
-  run shellcheck deploy.sh {
-    on error {
-      if @exit_code is not 127 {
-        fail "shellcheck found a problem in deploy.sh"
-      }
-      print "Install shellcheck to check the script"
-    }
-  }
-  run npx eslint src
-}
+```dale file="words/on-error/program-may-be-missing.dale"
 ```
 
 - **1** Defines the task `lint`.
@@ -326,15 +282,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 <LineByLine>
 
-```dale
-task start {
-  run docker image inspect my-app:latest {
-    on error {
-      run docker pull my-app:latest
-    }
-  }
-  run docker compose up --detach
-}
+```dale file="words/on-error/together-other-words.dale"
 ```
 
 - **1** Defines the task `start`.

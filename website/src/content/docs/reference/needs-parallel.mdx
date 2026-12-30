@@ -1,7 +1,6 @@
 ---
 title: "needs parallel"
 description: "Runs several tasks at the same time, before this one starts."
-example: "words/needs-parallel.dale"
 forms:
   - |-
     needs parallel {
@@ -13,7 +12,6 @@ rules:
   - "This task starts only when all the others succeed."
   - "If one fails, the others still run to their end, and all the failures appear together."
   - "dale decides how many run at the same time, by the free memory and CPU."
-  - "Tasks with the same `lock` run one after the other."
   - "No program in these tasks receives what you type."
 aliases: ["concurrently", "make -j", "npm-run-all", "Promise.all", "concurrency", "simultaneous", "async"]
 ---
@@ -26,21 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task check {
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  run npx eslint src
-}
-
-task test {
-  run npm test
-}
+```dale file="words/needs-parallel/basic-example.dale"
 ```
 
 - **1** Defines the task `check`.
@@ -93,17 +77,17 @@ tasks.dale:13:3  error: npm failed with exit code 1
 
 lint    failed
 test    failed
-check   skipped
+check   failed   because lint failed
 ```
 
-`lint` failed, and `test` still ran to its end, so one call shows both failures. `check` did not even start.
+`lint` failed, and `test` still ran to its end, so one call shows both failures. `check` did not even start. It failed too, and names `lint`, the first task of the block that failed.
 
 </Column>
 </Columns>
 
 ## When tasks fail
 
-A failure stops only the tasks that need the one that failed. The other tasks of the block run to their end, also the ones that did not start yet, with everything that they need.
+A failure stops only the tasks that need the one that failed. Those tasks fail too, because their work did not happen. The other tasks of the block run to their end, also the ones that did not start yet, with everything that they need.
 
 The plain text, as in a pipeline, says at once which task failed, if others still run. At the end, dale shows the failures one after the other, in the order of the file. Each one has the output of the program beside the error, because above it the lines of several tasks mix. If the output is long, only its last 50 lines are there, and all of it is above. A task without output has only its name, as in `From lint`.
 
@@ -116,18 +100,13 @@ Ctrl-C still stops everything.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-needs lint, test
+```dale fragment file="wrong/words/needs-parallel/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-needs parallel {
-  lint
-  test
-}
+```dale fragment file="pieces/words/needs-parallel/most-common-mistake.dale"
 ```
 
 </Column>
@@ -138,7 +117,7 @@ tasks.dale:1:11  error: needs has no comma
 
   needs lint, test
             ^
-  Cause: write one needs per line, or use needs parallel { }
+  Cause: write one task in each line, also inside needs parallel { }
 ```
 
 Each `needs` line asks for one task. In `needs parallel`, write one task per line.
@@ -158,10 +137,12 @@ The numbers in parentheses are the part of the free memory that dale does not gi
 
 - **Other programs count.** Docker or a browser leaves less free memory. So does a dale in another terminal.
 - **dale does not know how much a `docker build` will use.** The build runs in the service of Docker, and dale measures only the command that calls it. If two heavy builds do not fit together, put them in a [`needs`](/reference/needs/) without `parallel`.
+- **Tasks with the same [`lock`](/reference/lock/) run one after the other.**
 - **The first time can be slower.** dale does not know the task yet. With plenty of free memory, new tasks start together. With less, they start a few at a time. A pipeline has no history, so it always starts this way.
 - **One task always runs,** even with little free memory.
 - **A light task does not wait for memory.** dale lets a few of them run beside a heavy one, after it knows them from the last times.
 - **dale only waits before the start.** It never stops or pauses a task that is running, because it can be a deploy. If a task uses much more than the last times, the computer can still get slow.
+- **Tasks that never end can keep another one waiting for ever.** With five servers in the block and 4 free cores, four start, and the fifth shows `waiting for cpu: needs 0.6 of 4 cores, 4 are taken`. Call the task of the fifth server in another terminal, where it starts at once. To start many servers in one task, use [`spawn`](/reference/spawn/).
 
 The history stays on your computer, in the cache folder. It has the time, the memory and the CPU of each task. It never has the output, or what you wrote in a `text`, `number` or `secret` parameter.
 
@@ -173,22 +154,7 @@ If dale waits without a reason, you can [turn this control off](/reference/comma
 
 <LineByLine>
 
-```dale
-task check-web {
-  help "Checks every web app"
-  needs parallel {
-    check-site
-    check-admin
-  }
-}
-
-task check-site {
-  in "web/site" run npm test
-}
-
-task check-admin {
-  in "web/admin" run npm test
-}
+```dale file="words/needs-parallel/everyday-use.dale"
 ```
 
 - **1** Defines the task `check-web`.
@@ -211,18 +177,7 @@ In this example: [`task`](/reference/task/), [`help`](/reference/help/), [`run`]
 
 <LineByLine>
 
-```dale
-task check {
-  needs parallel {
-    test app=api
-    test app=web
-  }
-}
-
-task test {
-  param app: api or web
-  in app run ./test.sh
-}
+```dale file="words/needs-parallel/together-other-words.dale"
 ```
 
 - **1** Defines the task `check`.

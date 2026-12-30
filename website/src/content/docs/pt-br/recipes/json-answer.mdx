@@ -12,15 +12,7 @@ Você precisa de: `gh`, o programa do GitHub, com login feito.
 
 <LineByLine>
 
-```dale
-task reviews {
-  help "Shows the pull requests that wait for a review"
-  prs = run gh pr list --limit 1000 --json title,reviewDecision
-  titles = json prs get "[].title" where "reviewDecision" is "REVIEW_REQUIRED"
-  total = list titles size
-  print "${total} to review"
-  print titles
-}
+```dale file="recipes/json-answer/example-task-reviews.dale"
 ```
 
 - **1** Define a tarefa `reviews`.
@@ -76,17 +68,7 @@ Para mostrar mais de um campo de cada item, pegue os objetos inteiros e leia cad
 
 <LineByLine>
 
-```dale
-task authors {
-  help "Shows who opened each pull request"
-  answer = run gh pr list --limit 1000 --json title,author
-  prs = json answer get "[]"
-  for pr in prs {
-    title = json pr get "title"
-    author = json pr get "author.login"
-    print "${author}: ${title}"
-  }
-}
+```dale file="recipes/json-answer/example-task-authors.dale"
 ```
 
 - **1** Define a tarefa `authors`.

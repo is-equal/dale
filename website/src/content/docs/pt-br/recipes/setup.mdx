@@ -12,21 +12,7 @@ Você precisa de: `npm`, e `docker` com o Compose.
 
 <LineByLine>
 
-```dale
-task setup {
-  help "Prepares the project after cloning"
-  has_env = file ".env" exists
-  if not has_env {
-    file ".env.example" copy to ".env"
-    print "Created .env. Fill in your values"
-  }
-  run npm ci
-  if program docker exists {
-    run docker compose pull
-  } else {
-    print "Install Docker to start the database"
-  }
-}
+```dale file="recipes/setup/example.dale"
 ```
 
 - **1** Define a tarefa `setup`.

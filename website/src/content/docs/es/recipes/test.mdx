@@ -11,22 +11,7 @@ Necesitas: `npm`, con ESLint instalado en el proyecto.
 
 <LineByLine>
 
-```dale
-task check {
-  help "Runs every check"
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  run npx eslint src
-}
-
-task test {
-  run npm test
-}
+```dale file="recipes/test/example.dale"
 ```
 
 - **1** Define la tarea `check`.
@@ -71,10 +56,10 @@ tasks.dale:10:3  error: npx failed with exit code 1
 
 lint    failed
 test    done
-check   skipped
+check   failed   because lint failed
 ```
 
-`lint` falló (`failed`), así que `check` se omitió (`skipped`).
+`lint` falló (`failed`), así que `check` también falló. Sus pasos no se ejecutaron.
 
 </Column>
 </Columns>

@@ -2,7 +2,7 @@
 title: "help"
 description: "Descreve a tarefa em uma frase, para a lista de tarefas."
 rules:
-  - "É a primeira linha da tarefa. Depois de outro passo, é um erro."
+  - "Fica no começo da tarefa, antes do primeiro passo. Depois de um passo, é um erro."
   - "É opcional, e o texto vai entre aspas."
   - "Só vale numa tarefa. Uma função não aparece na lista."
 aliases: ["ajuda", "documentação", "listar tarefas", "modo de usar", "usage", "docstring", "make help"]
@@ -17,11 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test {
-  help "Checks the code"
-  run npm test
-}
+```dale file="words/help/basic-example.dale"
 ```
 
 - **1** Define a tarefa `test`.
@@ -65,21 +61,13 @@ O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-task test {
-  run npm test
-  help "Checks the code"
-}
+```dale fragment file="wrong/words/help/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-task test {
-  help "Checks the code"
-  run npm test
-}
+```dale fragment file="pieces/words/help/most-common-mistake.dale"
 ```
 
 </Column>
@@ -90,10 +78,10 @@ tasks.dale:3:3  error: help comes after a step
 
     help "Checks the code"
     ^^^^
-  Cause: help is the first line of a task
+  Cause: help goes before the first step, with param and needs
 ```
 
-`help` é sempre a primeira linha da tarefa.
+`help` fica antes do primeiro passo. Acima ou abaixo de um `param` ou de um `needs`, dá no mesmo.
 
 ## No dia a dia
 
@@ -101,11 +89,7 @@ tasks.dale:3:3  error: help comes after a step
 
 <LineByLine>
 
-```dale
-task clean {
-  help "Deletes the files of the last build"
-  folder "dist" delete
-}
+```dale file="words/help/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `clean`.
@@ -120,12 +104,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`folder delete`](/pt-br/refere
 
 <LineByLine>
 
-```dale
-task publish {
-  help "Sends the image; target chooses which one"
-  param target: staging or production
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/help/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `publish`.

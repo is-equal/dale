@@ -12,16 +12,7 @@ Você precisa de: `git`, e `npm` com um script chamado `generate`.
 
 <LineByLine>
 
-```dale
-task check-generated {
-  help "Checks that the generated code is up to date"
-  run npm run generate
-  changes = run git status --porcelain -- src/generated
-  if changes is not "" {
-    print changes
-    fail "Run npm run generate and commit the result"
-  }
-}
+```dale file="recipes/check-generated/example.dale"
 ```
 
 - **1** Define a tarefa `check-generated`.

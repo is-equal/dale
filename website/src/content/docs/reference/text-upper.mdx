@@ -1,7 +1,6 @@
 ---
 title: "text upper"
 description: "Changes a text to uppercase, for example for a variable name."
-example: "words/text-upper.dale"
 forms:
   - 'NAME = text VALUE upper'
 rules:
@@ -19,12 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task token {
-  param service: api or web
-  name = text service upper
-  print "Look for TOKEN_${name}"
-}
+```dale file="words/text-upper/basic-example.dale"
 ```
 
 - **1** Defines the task `token`.
@@ -66,15 +60,13 @@ The value is not in the list, so nothing ran.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-text service upper
+```dale fragment file="wrong/words/text-upper/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-name = text service upper
+```dale fragment file="pieces/words/text-upper/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,13 +86,7 @@ tasks.dale:1:1  error: the result of text upper is not used
 
 <LineByLine>
 
-```dale
-task titles {
-  for app in ["site", "admin"] {
-    title = text app upper
-    print title
-  }
-}
+```dale file="words/text-upper/everyday-use.dale"
 ```
 
 - **1** Defines the task `titles`.
@@ -116,12 +102,7 @@ In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`
 
 <LineByLine>
 
-```dale
-task branch {
-  current = run git branch --show-current
-  name = text current upper
-  print "Branch ${name}"
-}
+```dale file="words/text-upper/together-other-words.dale"
 ```
 
 - **1** Defines the task `branch`.

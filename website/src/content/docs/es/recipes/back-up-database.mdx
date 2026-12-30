@@ -12,34 +12,7 @@ Necesitas: `pg_dump` y `pg_restore`, que vienen con Postgres. Aquí, la base de 
 
 <LineByLine>
 
-```dale
-task backup {
-  help "Saves the database in a file with the date"
-  env PGHOST: text
-  env PGPASSWORD: secret
-  stamp = now "file"
-  target = "backups/my-app-${stamp}.dump"
-  folder "backups" create
-  run pg_dump --format=custom --no-password --file=${target} my-app {
-    on error {
-      file target delete
-      fail "The backup failed, and no file was kept"
-    }
-  }
-  print "Saved ${target}"
-}
-
-task restore {
-  help "Puts the data of a backup back in the database"
-  param stamp: text
-  env PGHOST: text
-  env PGPASSWORD: secret
-  confirm "Replaces my-app on ${PGHOST} with the backup ${stamp}"
-  run pg_restore --dbname=my-app --no-password \
-    --clean --if-exists --single-transaction {
-    stdin file "backups/my-app-${stamp}.dump"
-  }
-}
+```dale file="recipes/back-up-database/example.dale"
 ```
 
 - **1** Define la tarea `backup`.
@@ -119,11 +92,7 @@ tasks.dale:25:5  error: backups/my-app-2026-12-01-000000.dump does not exist
 
 `stdin` envía el archivo al contenedor, así que no tienes que copiarlo ahí:
 
-```dale fragment
-run docker compose exec -T db pg_restore --username=app --dbname=my-app \
-  --clean --if-exists --single-transaction {
-  stdin file "backups/my-app-${stamp}.dump"
-}
+```dale fragment file="pieces/recipes/back-up-database/database-docker.dale"
 ```
 
 ## Qué conviene saber

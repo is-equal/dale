@@ -18,17 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task notify {
-  param message: text
-  payload = json {
-    text = message
-    username = "deploy"
-  }
-  run curl --fail --json @- https://chat.example/hooks/deploy {
-    stdin payload
-  }
-}
+```dale file="words/json-new/basic-example.dale"
 ```
 
 - **1** Define la tarea `notify`.
@@ -50,19 +40,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-payload = json {
-  text: message
-}
+```dale fragment file="wrong/words/json-new/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-payload = json {
-  text = message
-}
+```dale fragment file="pieces/words/json-new/most-common-mistake.dale"
 ```
 
 </Column>
@@ -80,16 +64,7 @@ Dentro del bloque, cada campo se escribe como cualquier otro valor: un nombre, `
 
 ## Un objeto dentro de otro
 
-```dale fragment
-payload = json {
-  title = title
-  draft = yes
-  labels = ["fix", "site"]
-  "app.version" = 3
-  base {
-    ref = "main"
-  }
-}
+```dale fragment file="pieces/words/json-new/object-inside-another.dale"
 ```
 
 Un nombre con punto va entre comillas. Cada valor conserva su tipo:
@@ -109,22 +84,7 @@ Para un número decimal o negativo, usa el tipo `json`: `rate: json = "1.5"`.
 
 <LineByLine>
 
-```dale
-task open-ticket {
-  env API_TOKEN: secret
-  payload = json {
-    token = API_TOKEN
-    title = "The disk is full"
-  }
-  run curl --fail --json @- https://api.example/tickets {
-    stdin payload
-    on error {
-      fail "The API refused the ticket"
-    }
-    id = json @output get "number"
-    print "Opened ${id}"
-  }
-}
+```dale file="words/json-new/send-read-answer.dale"
 ```
 
 - **1** Define la tarea `open-ticket`.
@@ -149,21 +109,7 @@ En este ejemplo: [`secret`](/es/reference/secret/), [`stdin`](/es/reference/stdi
 
 Crea la lista vacía y agrega un objeto a la vez:
 
-```dale
-task report {
-  services = []
-  for app in ["site", "admin"] {
-    service = json {
-      name = app
-      port = 80
-    }
-    list services add service
-  }
-  payload = json {
-    services = services
-  }
-  print payload
-}
+```dale file="words/json-new/list-objects.dale"
 ```
 
 ```terminal
@@ -175,11 +121,7 @@ report   done
 
 ## Un texto que ya es JSON
 
-```dale fragment
-config: json = file "config.json" read
-payload = json {
-  config = config
-}
+```dale fragment file="pieces/words/json-new/text-already-json.dale"
 ```
 
 Sin el tipo `json`, el contenido del archivo entraría como un texto largo. Si el texto no es JSON, la tarea se detiene en esa línea. Aquí, los comentarios son un error.

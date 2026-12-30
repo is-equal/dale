@@ -1,7 +1,6 @@
 ---
 title: "json … set"
 description: "Changes one field of a JSON file and leaves the rest of the file as it was."
-example: "words/json-set.dale"
 forms:
   - 'json file "PATH" set "PATH" to VALUE'
   - 'json file "PATH" add VALUE to "PATH"'
@@ -24,11 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task set-version {
-  param release: version
-  json file "package.json" set "version" to release
-}
+```dale file="words/json-set/basic-example.dale"
 ```
 
 - **1** Defines the task `set-version`.
@@ -44,15 +39,13 @@ Only that value changes. The spaces, the order and the comments stay, so git sho
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-json file "deploy.json" set "replicas" to "3"
+```dale fragment file="wrong/words/json-set/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-json file "deploy.json" set "replicas" to 3
+```dale fragment file="pieces/words/json-set/most-common-mistake.dale"
 ```
 
 </Column>
@@ -74,12 +67,7 @@ A version goes in as a text, `yes` as `true`, and `nil` as `null`.
 
 <LineByLine>
 
-```dale
-task local-config {
-  json file "config.json" set "server.port" to 3000
-  json file "config.json" add "http://localhost:3000" to "origins"
-  json file "config.json" remove "proxy"
-}
+```dale file="words/json-set/add-remove.dale"
 ```
 
 - **1** Defines the task `local-config`.
@@ -93,11 +81,7 @@ task local-config {
 
 `set` creates only the last name of the path. If `config.json` has no `server`, then `set "server.port"` stops with `config.json has no "server"`. Create the object first, with [`json { }`](/reference/json-new/):
 
-```dale fragment
-server = json {
-  port = 3000
-}
-json file "config.json" set "server" to server
+```dale fragment file="pieces/words/json-set/inside-object-does-not.dale"
 ```
 
 ## The answer of a program
@@ -106,16 +90,7 @@ Without `file`, the change is made in the value, and no file changes:
 
 <LineByLine>
 
-```dale
-task set-image {
-  param image: text
-  app = run kubectl get deployment my-app --output json
-  json app set "spec.template.spec.containers[0].image" to image
-  json app remove "status"
-  run kubectl apply --filename - {
-    stdin app
-  }
-}
+```dale file="words/json-set/answer-program.dale"
 ```
 
 - **1** Defines the task `set-image`.
@@ -134,13 +109,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run
 
 The path takes one field at a time. Go through the names with [`json … keys`](/reference/json-keys/):
 
-```dale
-task latest-packages {
-  names = json file "package.json" keys "dependencies"
-  for name in names {
-    json file "package.json" set "dependencies.${name}" to "latest"
-  }
-}
+```dale file="words/json-set/several-fields-once.dale"
 ```
 
 ## Easily confused with

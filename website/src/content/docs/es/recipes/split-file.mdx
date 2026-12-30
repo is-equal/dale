@@ -11,17 +11,7 @@ Necesitas: `go` y `npm`, que los archivos incluidos llaman.
 
 <LineByLine>
 
-```dale
-include "tasks/api.dale"
-include "tasks/web.dale"
-
-task check {
-  help "Checks the API and the web site"
-  needs parallel {
-    check-api
-    check-web
-  }
-}
+```dale file="recipes/split-file/tasks.dale"
 ```
 
 - **1** Trae las tareas del archivo `"tasks/api.dale"`.
@@ -38,10 +28,7 @@ Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [
 
 `check-api` y `check-web` están en los archivos incluidos. Este es el `tasks/api.dale` completo:
 
-```dale fragment
-task check-api {
-  in "api" run go test ./...
-}
+```dale fragment file="pieces/recipes/split-file/example.dale"
 ```
 
 La carpeta `api` está en la carpeta del proyecto, y no dentro de `tasks`. Un nombre solo puede existir en uno de los archivos. Si dos archivos tienen una tarea `check-api`, dale se detiene con un error.
@@ -72,10 +59,10 @@ tasks/api.dale:2:3  error: go failed with exit code 1
 
 check-api   failed
 check-web   done
-check       skipped
+check       failed   because check-api failed
 ```
 
-`check-api` falló (`failed`), así que `check` se omitió (`skipped`).
+`check-api` falló (`failed`), así que `check` también falló. Sus pasos no se ejecutaron.
 
 </Column>
 </Columns>

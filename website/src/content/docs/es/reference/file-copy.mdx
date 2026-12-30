@@ -17,13 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task setup {
-  has_env = file ".env" exists
-  if not has_env {
-    file ".env.example" copy to ".env"
-  }
-}
+```dale file="words/file-copy/basic-example.dale"
 ```
 
 - **1** Define la tarea `setup`.
@@ -63,15 +57,13 @@ El archivo que se iba a copiar no existe. No cambió nada.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-file "LICENSE" copy "dist/LICENSE"
+```dale fragment file="wrong/words/file-copy/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-file "LICENSE" copy to "dist/LICENSE"
+```dale fragment file="pieces/words/file-copy/most-common-mistake.dale"
 ```
 
 </Column>
@@ -91,11 +83,7 @@ El `to` separa las dos rutas: de dónde y a dónde.
 
 <LineByLine>
 
-```dale
-task backup {
-  day = now "file"
-  file "app.db" copy to "backups/${day}.db"
-}
+```dale file="words/file-copy/everyday-use.dale"
 ```
 
 - **1** Define la tarea `backup`.
@@ -110,11 +98,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`${name}`](/es/reference/value/
 
 <LineByLine>
 
-```dale
-task build {
-  run ./build.sh
-  file "LICENSE" copy to "dist/LICENSE"
-}
+```dale file="words/file-copy/together-other-words.dale"
 ```
 
 - **1** Define la tarea `build`.
@@ -138,24 +122,14 @@ tasks.dale:3:3  error: dist/LICENSE already exists
 
 Si quieres reemplazarla, dilo en el archivo. Borra antes la copia anterior:
 
-```dale fragment
-file "dist/LICENSE" delete
-file "LICENSE" copy to "dist/LICENSE"
+```dale fragment file="pieces/words/file-copy/if-new-path-taken.dale"
 ```
 
 ## Varios archivos
 
 <LineByLine>
 
-```dale
-task copy-docs {
-  folder "dist" delete
-  pages = folder "docs" glob "*.md"
-  for page in pages {
-    name = text page extract /([^\/]+)$/
-    file page copy to "dist/${name}"
-  }
-}
+```dale file="words/file-copy/several-files.dale"
 ```
 
 - **1** Define la tarea `copy-docs`.

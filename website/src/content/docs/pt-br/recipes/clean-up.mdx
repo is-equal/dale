@@ -11,20 +11,7 @@ Você precisa de: `npm`, e `docker` com o Compose. O banco é um serviço do Pos
 
 <LineByLine>
 
-```dale
-task test lock my-app-test {
-  on exit {
-    run docker compose down --volumes
-  }
-  run docker compose up --detach
-  check docker compose exec db pg_isready --host localhost {
-    timeout 1m
-    on error {
-      fail "The database did not start"
-    }
-  }
-  run npm test
-}
+```dale file="recipes/clean-up/example.dale"
 ```
 
 - **1** Define a tarefa `test`, com a trava `my-app-test`.

@@ -17,13 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task start {
-  param watch: yes or no = no
-  if watch {
-    print "Watching files"
-  }
-}
+```dale file="words/yes-no/basic-example.dale"
 ```
 
 - **1** Define a tarefa `start`.
@@ -65,15 +59,13 @@ A resposta é yes ou no. Nada rodou.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-$ dale start --watch no
+```dale fragment file="calls/words/yes-no/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-$ dale start --watch=no
+```dale fragment file="calls/words/yes-no/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -93,14 +85,7 @@ error: start has no argument no
 
 <LineByLine>
 
-```dale
-task build {
-  param fresh: yes or no = no
-  if fresh {
-    folder "dist" delete
-  }
-  run npm run build
-}
+```dale file="words/yes-no/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `build`.
@@ -117,14 +102,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task restore {
-  param backup: yes or no = yes
-  if not backup {
-    print "No backup: the old data is lost"
-  }
-  run ./restore.sh
-}
+```dale file="words/yes-no/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `restore`.
@@ -141,13 +119,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 Num comando, `${watch}` dá a palavra `yes`, que a maioria dos programas não conhece. Acrescente a opção só quando a resposta for sim:
 
-```dale fragment
-param watch: yes or no = no
-options = []
-if watch {
-  list options add "--watch"
-}
-run npx vitest ${options...}
+```dale fragment file="pieces/words/yes-no/turn-option-program.dale"
 ```
 
 Uma lista vazia não põe nada no comando. Se o programa espera uma de duas palavras, escolha [numa linha só](/pt-br/reference/if-else/): `level = "debug" if verbose else "info"`.

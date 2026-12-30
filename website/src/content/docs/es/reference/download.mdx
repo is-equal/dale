@@ -20,14 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task hadolint {
-  base = "https://github.com/hadolint/hadolint/releases/download/v2.14.0"
-  download "${base}/hadolint-linux-x86_64" to "bin/hadolint" {
-    sha256 "6bf226944684f56c84dd014e8b979d27425c0148f61b3bd99bcc6f39e9dc5a47"
-    executable
-  }
-}
+```dale file="words/download/basic-example.dale"
 ```
 
 - **1** Define la tarea `hadolint`.
@@ -75,15 +68,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`=`](/es/reference/equals/), [`
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-download "https://example.com/app.zip" to "build/"
+```dale fragment file="wrong/words/download/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-download "https://example.com/app.zip" to "build/app.zip"
+```dale fragment file="pieces/words/download/most-common-mistake.dale"
 ```
 
 </Column>
@@ -116,13 +107,7 @@ Para usar una versión nueva, cambia juntas la dirección y la suma.
 
 <LineByLine>
 
-```dale
-task dataset {
-  download "https://example.com/dataset.zip" to "data/dataset.zip" {
-    retry 5
-    timeout 30m
-  }
-}
+```dale file="words/download/continue-after-lost-connection.dale"
 ```
 
 - **1** Define la tarea `dataset`.
@@ -149,16 +134,7 @@ Lo que hace que dale [vuelva a intentar](/es/reference/request/#volver-a-intenta
 
 <LineByLine>
 
-```dale
-task report {
-  param city: text
-  download "https://api.example.com/reports" to "build/report.csv" {
-    query {
-      city = city
-      format = "csv"
-    }
-  }
-}
+```dale file="words/download/fields-address.dale"
 ```
 
 - **1** Define la tarea `report`.
@@ -176,18 +152,7 @@ Con `--city="São Paulo"`, la dirección termina en `/reports?city=S%C3%A3o%20Pa
 
 <LineByLine>
 
-```dale
-task private-asset {
-  env GITHUB_TOKEN: secret
-  param id: text
-  url = "https://api.github.com/repos/acme/app/releases/assets/${id}"
-  download url to "build/app.zip" {
-    header {
-      Accept = "application/octet-stream"
-      Authorization = "Bearer ${GITHUB_TOKEN}"
-    }
-  }
-}
+```dale file="words/download/file-needs-token.dale"
 ```
 
 - **1** Define la tarea `private-asset`.
@@ -209,22 +174,7 @@ En este ejemplo: [`secret`](/es/reference/secret/), [`param`](/es/reference/para
 
 <LineByLine>
 
-```dale
-task invoice {
-  env API_TOKEN: secret
-  param order: text
-  download "https://api.example.com/invoices" to "build/invoice.pdf" {
-    method POST
-    header {
-      Authorization = "Bearer ${API_TOKEN}"
-    }
-    body form {
-      order = order
-      format = "pdf"
-    }
-    timeout 2m
-  }
-}
+```dale file="words/download/file-only-comes-after.dale"
 ```
 
 - **1** Define la tarea `invoice`.

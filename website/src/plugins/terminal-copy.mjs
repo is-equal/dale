@@ -3,6 +3,7 @@ import { select } from '@astrojs/starlight/expressive-code/hast'
 /**
  * The copy button of a terminal block gives only the commands, because the output is not for typing.
  * The search skips the hidden name of the block, or "window" finds every page with a terminal.
+ * @returns {import('@astrojs/starlight/expressive-code').ExpressiveCodePlugin}
  */
 export function terminalCopy() {
   return {
@@ -20,12 +21,15 @@ export function terminalCopy() {
           return
         }
         // The script of Expressive Code turns each \x7F into a line break.
-        select('.copy button', frame).properties.dataCode = commands.join('\x7F')
+        const button = select('.copy button', frame)
+        if (!button) throw new Error('terminal-copy: Expressive Code wrote no copy button')
+        button.properties.dataCode = commands.join('\x7F')
       },
     },
   }
 }
 
+/** @param {string} code */
 export function commandsOf(code) {
   return code
     .split('\n')

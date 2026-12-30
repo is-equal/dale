@@ -1,7 +1,6 @@
 ---
 title: "env NAME = value"
 description: "Sets an environment variable for the commands that follow."
-example: "words/env-set.dale"
 forms:
   - env NAME = "TEXT"
   - env NAME = run COMMAND
@@ -25,11 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test {
-  env LOG_LEVEL = "error"
-  run npm test
-}
+```dale file="words/env-define/basic-example.dale"
 ```
 
 - **1** Defines the task `test`.
@@ -68,16 +63,13 @@ This is the task `build`, below. git found no tag, so the variable has no value,
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-run LOG_LEVEL=error npm test
+```dale fragment file="wrong/words/env-define/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-env LOG_LEVEL = "error"
-run npm test
+```dale fragment file="pieces/words/env-define/most-common-mistake.dale"
 ```
 
 </Column>
@@ -88,7 +80,7 @@ tasks.dale:1:5  error: LOG_LEVEL=error is not a program
 
   run LOG_LEVEL=error npm test
       ^^^^^^^^^^^^^^^
-  Cause: run starts with the name of a program
+  Cause: a variable of a program has its own line. Write env LOG_LEVEL = "error" above, and then run with the program
 ```
 
 `run` always starts with the name of the program.
@@ -97,11 +89,7 @@ tasks.dale:1:5  error: LOG_LEVEL=error is not a program
 
 <LineByLine>
 
-```dale
-task dev {
-  env API_URL = "http://localhost:8080"
-  in "web" run npm run dev
-}
+```dale file="words/env-define/everyday-use.dale"
 ```
 
 - **1** Defines the task `dev`.
@@ -116,11 +104,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`in … 
 
 <LineByLine>
 
-```dale
-task build {
-  env APP_VERSION = run git describe --tags
-  run npm run build
-}
+```dale file="words/env-define/together-other-words.dale"
 ```
 
 - **1** Defines the task `build`.
@@ -137,10 +121,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
 <LaterWords of="number" />
 
-```dale fragment
-param port: number = 3000
-env PORT = "${port}"
-run npm run dev
+```dale fragment file="pieces/words/env-define/value-task.dale"
 ```
 
 The value goes in quotes, with [`${name}`](/reference/value/), also when it is a number. That way, the person chooses with `--port=4000`, and the program reads `PORT`. `port` and `PORT` are two names: see [names](/reference/rules/#names).
@@ -149,13 +130,11 @@ The value goes in quotes, with [`${name}`](/reference/value/), also when it is a
 
 A task can read a variable and then change it. The new value follows the type of the first line:
 
-```dale fragment
-env MODE: dev or prod = dev
-env MODE = "prodd"
+```dale fragment file="pieces/words/env-define/variable-type.dale"
 ```
 
 ```terminal
-tasks.dale:2:12  error: "prodd" is not a value of the environment variable MODE
+tasks.dale:2:12  error: prodd is not a value of the environment variable MODE
 
   env MODE = "prodd"
              ^^^^^^^

@@ -1,7 +1,6 @@
 ---
 title: "@home"
 description: "Holds the full path of your home folder."
-example: "words/home.dale"
 forms:
   - 'NAME = "${@home}/PATH"'
   - 'folder "${@home}/PATH" delete'
@@ -21,10 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task reset {
-  folder "${@home}/.my-app" delete
-}
+```dale file="words/home/basic-example.dale"
 ```
 
 - **1** Defines the task `reset`.
@@ -68,15 +64,13 @@ This is rare. It can happen in a container, with a user that the system does not
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-folder "~/.my-app" delete
+```dale fragment file="wrong/words/home/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-folder "${@home}/.my-app" delete
+```dale fragment file="pieces/words/home/most-common-mistake.dale"
 ```
 
 </Column>
@@ -96,12 +90,7 @@ In an argument of `run` that starts with `~/`, `dale --check` only warns, becaus
 
 <LineByLine>
 
-```dale
-task install {
-  run go build -o dist/my-app .
-  folder "${@home}/bin" create
-  run cp dist/my-app ${@home}/bin/my-app
-}
+```dale file="words/home/everyday-use.dale"
 ```
 
 - **1** Defines the task `install`.
@@ -117,15 +106,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`folder 
 
 <LineByLine>
 
-```dale
-config = "${@home}/.config/my-app/config.toml"
-
-task start {
-  if not file config exists {
-    fail "Create ${config} first"
-  }
-  run ./my-app --config ${config}
-}
+```dale file="words/home/together-other-words.dale"
 ```
 
 - **1** Every task can use `config`, the path of a file in your home folder.

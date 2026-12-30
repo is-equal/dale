@@ -8,6 +8,7 @@ rules:
   - "Para una lista, usa `${list...}`. `${list}` es un error."
   - "En `if`, en `for` y después de `=`, escribe solo el nombre."
   - 'Para escribir `${name}` sin reemplazarlo, pon una `\` delante: `"\${name}"`. Las llaves como `{{.Id}}` no son de dale, y quedan como están.'
+  - 'Un `$` sin llaves, como en `$name` o `$5`, es un error. Entre comillas, `\$` escribe el signo.'
 aliases: ["variable", "interpolación", "unir textos", "concatenar", "juntar textos", "concat", "template string", "interpolation", "f-string"]
 ---
 
@@ -20,12 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-image = "registry.example/my-app:latest"
-
-task push {
-  run docker push ${image}
-}
+```dale file="words/value/basic-example.dale"
 ```
 
 - **1** Guarda `"registry.example/my-app:latest"` en `image`.
@@ -56,7 +52,7 @@ tasks.dale:4:19  error: imge does not exist
     run docker push ${imge}
                     ^^^^^^^
   Cause: no line gives it a value
-  did you mean: image
+  did you mean: ${image}
 ```
 
 Aquí la línea 4 tiene `${imge}`, y ningún valor tiene ese nombre. En Bash, sería un texto vacío.
@@ -69,17 +65,13 @@ Aquí la línea 4 tiene `${imge}`, y ningún valor tiene ese nombre. En Bash, se
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-param image: text
-run docker push $image
+```dale fragment file="wrong/words/value/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-param image: text
-run docker push ${image}
+```dale fragment file="pieces/words/value/most-common-mistake.dale"
 ```
 
 </Column>
@@ -90,21 +82,17 @@ tasks.dale:2:17  error: $image needs braces
 
   run docker push $image
                   ^^^^^^
-  Cause: image is a value, and in a command a value is ${image}
+  Cause: image is a value, and in a command a value is ${image}. For a $ that is only text, write \$ in quotes
   did you mean: ${image}
 ```
 
-Las llaves son obligatorias. Así se ve dónde termina el nombre.
+Las llaves son obligatorias. Así se ve dónde termina el nombre. Para un `$` que es solo texto, como en un precio o en un script de shell, mira [un `$` que es solo texto](/es/reference/long-text/#un--que-es-solo-texto).
 
 ## En el uso diario
 
 <LineByLine>
 
-```dale
-task logs {
-  param service: text
-  run docker compose logs ${service}
-}
+```dale file="words/value/everyday-use.dale"
 ```
 
 - **1** Define la tarea `logs`.
@@ -121,12 +109,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task save {
-  param name: text
-  day = now "file"
-  file "${name}-${day}.txt" write "Saved\n"
-}
+```dale file="words/value/together-other-words.dale"
 ```
 
 - **1** Define la tarea `save`.
@@ -142,13 +125,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task image {
-  param target: staging or production
-  app_version = run git describe --tags
-  tag = "my-app:${target}-${app_version}"
-  run docker build --tag ${tag} .
-}
+```dale file="words/value/join-texts.dale"
 ```
 
 - **1** Define la tarea `image`.

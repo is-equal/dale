@@ -1,7 +1,6 @@
 ---
 title: "print"
 description: "Shows text on the screen, and then the task goes on."
-example: "words/print.dale"
 forms:
   - print "TEXT ${NAME}"
   - print NAME
@@ -9,7 +8,7 @@ rules:
   - "Text goes in quotes. Without quotes, it is the name of a value."
   - "To put a value inside the text, use `${name}`."
   - "A list shows one item per line, with nothing in front. An empty list shows nothing."
-  - "A `secret` shows only its name, such as `${TOKEN}`."
+  - "A `secret` shows only its name, such as `${TOKEN}`. In a value that is not marked but has the secret in it, such as the output of a program, `***` appears in its place."
   - "The text goes to the standard output. The messages of dale go to the error output."
 aliases: ["printf", "console.log", "puts", "log message", "stdout", "write to screen"]
 ---
@@ -23,10 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task hello {
-  print "The app is ready"
-}
+```dale file="words/print/basic-example.dale"
 ```
 
 - **1** Defines the task `hello`.
@@ -66,15 +62,13 @@ The name of the task is wrong. dale shows the closest one.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-print The app is ready
+```dale fragment file="wrong/words/print/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-print "The app is ready"
+```dale fragment file="pieces/words/print/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,11 +88,7 @@ Text goes in quotes.
 
 <LineByLine>
 
-```dale
-task build {
-  run npm run build
-  print "Open dist/index.html"
-}
+```dale file="words/print/everyday-use.dale"
 ```
 
 - **1** Defines the task `build`.
@@ -115,11 +105,7 @@ For more than one line, use one `print` for each, or `\n` inside the text: `prin
 
 <LineByLine>
 
-```dale
-task sources {
-  files = folder "src" glob "*.ts"
-  print files
-}
+```dale file="words/print/show-list.dale"
 ```
 
 - **1** Defines the task `sources`.
@@ -142,8 +128,7 @@ To show the items on one line, join them in the same line:
 
 <LaterWords of="list-join" />
 
-```dale fragment
-print list files join ", "
+```dale fragment file="pieces/words/print/show-list.dale"
 ```
 
 In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`folder glob`](/reference/folder-glob/), [`list … join`](/reference/list-join/).
@@ -152,11 +137,7 @@ In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`folder
 
 <LineByLine>
 
-```dale
-task version {
-  app_version = file "version.txt" read
-  print "Version ${app_version}"
-}
+```dale file="words/print/together-other-words.dale"
 ```
 
 - **1** Defines the task `version`.

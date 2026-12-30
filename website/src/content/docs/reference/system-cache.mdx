@@ -1,7 +1,6 @@
 ---
 title: "@system_cache"
 description: "Holds the full path of the folder where programs keep their cache."
-example: "words/system-cache.dale"
 forms:
   - 'folder "${@system_cache}/PATH" delete'
   - 'NAME = "${@system_cache}/PATH"'
@@ -21,10 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task clean-cache {
-  folder "${@system_cache}/my-app" delete
-}
+```dale file="words/system-cache/basic-example.dale"
 ```
 
 - **1** Defines the task `clean-cache`.
@@ -47,15 +43,13 @@ clean-cache   done
 <Columns>
 <Column title="This is right only on Linux">
 
-```dale fragment
-folder "${@home}/.cache/my-app" delete
+```dale fragment file="pieces/words/system-cache/most-common-folder-cache-my.dale"
 ```
 
 </Column>
 <Column title="This works on the three systems">
 
-```dale fragment
-folder "${@system_cache}/my-app" delete
+```dale fragment file="pieces/words/system-cache/most-common-folder-my-app.dale"
 ```
 
 </Column>
@@ -67,12 +61,7 @@ The first one gives no error. On a Mac or on Windows, that folder does not exist
 
 <LineByLine>
 
-```dale
-task e2e {
-  env PLAYWRIGHT_BROWSERS_PATH = "${@system_cache}/my-app/browsers"
-  run npx playwright install
-  run npx playwright test
-}
+```dale file="words/system-cache/everyday-use.dale"
 ```
 
 - **1** Defines the task `e2e`.

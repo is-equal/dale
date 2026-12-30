@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { texts } from '../src/components/home/simulator-texts.mjs'
 import { fill, mostRows, placesAt, resultOf } from '../src/components/home/simulator.mjs'
-import { measured } from '../src/measured.mjs'
 import data from '../src/simulator.json' with { type: 'json' }
 
 const tasks = [{ name: 'lint' }, { name: 'build' }, { name: 'docs' }]
@@ -55,11 +53,4 @@ test('each case of the data has a name and a result in the three languages', () 
       assert.doesNotThrow(() => fill(title + text, { ...numbers, kept: data.kept }, language))
     }
   }
-})
-
-test('the measurement of the home is the one of the page about speed', () => {
-  const page = readFileSync(new URL('../src/content/docs/speed.mdx', import.meta.url), 'utf8')
-  const row = `| Time | ${measured.times.map(({ seconds }) => `${seconds.toFixed(1)} s`).join(' | ')} |`
-  assert.ok(page.includes(row), row)
-  assert.ok(page.includes(`used ${measured.moreMemory}% more memory`))
 })

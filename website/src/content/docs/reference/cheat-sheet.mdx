@@ -14,45 +14,7 @@ Only the words of version 0.1 work today. A word of a later version has the numb
 
 <LineByLine>
 
-```dale fragment
-# The tasks of my-app
-
-registry = "registry.example"
-
-task test {
-  help "Checks the code"
-  files = folder "src" glob "*.ts"
-  run npx eslint ${files...}
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  check curl --fail localhost:8080 {
-    timeout 1m
-  }
-  for app in ["site", "admin"] {
-    in "web/${app}" run npm test
-  }
-}
-
-task publish {
-  param target: staging or production = staging
-  env DEPLOY_TOKEN: secret
-  needs test
-  confirm "Updates the live site"
-  app_version = run git describe --tags
-  image = "${registry}/my-app:${target}-${app_version}"
-  run docker build --tag ${image} .
-  run docker push ${image} {
-    on error {
-      fail "Sign in first: docker login"
-    }
-  }
-  if target is production {
-    run ./announce.sh ${app_version}
-  }
-  run ./deploy.sh ${image}
-}
+```dale fragment file="pieces/words/cheat-sheet/file-most-common-words.dale"
 ```
 
 - **1** A comment. dale skips it.
@@ -96,7 +58,8 @@ task publish {
 | `"text"` | Text, with `${name}`, `\n` and `\"`. A text always needs quotes, except in the words of a command: without them, it is the name of a value. |
 | `"""text"""` | Text with several lines, or with many quotes inside. |
 | `/pattern/` | A pattern, or regex, after `extract`, `find`, `matches` and `replace`. The letters `g`, `i`, `m` and `s` go after it, as in `/error/i`. |
-| `${name}` | A value, in a command, a text or a pattern. `\${name}` stays as it is. |
+| `${name}` | A value, in a command, a text or a pattern. In quotes, `\${name}` stays as it is. |
+| `\$` | In quotes, [a `$` that is only text](/reference/long-text/#a--that-is-only-text), as in `"\$5"`. |
 | `@root`, `@args` | [A value that comes from dale](/built-in-values/). In a text or a command: `${@root}`. |
 | `@pipe` | [What came to dale through a pipe](/reference/pipe/), as in `stdin @pipe`. |
 | `${list...}` | Each item of a list as a separate argument. |

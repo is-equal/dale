@@ -1,7 +1,6 @@
 ---
 title: "Repeat for each app"
 description: "I want to install and build both sites without copying the commands."
-example: "recipes/each-app.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,15 +11,7 @@ You need: `npm`.
 
 <LineByLine>
 
-```dale
-task build-web {
-  for app in ["site", "admin"] {
-    in "web/${app}" {
-      run npm ci
-      run npm run build
-    }
-  }
-}
+```dale file="recipes/for-each-app/example.dale"
 ```
 
 - **1** Defines the task `build-web`.

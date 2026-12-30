@@ -16,13 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task last-tag {
-  all = run git tag --list "v*"
-  tags: list of version = text all lines
-  last = version tags latest
-  print last
-}
+```dale file="words/version-latest/basic-example.dale"
 ```
 
 - **1** Define la tarea `last-tag`.
@@ -44,17 +38,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`v
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-tags = text all lines
-last = version tags latest
+```dale fragment file="wrong/words/version-latest/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-tags: list of version = text all lines
-last = version tags latest
+```dale fragment file="pieces/words/version-latest/most-common-mistake.dale"
 ```
 
 </Column>
@@ -82,9 +72,7 @@ La tarea se detiene y dice cuál es. El primer elemento es el 0. Para dejar fuer
 
 ## Versiones de prueba y lista vacía
 
-```dale fragment
-last = version tags latest default v0.0.0
-newest = version tags latest with prerelease
+```dale fragment file="pieces/words/version-latest/test-versions-empty-list.dale"
 ```
 
 `latest` omite las versiones de prueba, como `v2.0.0-rc.1`, para que no publiques una sin querer. `with prerelease` las incluye. `default` es para un proyecto que todavía no tiene versión.

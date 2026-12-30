@@ -1,7 +1,6 @@
 ---
 title: "Keep a history"
 description: "I want a record of when each version was published."
-example: "recipes/keep-history.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,14 +11,7 @@ You need: `docker`, signed in to your image server. Here, its address is `regist
 
 <LineByLine>
 
-```dale
-task publish {
-  param app_version: text
-  confirm "Updates the live site"
-  run docker push registry.example/my-app:${app_version}
-  time = now "utc"
-  file "logs/history.txt" append "${time} ${app_version}\n"
-}
+```dale file="recipes/keep-history/example.dale"
 ```
 
 - **1** Defines the task `publish`.

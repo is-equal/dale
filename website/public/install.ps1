@@ -56,4 +56,14 @@
     Write-Host 'Open a new terminal to call it as dale.'
   }
   $key.Close()
+
+  # A new terminal has the folders of the computer before the ones of the user. File.Exists gives no error for a disk that is gone.
+  $paths = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+  # A folder in quotes can have a semicolon. The rule is the one of dale, in internal/system/path_list.go.
+  $first = [regex]::Matches($paths, '"[^"]*"(?=[;\\/]|$)[^;]*|[^;]+') | ForEach-Object { $_.Value.Replace('"', '').TrimEnd('\') + '\dale.exe' } |
+    Where-Object { [IO.File]::Exists($_) } | Select-Object -First 1
+  if ($first -and $first -ne $program) {
+    Write-Host "Another dale comes first in your PATH: $first"
+    Write-Host "To call this one as dale, delete the other, or put $folder before its folder in the PATH."
+  }
 }

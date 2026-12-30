@@ -8,11 +8,7 @@ import FeatureVersion from '~/components/FeatureVersion.astro'
 
 ## Run a task
 
-```dale fragment
-task build {
-  param target: staging or production = staging
-  run docker build --tag my-app:${target} .
-}
+```dale fragment file="pieces/words/command/run-task.dale"
 ```
 
 Write the name of the task, and then its parameters:
@@ -195,13 +191,17 @@ A mistake or a missing program is an error, and the command fails. These things 
 - a program with a path, such as `./my-app`, that an earlier step can create, or after a step that can end the task;
 - a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
 - a file of [`stdin file`](/reference/stdin/#a-file) that does not exist or that dale cannot read, because another task can create it. If an earlier step can create it, or the task asks about it with [`file … exists`](/reference/file-exists/), there is no warning;
+- the folder of an [`in`](/reference/in/) that does not exist, if the line surely runs and no earlier step can create the folder;
+- a [`file … exists`](/reference/file-exists/) about a folder, or a [`folder … exists`](/reference/folder-exists/#the-most-common-mistake) about a file, because the answer is always no. If an earlier step can change the path, there is no warning;
+- a [`confirm`](/reference/confirm/#when-the-question-comes) that asks only after the tasks of a `needs`, because of a `print` or a value above it. If a step stands between them, or the question uses a value from below the `needs`, there is no warning;
 - a parameter, a value at the top or the name of a [`for`](/reference/for/) that nothing uses, because it changes nothing in what runs;
 - an `on error` that [only has `print`](/reference/on-error/#if-you-forget-fail), because it can hide a failure;
 - a program that is one of the choices of a value, as in [`run ${tool}`](/reference/run/#a-program-that-the-person-chooses);
 - a value whose name is also a choice, such as `production`, because in `target is production` the choice wins;
 - a function with the [name of a program](/reference/function/#with-the-name-of-a-program), because `run` always calls the function;
 - `run test` without arguments, when `test` is also a task, because `run` starts the program and not the task. In quotes, as in `run "test"`, there is no warning;
-- a function that you call inside an [`in`](/reference/in/) and that chooses no folder, because its steps start in the main folder of the project;
+- a default that is a name, as in `param ci: yes or no = CI`, when the text that the file writes for that name does not fit, as `env CI: text = ""`. Without another value, each call stops. A fixed value of the top that does not fit is an error;
+- a path inside an [`in`](/reference/in/) that exists only from the main folder of the project, because before 0.1.2 it started there. If an earlier step can create the path, there is no warning;
 - a `text` whose name looks like a secret, such as `GH_TOKEN`, because only the type [`secret`](/reference/secret/#the-most-common-mistake) hides its value;
 - a word of a command that is only the name of a value of dale, as in `run echo @root`, because there it is text;
 - a name that dale does not know in a question about [`@system_name`](/reference/system-name/), because new systems appear;
@@ -234,6 +234,12 @@ If the text of these tasks has warnings, dale says how many in one line, before 
 ```
 
 The line does not count what depends on the computer, such as a program that is missing inside an `if`.
+
+An error in the text of the file stops each task, with one exception. If a task is only unfinished, the others still run. Examples are a task without a step, a step after a `return` and a value that nothing uses. The error stops only `dale --check` and the tasks that need this one. Any other task runs, after this line:
+
+```text
+1 problem outside the tasks of this call. To see it, run "dale --check"
+```
 
 ### `--fmt`
 
@@ -270,36 +276,7 @@ Nothing was run.
 
 A value that dale already knows appears ready, such as `staging`. A value that only the run gives keeps its name, such as `${app_version}`:
 
-```dale fragment
-task ship {
-  param target: staging or production
-  env API_TOKEN: secret
-  needs parallel {
-    test
-    lint
-  }
-  app_version = run git describe --tags
-  run push tag=${app_version}
-  if target is production {
-    run ./announce.sh --token ${API_TOKEN}
-  }
-  if app_version is not "" {
-    run git tag ${target}-${app_version}
-  }
-}
-
-task test {
-  run npm test
-}
-
-task lint {
-  run npm run lint
-}
-
-function push {
-  param tag: text
-  run docker push my-app:${tag}
-}
+```dale fragment file="pieces/words/command/dry-run.dale"
 ```
 
 ```terminal
@@ -324,25 +301,18 @@ Nothing was run.
 - The tasks below `At the same time` come from [`needs parallel`](/reference/needs-parallel/). One that waits for another says so, as in `website, after 3`. With little free memory, dale can still start one later.
 - A [`secret`](/reference/secret/) shows only its name, also inside a longer text. If the variable of a secret is missing or empty, the plan appears anyway, and a line below it says what the real run needs: `The real run needs a secret that is missing or empty: API_TOKEN`. Any other missing variable is an error.
 - A task with a [`confirm`](/reference/confirm/) shows its question, beside the task if dale asks before everything else, or at its line. `may ask` means that only the run knows whether the question comes.
-- An [`if`](/reference/if/) with a known answer shows only the steps that will run. With an answer that depends on the run, it shows the question.
+- An [`if`](/reference/if/) with a known answer shows only the steps that will run. With an answer that depends on the run, it shows the question. A line inside it that gives a value appears too, if a line below shows the name of that value, as in `${mode}`. If the value goes to a [`secret`](/reference/secret/), the line shows `***` in its place.
 - A [`for`](/reference/for/) shows its list, and its steps once.
-- `continues if it fails` marks a command whose [`on error`](/reference/on-error/) has nothing to show, such as one that only prints.
+- `fails because build fails` marks a task that needs a task that surely fails, because the run gives it the state `failed` too.
+- `continues if it fails` marks a command whose failure does not stop the task, because its [`on error`](/reference/on-error/) goes on. The steps of the block are below it.
+- `replaces the one from outside` marks an [`env NAME = value`](/reference/env-define/) when your terminal or pipeline already has another value for that variable. The old value does not appear. It also marks a [`NAME = value`](/reference/env-input/#change-it-in-one-task) that changes, in one task, a variable that the top of the file receives. An `env NAME = value` at the top of the file is not in the plan, so it gets no mark.
 - What changes nothing, such as [`print`](/reference/print/), does not appear.
 
 ### `--confirm`
 
 Answers yes to [`confirm`](/reference/confirm/) where there is no person to ask, as in a pipeline. It approves the whole call: the task, the tasks that it needs, and a [deletion outside the project](/reference/folder-delete/#outside-the-project). If the `confirm` is [inside an `if`](/reference/confirm/#ask-only-for-production) and dale does not have to ask, it ignores the option.
 
-```dale fragment
-task release {
-  needs publish
-  run ./announce.sh
-}
-
-task publish {
-  confirm "Updates the live site"
-  run docker push registry.example/my-app:latest
-}
+```dale fragment file="pieces/words/command/confirm.dale"
 ```
 
 ```terminal
@@ -425,7 +395,7 @@ dale hides nothing: what a program writes appears at once. There are four except
 - With [`value = run …`](/reference/run/#keep-the-output) or [`@output`](/reference/output/), the task keeps the standard output, and dale shows it if the program fails. The error output of the program stays on the screen.
 - With [`stdout file`](/reference/stdout-file/), the standard output goes to a file.
 - With [`quiet`](/reference/quiet/), the output appears only if the program fails.
-- With [`check`](/reference/check/), only the output of the last try appears.
+- With [`check`](/reference/check/), the output of the tries does not appear. If the time runs out, dale shows the one of the last try.
 
 When the output passes through dale, a [`secret`](/reference/secret/#in-the-output-of-a-program) in it becomes `***`. A plain `run` writes straight to the terminal or to the log, and dale hides nothing there.
 
@@ -439,12 +409,14 @@ version   done   0.1s
 
 ### When the output cannot be written
 
-If dale cannot write to the standard output, as on a full disk, the task stops, its [`on exit`](/reference/on-exit/) runs, and dale exits with 1. So the next step of a pipeline does not use an incomplete file:
+If a write to the standard output fails, as on a full disk, the task stops, its [`on exit`](/reference/on-exit/) runs, and dale exits with 1. So the next step of a pipeline does not use an incomplete file:
 
 ```text
 error: the standard output cannot be written
   Cause: no space left on device
 ```
+
+A standard output that is already closed when dale starts is not seen. The system gives dale an empty output in its place, so the text is lost and no error appears.
 
 If the program that reads the output ends first, as in `dale build | head -1`, dale also stops the task and runs its `on exit`. It shows no error and exits with 141, as Unix programs do, so that a script knows that some steps did not run. If all the steps had already ended, the code is 0. If a task had failed, it is the code of that task. `dale --help | head -1` still exits with 0.
 
@@ -492,14 +464,14 @@ dale can read the free memory wrong, as in some containers. `DALE_RESOURCES=off`
 $ DALE_RESOURCES=off dale check
 ```
 
-Then dale runs at most one task for each core of the processor. It is an environment variable of dale, and not a word of the file. `off` is its only value, and a [`lock`](/reference/lock/) still works.
+Then dale runs at most one task for each core of the processor. It is an environment variable of dale, and not a word of the file. `off` is its only value. It does not turn off a [`lock`](/reference/lock/).
 
 ## Stop with Ctrl-C
 
 The programs receive Ctrl-C too. What dale does next depends on the program:
 
 - **It can use the keyboard,** as in a plain `run`. dale waits for it to end, because in some programs Ctrl-C only clears the line. To force the end, press Ctrl-C three times quickly.
-- **It cannot,** as in `quiet`, `needs parallel` and `spawn`. dale waits 5 seconds, and then ends the program.
+- **It cannot,** as in `quiet`, `needs parallel` and [`spawn`](/reference/spawn/). dale waits 5 seconds, and then ends the program.
 
 The three presses count if each one comes up to 2 seconds after the one before. If dale itself still runs 3 seconds later, it ends by force, restores the terminal and exits with 130.
 
@@ -536,10 +508,11 @@ The exit code is the number that `dale` gives back to whoever called it.
 |---|---|
 | 0 | Everything went well. |
 | the code of the program | A program failed and stopped the task. If npm exits with 7, so does dale. |
+| 126 | A file was there but the system did not start it, in the middle of the task: no permission to run, a folder such as `./src`, a binary of another CPU, or a script whose first line names a missing program. |
 | 127 | A program was missing in the middle of the task, as inside an `if`. |
 | 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. Or a person did not answer yes to a [`confirm`](/reference/confirm/), the `timeout` of a [`check`](/reference/check/) or of a [`run`](/reference/run/#a-time-limit) ran out, or `dale --fmt --check` found a file out of the format. dale also gives it if it [cannot write the output](#when-the-output-cannot-be-written), or cannot stop a program. |
 | 2 | The error comes from dale itself, such as a wrong parameter, a missing file, a mistake in the `.dale` file, or a program that is missing before the first step. A [`confirm`](/reference/confirm/) without a terminal and without `--confirm` gives it too, because there is no person to answer. `dale --check` gives it too, and so does `dale` without a task and without a terminal. |
-| 130 | A person pressed Ctrl-C. |
+| 130 | A person pressed Ctrl-C. A script that called dale, such as `dale test; dale deploy`, stops too. |
 | 141 | The program that reads the output, such as `head`, [ended before the task did](#when-the-output-cannot-be-written). |
 | 143, 129 or 131 | On macOS and Linux, a signal stopped dale. 143 is `SIGTERM`, as when a pipeline is cancelled. 129 is `SIGHUP`, as when the terminal closes. 131 is `SIGQUIT`, which the terminal sends for Ctrl-\\. |
 
@@ -558,13 +531,7 @@ The step of the pipeline fails when the exit code is not 0, so you do not have t
 
 Keep passwords and tokens in the secrets of the pipeline, and let it pass them as environment variables. The task says which ones it needs:
 
-```dale fragment
-task release {
-  env GH_TOKEN: secret
-  app_version = run git describe --tags
-  confirm "Publishes ${app_version}"
-  run gh release create ${app_version} --generate-notes
-}
+```dale fragment file="pieces/words/command/pipeline-ci.dale"
 ```
 
 If `GH_TOKEN` is missing or empty, dale stops before the first step. The programs of the task also get the variable, so `gh` finds the token on its own. Do not write a secret in a `run` line, because other programs on the computer can see it. The log of the pipeline keeps what a plain `run` writes, and [dale hides nothing there](/reference/secret/#in-the-output-of-a-program).

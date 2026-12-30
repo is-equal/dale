@@ -16,12 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task image {
-  param name: text
-  small = text name lower
-  run docker build --tag ${small} .
-}
+```dale file="words/text-lower/basic-example.dale"
 ```
 
 - **1** Define a tarefa `image`.
@@ -65,16 +60,13 @@ O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o mot
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-print "${text name lower}"
+```dale fragment file="wrong/words/text-lower/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-small = text name lower
-print small
+```dale fragment file="pieces/words/text-lower/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,15 +86,7 @@ Dentro de `${ }` vai só o nome de um valor.
 
 <LineByLine>
 
-```dale
-task check-notes {
-  notes = file "notes.txt" read
-  small = text notes lower
-  has_todo = text small contains "todo"
-  if has_todo {
-    fail "Finish the notes first"
-  }
-}
+```dale file="words/text-lower/search-ignore-capital-letters.dale"
 ```
 
 - **1** Define a tarefa `check-notes`.
@@ -122,12 +106,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/
 
 <LineByLine>
 
-```dale
-task package-name {
-  branch = run git branch --show-current
-  small = text branch lower
-  print "my-app-${small}"
-}
+```dale file="words/text-lower/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `package-name`.

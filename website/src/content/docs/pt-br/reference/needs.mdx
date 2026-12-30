@@ -21,20 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  needs test
-  needs build
-  run docker push registry.example/my-app:latest
-}
-
-task test {
-  run npm test
-}
-
-task build {
-  run docker build --tag registry.example/my-app .
-}
+```dale file="words/needs/basic-example.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -73,10 +60,10 @@ tasks.dale:12:3  error: docker failed with exit code 1
 
 test      done
 build     failed
-publish   skipped
+publish   failed   because build failed
 ```
 
-`build` falhou, então `publish` nem começou.
+`build` falhou, então `publish` também falhou, e nem começou.
 
 </Column>
 </Columns>
@@ -86,15 +73,13 @@ publish   skipped
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-needs biuld
+```dale fragment file="wrong/words/needs/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-needs build
+```dale fragment file="pieces/words/needs/most-common-mistake.dale"
 ```
 
 </Column>
@@ -114,16 +99,7 @@ Não existe tarefa com esse nome. A dale mostra o nome mais parecido.
 
 Dá para misturar `needs` e `needs parallel`. A dale vai de cima para baixo, e cada linha espera a de cima terminar:
 
-```dale fragment
-task release {
-  needs install
-  needs parallel {
-    lint
-    test
-  }
-  needs build
-  run ./release.sh
-}
+```dale fragment file="pieces/words/needs/several-order.dale"
 ```
 
 Aqui, `install` roda primeiro. Depois, `lint` e `test` rodam ao mesmo tempo. `build` só começa quando as duas dão certo.
@@ -134,14 +110,7 @@ Se uma tarefa sempre depende de outra, escreva o `needs` nela, e não em cada ta
 
 Uma linha acima do `needs` roda antes das tarefas pedidas:
 
-```dale fragment
-task deploy {
-  if not file "config.json" exists {
-    fail "Create the file config.json first"
-  }
-  needs build
-  run ./deploy.sh
-}
+```dale fragment file="pieces/words/needs/check-something-first.dale"
 ```
 
 Sem o arquivo, a tarefa para e `build` nem começa. Para parar sem um erro, use [`return`](/pt-br/reference/return/#sair-mais-cedo-de-uma-tarefa). Um passo como `run` acima do `needs` é um erro, porque você conta com as tarefas pedidas antes do trabalho da tarefa.
@@ -150,15 +119,7 @@ Sem o arquivo, a tarefa para e `build` nem começa. Para parar sem um erro, use 
 
 <LineByLine>
 
-```dale
-task test-web {
-  needs install
-  in "web" run npm test
-}
-
-task install {
-  in "web" run npm ci
-}
+```dale file="words/needs/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `test-web`.
@@ -175,27 +136,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task check {
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  needs install
-  run npx eslint src
-}
-
-task test {
-  needs install
-  run npm test
-}
-
-task install {
-  run npm ci
-}
+```dale file="words/needs/two-tasks-need-same.dale"
 ```
 
 - **1** Define a tarefa `check`.
@@ -230,16 +171,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`needs parallel`](/pt-br/refer
 
 <LineByLine>
 
-```dale
-task publish {
-  needs test
-  confirm "Updates the live site"
-  run docker push registry.example/my-app:latest
-}
-
-task test {
-  run npm test
-}
+```dale file="words/needs/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -259,14 +191,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 `needs` pede uma tarefa, que roda antes dos passos. `run` chama um programa ou uma função, na linha em que está. `run` não chama uma tarefa:
 
-```dale fragment
-task publish {
-  run build
-}
-
-task build {
-  run npm run build
-}
+```dale fragment file="pieces/words/needs/easily-confused.dale"
 ```
 
 ```terminal

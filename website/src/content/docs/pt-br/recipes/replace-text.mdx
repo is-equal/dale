@@ -10,22 +10,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task replace-address {
-  help "Changes an address in every page of the docs"
-  param old: text
-  param new: text
-  pages = folder "docs" glob "**/*.md"
-  for page in pages {
-    content = file page read
-    has_old = text content contains "${old}"
-    if has_old {
-      updated = text content replace "${old}" with "${new}"
-      file page write "${updated}\n"
-      print "Changed ${page}"
-    }
-  }
-}
+```dale file="recipes/replace-text/example.dale"
 ```
 
 - **1** Define a tarefa `replace-address`.

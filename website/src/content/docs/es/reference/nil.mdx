@@ -18,14 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task serve {
-  port: number = json file "config.json" get "port" default nil
-  if port is nil {
-    fail "Set a port in config.json"
-  }
-  run ./serve --port ${port}
-}
+```dale file="words/nil/basic-example.dale"
 ```
 
 - **1** Define la tarea `serve`.
@@ -43,19 +36,13 @@ task serve {
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-port = json data get "port" default nil
-run ./serve --port ${port}
+```dale fragment file="wrong/words/nil/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-port = json data get "port" default nil
-if port is not nil {
-  run ./serve --port ${port}
-}
+```dale fragment file="pieces/words/nil/most-common-mistake.dale"
 ```
 
 </Column>
@@ -86,8 +73,7 @@ Con `yes or no`, hay tres respuestas: sí, no y `nil`. Por eso, `if draft` tambi
 
 ## En una lista
 
-```dale fragment
-names = json release get "assets[].name" default []
+```dale fragment file="pieces/words/nil/list.dale"
 ```
 
 Si puede faltar la lista completa, `default []` es mejor que `default nil`: el `for` no se ejecuta, y no hay pregunta. Un `null` en medio de la lista detiene la tarea, con su posición: `tags[2] is null`.
@@ -96,8 +82,7 @@ Para buscar los elementos sin un campo, usa [`where "FIELD" is nil`](/es/referen
 
 ## Escribir un null
 
-```dale fragment
-json file "config.json" set "proxy" to nil
+```dale fragment file="pieces/words/nil/write-null.dale"
 ```
 
 En un archivo JSON, lo mismo se llama `null`. dale lo escribe por ti. Si escribes `null` en dale, el error dice `did you mean: nil`.

@@ -11,7 +11,7 @@ exercise:
   answers:
     - match: "run npm test"
       right: true
-      output: "File      ok, 1 task"
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "The task is complete."
     - match: "npm test"
       output: |-
@@ -20,6 +20,7 @@ exercise:
             npm test
             ^^^
           Cause: a program needs run before its name
+          did you mean: run npm …
       explain: "npm is a program, and `run` is what calls a program."
     - match: "run"
       output: |-
@@ -30,14 +31,17 @@ exercise:
       explain: "`run` needs to know what to call."
     - match: "do .*"
       output: |-
-        tasks.dale:2:3  error: do is not a step
+        tasks.dale:2:3  error: do is not part of the language
+
+            do npm test
+            ^^
           Cause: run calls a program
       explain: "`run` is what calls a program."
     - match: '\$ .*'
       explain: "The `$` marks a line that you type in the terminal. This line goes in the file, without it."
     - match: 'run npm run test'
       right: true
-      output: "File      ok, 1 task"
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "This works too: `npm run test` and `npm test` do the same."
     - match: 'run ["''`]npm test["''`]'
       explain: "In quotes, `npm test` is the name of a single program. Write the words without quotes."
@@ -60,10 +64,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine new="1-3">
 
-```dale
-task test {
-  run npm test
-}
+```dale file="learn/2/example.dale"
 ```
 
 - **1** Defines the task `test`.

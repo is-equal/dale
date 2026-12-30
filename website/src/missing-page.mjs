@@ -2,7 +2,10 @@
 const longestAddress = 60
 const mostMistakes = 2
 
-/** The language that starts the path "es/learn/1", or "root". */
+/**
+ * The language that starts the path "es/learn/1", or "root".
+ * @type {(path: string, locales: string[]) => string}
+ */
 export function localeOfPath(path, locales) {
   return locales.find((locale) => locale !== 'root' && (path === locale || path.startsWith(`${locale}/`))) ?? 'root'
 }
@@ -10,12 +13,14 @@ export function localeOfPath(path, locales) {
 /**
  * The address that the person asked for, without the folder of the website: "es/lern/1". It comes from
  * outside, so it loses the signs that do not show or that turn the text around.
+ * @type {(pathname: string, base: string) => string}
  */
 export function askedPath(pathname, base) {
   const path = decoded(pathname).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '')
   return (path.startsWith(`${base}/`) ? path.slice(base.length) : path).replace(/^\/+|\/+$/g, '')
 }
 
+/** @type {(text: string) => string} */
 function decoded(text) {
   try {
     return decodeURIComponent(text)
@@ -24,6 +29,7 @@ function decoded(text) {
   }
 }
 
+/** @type {(path: string) => string} */
 export function shortened(path) {
   const letters = [...path]
   return letters.length > longestAddress ? `${letters.slice(0, longestAddress).join('')}…` : path
@@ -32,10 +38,12 @@ export function shortened(path) {
 /**
  * The page whose address is almost the one that the person wrote, or undefined. slugs: the addresses in
  * English. The language of the path goes first, because a mistake in the rest is more common.
+ * @type {(path: string, slugs: string[], locales: string[]) => string | undefined}
  */
 export function closestPage(path, slugs, locales) {
   const asked = path.toLowerCase().replace(/(\/index)?\.(html?|md)$/, '')
   const locale = localeOfPath(asked, locales)
+  /** @type {(name: string) => string[]} */
   const pagesOf = (name) => (name === 'root' ? slugs : [name, ...slugs.map((slug) => `${name}/${slug}`)])
   const others = locales.filter((name) => name !== locale)
   // The name of the language is right, so it does not make a longer address with room for more mistakes.
@@ -43,6 +51,7 @@ export function closestPage(path, slugs, locales) {
   return closest(asked, pagesOf(locale), prefix.length) ?? closest(asked, others.flatMap(pagesOf), 0)
 }
 
+/** @type {(asked: string, pages: string[], sureLetters: number) => string | undefined} */
 function closest(asked, pages, sureLetters) {
   const limit = Math.min(mostMistakes, Math.floor((asked.length - sureLetters) / 3))
   let best
@@ -56,7 +65,10 @@ function closest(asked, pages, sureLetters) {
   return best
 }
 
-/** How many letters to add, take out or change to go from one text to the other. */
+/**
+ * How many letters to add, take out or change to go from one text to the other.
+ * @type {(from: string, to: string) => number}
+ */
 function mistakes(from, to) {
   let row = Array.from({ length: to.length + 1 }, (_, index) => index)
   for (let line = 1; line <= from.length; line++) {

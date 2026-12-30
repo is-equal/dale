@@ -22,8 +22,7 @@ What begins with `@` comes from dale. You only use it, and no parameter or value
 
 In a text or a command, the name goes inside `${ }`. In the other places, it goes alone, as in `if @system is macos {`:
 
-```dale fragment
-print "This is ${@system} on ${@system_arch}"
+```dale fragment file="pieces/built-in-values/example.dale"
 ```
 
 The `@` has two reasons. A person who reads the file knows, without colors, what comes from dale. And a new value of a later version never takes a name of your file, so `root = "x"` is right.
@@ -32,11 +31,17 @@ In a word of a command, an `@` without `${ }` is common text, as in `npm install
 
 This is what happens if you try to create one:
 
+{/* dale
+task image {
+  @system = "linux"
+}
+*/}
+
 ```terminal
 tasks.dale:2:3  error: @system cannot be the name of a value
 
-  @system = "linux"
-  ^^^^^^^
+    @system = "linux"
+    ^^^^^^^
   Cause: dale gives @system the system of the computer
   did you mean: system
 ```

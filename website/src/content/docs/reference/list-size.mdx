@@ -1,7 +1,6 @@
 ---
 title: "list … size"
 description: "Counts the items of a list."
-example: "words/list-size.dale"
 forms:
   - 'if list LIST size > NUMBER {'
   - 'NAME = list LIST size'
@@ -19,15 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task check-build {
-  files = folder "dist" glob "**/*.html"
-  total = list files size
-  if total < 1 {
-    fail "The build made no page"
-  }
-  print "${total} pages"
-}
+```dale file="words/list-size/basic-example.dale"
 ```
 
 - **1** Defines the task `check-build`.
@@ -70,15 +61,13 @@ In this example: [`task`](/reference/task/), [`folder glob`](/reference/folder-g
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-if files size > 10 {
+```dale fragment file="wrong/words/list-size/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-if list files size > 10 {
+```dale fragment file="pieces/words/list-size/most-common-mistake.dale"
 ```
 
 </Column>
@@ -98,15 +87,7 @@ The word `list` goes before the name. `file … size` is the one for the bytes o
 
 <LineByLine>
 
-```dale
-task check-todo {
-  notes = file "notes.txt" read
-  found = text notes find "TODO"
-  total = list found size
-  if total > 20 {
-    fail "${total} lines with TODO, and the limit is 20"
-  }
-}
+```dale file="words/list-size/together-other-words.dale"
 ```
 
 - **1** Defines the task `check-todo`.

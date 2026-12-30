@@ -12,9 +12,10 @@
     "preview": "astro preview",
     "examples": "node scripts/examples.mjs",
     "test": "node --test \"scripts/*.test.mjs\"",
-    "check": "npm test && astro build && node scripts/check-links.mjs && node scripts/examples.mjs --check"
+    "check": "npm test && astro check && tsc -p tsconfig.mjs.json && astro build && node scripts/check-links.mjs && node scripts/examples.mjs"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "0.5.1",
     "@astrojs/starlight": "0.43.4",
     "@astrojs/starlight-tailwind": "5.0.0",
     "@tailwindcss/vite": "4.3.5",
@@ -26,5 +27,9 @@
       "css-select": "7.0.0",
       "css-what": "8.1.0"
     }
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3"
   }
 }

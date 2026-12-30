@@ -18,11 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task rotate {
-  day = now "file"
-  file "app.log" move to "logs/${day}.log"
-}
+```dale file="words/file-move/basic-example.dale"
 ```
 
 - **1** Define la tarea `rotate`.
@@ -61,15 +57,13 @@ El archivo que se iba a mover no existe. No cambió nada.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-file "app.log" move to "logs/"
+```dale fragment file="wrong/words/file-move/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-file "app.log" move to "logs/app.log"
+```dale fragment file="pieces/words/file-move/most-common-mistake.dale"
 ```
 
 </Column>
@@ -89,12 +83,7 @@ La ruta después de `to` siempre es completa, con el nombre del archivo.
 
 <LineByLine>
 
-```dale
-task package {
-  param app_version: text
-  run ./build.sh
-  file "dist/app.zip" move to "dist/app-${app_version}.zip"
-}
+```dale file="words/file-move/everyday-use.dale"
 ```
 
 - **1** Define la tarea `package`.
@@ -110,12 +99,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task report {
-  run ./report.sh --output=new.html
-  file "report.html" delete
-  file "new.html" move to "report.html"
-}
+```dale file="words/file-move/together-other-words.dale"
 ```
 
 - **1** Define la tarea `report`.

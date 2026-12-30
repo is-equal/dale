@@ -1,7 +1,6 @@
 ---
 title: "Run the same checks before each commit and in CI"
 description: "I want to find a mistake before the commit, and not ten minutes later in the pipeline."
-example: "recipes/git-hook.dale"
 aliases: ["pre-commit", "git hook", "husky", "lefthook", "core.hooksPath", "GitHub Actions", "GitLab CI"]
 ---
 
@@ -13,27 +12,7 @@ You need: `git`, and `npm` with ESLint installed in the project.
 
 <LineByLine>
 
-```dale
-task check {
-  help "Runs every check"
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  run npx eslint src
-}
-
-task test {
-  run npm test
-}
-
-task install-hooks {
-  help "Makes git run the checks before each commit"
-  run git config core.hooksPath .githooks
-}
+```dale file="recipes/git-hook/example.dale"
 ```
 
 - **1** Defines the task `check`.
@@ -95,7 +74,7 @@ tasks.dale:10:3  error: npx failed with exit code 1
 
 lint    failed
 test    done
-check   skipped
+check   failed   because lint failed
 ```
 
 dale exits with the code of the program, which is not 0. So git makes no commit, and your changes stay as they were.

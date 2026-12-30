@@ -1,7 +1,6 @@
 ---
 title: "list … sort"
 description: "Puts the items of a list in order."
-example: "words/list-sort.dale"
 forms:
   - 'NAME = list LIST sort'
   - 'for NAME in list LIST sort {'
@@ -20,13 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task authors {
-  all = run git log --format=%an --max-count=20
-  names = text all lines
-  sorted = list names sort
-  print sorted
-}
+```dale file="words/list-sort/basic-example.dale"
 ```
 
 - **1** Defines the task `authors`.
@@ -70,17 +63,13 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`text li
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-list names sort
-print names
+```dale fragment file="wrong/words/list-sort/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-sorted = list names sort
-print sorted
+```dale fragment file="pieces/words/list-sort/most-common-mistake.dale"
 ```
 
 </Column>
@@ -110,14 +99,7 @@ A text goes letter by letter, and capital letters come first. So `"10"` comes be
 
 <LineByLine>
 
-```dale
-task words {
-  content = file "words.txt" read
-  words = text content lines
-  sorted = list words sort
-  lines = list sorted join "\n"
-  file "words.txt" write "${lines}\n"
-}
+```dale file="words/list-sort/together-other-words.dale"
 ```
 
 - **1** Defines the task `words`.

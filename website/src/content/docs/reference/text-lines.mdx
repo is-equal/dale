@@ -1,7 +1,6 @@
 ---
 title: "text lines"
 description: "Splits a text into a list, with one item per line."
-example: "words/text-lines.dale"
 forms:
   - 'NAME = text VALUE lines'
 rules:
@@ -24,13 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task people {
-  all = file "people.txt" read
-  for name in text all lines {
-    print "Hello, ${name}"
-  }
-}
+```dale file="words/text-lines/basic-example.dale"
 ```
 
 - **1** Defines the task `people`.
@@ -40,7 +33,10 @@ task people {
 
 </LineByLine>
 
-The text becomes a list, with one item per line.
+The text becomes a list, with one item per line. **An empty line is an item too,** also in the middle of a [long text](/reference/long-text/). To leave the empty ones out, ask in the `for`:
+
+```dale fragment file="pieces/words/text-lines/basic-example.dale"
+```
 
 <Columns>
 <Column title="When it works">
@@ -75,21 +71,13 @@ The file does not exist, so there is nothing to read.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-all = file "people.txt" read
-for name in all {
-  print name
-}
+```dale fragment file="wrong/words/text-lines/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-all = file "people.txt" read
-for name in text all lines {
-  print name
-}
+```dale fragment file="pieces/words/text-lines/most-common-mistake.dale"
 ```
 
 </Column>
@@ -109,13 +97,7 @@ tasks.dale:2:13  error: all is a text
 
 <LineByLine>
 
-```dale
-task changed {
-  all = run git diff --name-only --diff-filter=d
-  for file_name in text all lines {
-    print file_name
-  }
-}
+```dale file="words/text-lines/everyday-use.dale"
 ```
 
 - **1** Defines the task `changed`.
@@ -133,14 +115,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`print`]
 
 <LineByLine>
 
-```dale
-task format {
-  all = run git diff --name-only --diff-filter=d
-  files = text all lines
-  if files is not [] {
-    run npx prettier --write ${files...}
-  }
-}
+```dale file="words/text-lines/together-other-words.dale"
 ```
 
 - **1** Defines the task `format`.

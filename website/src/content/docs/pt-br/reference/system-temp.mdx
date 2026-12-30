@@ -17,11 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task screenshots {
-  run npx playwright test --output ${@system_temp}/my-app-tests
-  print "The screenshots are in ${@system_temp}/my-app-tests"
-}
+```dale file="words/system-temp/basic-example.dale"
 ```
 
 - **1** Define a tarefa `screenshots`.
@@ -37,15 +33,13 @@ Os arquivos continuam lá depois da tarefa, então você pode abri-los. O sistem
 <Columns>
 <Column title="Assim só funciona no macOS e no Linux">
 
-```dale fragment
-file "/tmp/my-app.log" write "Started\n"
+```dale fragment file="pieces/words/system-temp/most-common-file-tmp-my.dale"
 ```
 
 </Column>
 <Column title="Assim funciona nos três sistemas">
 
-```dale fragment
-file "${@system_temp}/my-app.log" write "Started\n"
+```dale fragment file="pieces/words/system-temp/most-common-file-my-app.dale"
 ```
 
 </Column>

@@ -2,11 +2,11 @@
 title: "stdin"
 description: "Entrega um texto à entrada de um programa, como um token que não pode aparecer no comando."
 rules:
-  - 'É a primeira linha do bloco de um `run`, antes de `stdout`, `timeout` e `on error`, e só uma vez.'
+  - 'Vai no bloco de um `run`, antes dos passos, e só uma vez. Com `stdout`, `timeout` e `on error`, a ordem é livre.'
   - 'Aceita texto, número, versão ou JSON, e não põe nada no fim. Uma lista vai com um item por linha. `nil` é erro.'
   - 'Um `secret` não aparece no comando, no plano nem num erro.'
   - '`stdin file` aceita um arquivo de qualquer tamanho, ou um dispositivo como `/dev/null`. Uma pasta e um pipe com nome são um erro.'
-  - 'Vale também num `check`, antes do `interval`. Cada tentativa recebe o texto desde o começo.'
+  - 'Vale também num `check`. Cada tentativa recebe o texto desde o começo.'
   - 'Não vale em `spawn`, no `run` de uma função nem em `NAME = run`.'
 aliases: ["pipe", "|", "<<<", "heredoc", "--password-stdin", "entrada padrão", "input", "echo | ", "docker login"]
 ---
@@ -19,13 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task login {
-  env REGISTRY_TOKEN: secret
-  run docker login --username ci --password-stdin registry.example {
-    stdin REGISTRY_TOKEN
-  }
-}
+```dale file="words/stdin/basic-example.dale"
 ```
 
 - **1** Define a tarefa `login`.
@@ -78,24 +72,20 @@ Um programa que lê tudo da entrada, quase sempre com uma opção própria:
 
 Ele não responde perguntas. Para um programa que faz várias, como `npm init`, use um `run` comum e responda no teclado, ou use a opção do programa que pula as perguntas, como `--yes`. O `sudo` e o `ssh` pedem a senha direto no terminal, então o `stdin` não responde a eles.
 
-Se o programa precisa de uma quebra de linha no fim, escreva-a no texto: `stdin "${name}\n"`.
+Se o programa precisa de uma quebra de linha no fim, escreva-a no texto: `stdin "${name}\n"`. Num script de shell, cada `$` do shell precisa de uma `\`: veja [um `$` que é só texto](/pt-br/reference/long-text/#um--que-é-só-texto).
 
 ## O erro mais comum
 
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-REGISTRY_TOKEN | run docker login --password-stdin
+```dale fragment file="wrong/words/stdin/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-run docker login --password-stdin {
-  stdin REGISTRY_TOKEN
-}
+```dale fragment file="pieces/words/stdin/most-common-mistake.dale"
 ```
 
 </Column>
@@ -115,17 +105,7 @@ O `stdin` fica no bloco do comando que lê.
 
 <LineByLine>
 
-```dale
-task apply {
-  param target: staging or production
-  manifest = run kubectl kustomize infra/${target}
-  run kubectl apply --filename - {
-    stdin manifest
-    on error {
-      fail "The cluster refused the change"
-    }
-  }
-}
+```dale file="words/stdin/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `apply`.
@@ -144,12 +124,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task restore {
-  run docker compose exec -T db psql --username app {
-    stdin file "backup.sql"
-  }
-}
+```dale file="words/stdin/file.dale"
 ```
 
 - **1** Define a tarefa `restore`.
@@ -172,14 +147,7 @@ O [`dale --check`](/pt-br/reference/command/#--check) dá um aviso se o arquivo 
 
 ## Guardar a resposta
 
-```dale fragment
-run curl --fail --json @- https://api.example.com/pulls {
-  stdin payload
-  on error {
-    fail "The API refused the pull request"
-  }
-  print @output
-}
+```dale fragment file="pieces/words/stdin/keep-answer.dale"
 ```
 
 `stdin` e [`@output`](/pt-br/reference/output/) ficam no mesmo bloco: o primeiro é o que o curl lê, e o outro é o que ele responde. Para montar um `payload` como este, veja [`json { }`](/pt-br/reference/json-new/).

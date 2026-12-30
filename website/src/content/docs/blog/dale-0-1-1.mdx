@@ -15,17 +15,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - **`exists` stops when it has no permission to look.** Before, [`file … exists`](/reference/file-exists/#without-permission-to-look) and [`folder … exists`](/reference/folder-exists/) answered no, also for a file that exists. An empty path is an error too.
 - **`file … read` reads up to 16 MB.** For a larger file, give it to a program with [`stdin file`](/reference/stdin/#a-file):
 
-  ```dale fragment
-  # Before
-  dump = file "backup.sql" read
-  run psql {
-    stdin dump
-  }
-
-  # After
-  run psql {
-    stdin file "backup.sql"
-  }
+  ```dale fragment file="pieces/blog/dale-0-1-1/breaks-dump-file-backup.dale"
   ```
 
 - **An output that dale cannot write is a failure.** On a full disk, `dale version > version.txt` gave an empty file and the exit code 0. Now the task stops, no other step starts, and dale [exits with 1](/reference/command/#when-the-output-cannot-be-written).
@@ -40,22 +30,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 
 - **A question can come after the tasks of `needs`.** 0.1.0 ran the lines above a [`confirm`](/reference/confirm/#when-the-question-comes) before everything else. Now dale runs a task in the order in which you write it. To ask before the build, write `needs` below the question:
 
-  ```dale fragment
-  # Asked before the build in 0.1.0, and asks after it now
-  task publish {
-    needs build
-    app_version = run git describe --tags
-    confirm "Publishes ${app_version}"
-    run ./publish.sh
-  }
-
-  # Asks before the build
-  task publish {
-    app_version = run git describe --tags
-    confirm "Publishes ${app_version}"
-    needs build
-    run ./publish.sh
-  }
+  ```dale fragment file="pieces/blog/dale-0-1-1/breaks-task-publish.dale"
   ```
 
   The same happens between tasks. If `release` needs `lint` and then `publish`, the question of `publish` comes after `lint`. A question with only `needs` and known values above it still comes before everything.

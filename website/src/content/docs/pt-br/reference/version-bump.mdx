@@ -17,13 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task next {
-  param last: version
-  final = version last bump minor
-  test = version last bump minor with "rc"
-  print "Next: ${final}, or ${test} to try it first"
-}
+```dale file="words/version-bump/basic-example.dale"
 ```
 
 - **1** Define a tarefa `next`.
@@ -67,17 +61,13 @@ O caminho mais comum tem três passos. Comece com `bump minor with "rc"`, use `b
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-node: version = 22.4
-next = version node bump minor
+```dale fragment file="wrong/words/version-bump/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-node: version = 22.4.0
-next = version node bump minor
+```dale fragment file="pieces/words/version-bump/most-common-mistake.dale"
 ```
 
 </Column>
@@ -96,20 +86,7 @@ O semver só define a próxima versão para três números. A dale não tem como
 
 <LineByLine>
 
-```dale
-task release {
-  help "Raises the version, commits it and creates the tag"
-  changes = run git status --porcelain
-  if changes is not "" {
-    fail "Commit your changes first"
-  }
-  last: version = json file "package.json" get "version"
-  next = version last bump minor
-  json file "package.json" set "version" to next
-  run npm install --package-lock-only
-  run git commit --all --message "chore: release ${next}"
-  run git tag v${next}
-}
+```dale file="words/version-bump/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `release`.
@@ -132,9 +109,7 @@ Se só a tag falhar, o commit já está feito. Não chame a tarefa de novo: repi
 
 ## O que interrompe a tarefa
 
-```dale fragment
-last: version = 1.2.3
-next = version last bump prerelease
+```dale fragment file="pieces/words/version-bump/stops-task.dale"
 ```
 
 ```terminal

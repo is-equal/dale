@@ -1,7 +1,6 @@
 ---
 title: "file delete"
 description: "Deletes a file. If the file does not exist, that is not an error."
-example: "words/file-delete.dale"
 forms:
   - 'file "PATH" delete'
 rules:
@@ -21,10 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task clean {
-  file "dist/old.zip" delete
-}
+```dale file="words/file-delete/basic-example.dale"
 ```
 
 - **1** Defines the task `clean`.
@@ -63,15 +59,13 @@ Here the task has a parameter, `name`, and deletes `"dist/${name}"`. The value w
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-file "dist" delete
+```dale fragment file="wrong/words/file-delete/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-folder "dist" delete
+```dale fragment file="pieces/words/file-delete/most-common-mistake.dale"
 ```
 
 </Column>
@@ -91,11 +85,7 @@ Each word deletes only its own kind, so a wrong name does not take a whole folde
 
 <LineByLine>
 
-```dale
-task reset-session {
-  file ".session" delete
-  print "Sign in again"
-}
+```dale file="words/file-delete/everyday-use.dale"
 ```
 
 - **1** Defines the task `reset-session`.
@@ -110,11 +100,7 @@ In this example: [`task`](/reference/task/), [`print`](/reference/print/).
 
 <LineByLine>
 
-```dale
-task build {
-  file "dist/app.zip" delete
-  run ./pack --out dist/app.zip
-}
+```dale file="words/file-delete/together-other-words.dale"
 ```
 
 - **1** Defines the task `build`.

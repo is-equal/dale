@@ -1,4 +1,13 @@
-/** Examines the plan of src/versions.mjs and gives one line of text for each problem. */
+/**
+ * @typedef {import('../src/address.mjs').Locale} Locale
+ * @typedef {import('../src/address.mjs').Texts} Texts
+ * @typedef {import('../src/versions.mjs').Feature} Feature
+ */
+
+/**
+ * Examines the plan of src/versions.mjs and gives one line of text for each problem.
+ * @param {Pick<typeof import('../src/versions.mjs'), 'versions' | 'notPlanned' | 'statuses'> & { words: string[], locales: Locale[] }} plan
+ */
 export function versionProblems({ versions, notPlanned, statuses, words, locales }) {
   const listed = versions.flatMap(({ id, words }) => words.map((word) => ({ id, word })))
   return [
@@ -12,14 +21,17 @@ export function versionProblems({ versions, notPlanned, statuses, words, locales
   ]
 }
 
+/** @param {Feature} feature */
 function textsOf({ label, href }) {
   return href ? [label, href] : [label]
 }
 
+/** @type {(place: string, texts: Texts[], locales: Locale[]) => string[]} */
 function missingTexts(place, texts, locales) {
   return texts.flatMap((text) => locales.filter((locale) => !text[locale]).map((locale) => `${place}: "${text.root}" has no text in "${locale}"`))
 }
 
+/** @param {string[]} items */
 function repeated(items) {
   return [...new Set(items.filter((item, index) => items.indexOf(item) !== index))]
 }

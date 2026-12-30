@@ -12,19 +12,7 @@ Necesitas: `docker`, y un usuario y un token que puedan subir imágenes a tu ser
 
 <LineByLine>
 
-```dale
-task push {
-  help "Builds the image and pushes it to the image server"
-  param image: text
-  env REGISTRY: text
-  env REGISTRY_USER: text
-  env REGISTRY_TOKEN: secret
-  run docker login --username ${REGISTRY_USER} --password-stdin ${REGISTRY} {
-    stdin REGISTRY_TOKEN
-  }
-  run docker build --tag ${image} .
-  run docker push ${image}
-}
+```dale file="recipes/push-image/example.dale"
 ```
 
 - **1** Define la tarea `push`.

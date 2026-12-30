@@ -14,9 +14,9 @@ exercise:
   hint: "The words for the moment when the task exits are `on exit`."
   solution: "on exit {"
   answers:
-    - match: "on exit \\{"
+    - match: "on exit ?\\{"
       right: true
-      output: "File      ok, 1 task"
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "`on exit` covers success, error and Ctrl-C."
     - match: "on error \\{"
       output: |-
@@ -29,8 +29,8 @@ exercise:
     - match: "on (fail|failure) \\{"
       output: |-
         tasks.dale:2:3  error: this block does not exist
-          Cause: the block for the end of a task is on exit
-      explain: "Even if it existed, the database would keep running whenever everything went well."
+          Cause: the block for a failure is on error, inside the { } of one command
+      explain: "`on error` belongs to a single command, and the database would also keep running whenever everything went well."
     - match: "on exit"
       output: |-
         tasks.dale:2:3  error: on exit has no {
@@ -39,8 +39,6 @@ exercise:
             ^^^^^^^
           Cause: a block opens with { at the end of the line
       explain: "The brace that opens the block is missing."
-    - match: 'on exit\{'
-      explain: "The words are right. Only the space before `{` is missing."
     - match: 'on exit ?(:|do|then)'
       explain: "The words are right. The block opens with `{`, as the task does."
     - match: '(on_exit|on-exit|onexit|exit) ?\{'
@@ -51,6 +49,7 @@ exercise:
       output: |-
         tasks.dale:2:3  error: this block does not exist
           Cause: the block for the end of a task is on exit
+          did you mean: on exit {
       explain: "That is the idea, but dale uses a different word."
 ---
 
@@ -64,20 +63,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine new="2-11">
 
-```dale
-task test {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  check docker compose exec db pg_isready --host localhost {
-    timeout 1m
-    on error {
-      fail "The database did not start"
-    }
-  }
-  run npm test
-}
+```dale file="learn/6/example.dale"
 ```
 
 - **1** Defines the task `test`.

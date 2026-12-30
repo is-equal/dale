@@ -13,7 +13,7 @@ exercise:
         $ dale --check
 
         File      ok, 4 tasks
-        Machine   ok: docker, git, npm
+        Machine   ok
       explain: "Everything is ready to run."
     - match: "dale check"
       output: |-
@@ -62,7 +62,6 @@ exercise:
       explain: "This one lists the tasks. It does not check anything."
     - match: "dale (--)?(doctor|test|build|publish|validate|lint|verify)"
       explain: "Not this one. The option is named after what it does: it checks."
-example: tutorial.dale
 ---
 
 import Exercise from '~/components/Exercise.astro'
@@ -77,50 +76,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task lint {
-  run npm run lint
-}
-
-task test {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  check docker compose exec db pg_isready --host localhost {
-    timeout 1m
-    on error {
-      fail "The database did not start"
-    }
-  }
-  run npm test
-}
-
-task build {
-  param target: staging or production = staging
-  needs parallel {
-    lint
-    test
-  }
-  run docker build --tag my-app:${target} .
-}
-
-task publish {
-  param target: staging or production = staging
-  env REGISTRY_TOKEN: secret
-  needs build target=${target}
-  if target is production {
-    confirm "Updates the live site"
-  }
-  app_version = run git describe --tags
-  run docker login --username ci --password-stdin registry.example {
-    stdin REGISTRY_TOKEN
-  }
-  for tag in ["${target}", "${target}-${app_version}"] {
-    run docker tag my-app:${target} registry.example/my-app:${tag}
-    run docker push registry.example/my-app:${tag}
-  }
-}
+```dale file="tutorial.dale"
 ```
 
 - **1** Defines the task `lint`.
@@ -157,7 +113,7 @@ task publish {
 
 ## What happens
 
-The file is ready. `dale --check` looks for mistakes in how it is written and checks that the programs it calls are installed.
+The file is ready. `dale --check` looks for mistakes in how it is written and checks that the programs it calls are installed. Here, `REGISTRY_TOKEN` is set, and Docker is not installed.
 
 ```terminal
 $ dale --check

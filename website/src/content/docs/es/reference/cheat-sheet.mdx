@@ -14,45 +14,7 @@ Solo las palabras de la versión 0.1 funcionan hoy. Una palabra de una versión 
 
 <LineByLine>
 
-```dale fragment
-# The tasks of my-app
-
-registry = "registry.example"
-
-task test {
-  help "Checks the code"
-  files = folder "src" glob "*.ts"
-  run npx eslint ${files...}
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  check curl --fail localhost:8080 {
-    timeout 1m
-  }
-  for app in ["site", "admin"] {
-    in "web/${app}" run npm test
-  }
-}
-
-task publish {
-  param target: staging or production = staging
-  env DEPLOY_TOKEN: secret
-  needs test
-  confirm "Updates the live site"
-  app_version = run git describe --tags
-  image = "${registry}/my-app:${target}-${app_version}"
-  run docker build --tag ${image} .
-  run docker push ${image} {
-    on error {
-      fail "Sign in first: docker login"
-    }
-  }
-  if target is production {
-    run ./announce.sh ${app_version}
-  }
-  run ./deploy.sh ${image}
-}
+```dale fragment file="pieces/words/cheat-sheet/file-most-common-words.dale"
 ```
 
 - **1** Un comentario. dale lo ignora.
@@ -96,7 +58,8 @@ task publish {
 | `"text"` | Texto, con `${name}`, `\n` y `\"`. Un texto siempre lleva comillas, salvo en las palabras de un comando: sin ellas, es el nombre de un valor. |
 | `"""text"""` | Texto de varias líneas, o con muchas comillas dentro. |
 | `/pattern/` | Un patrón, o regex, después de `extract`, `find`, `matches` y `replace`. Las letras `g`, `i`, `m` y `s` van después, como en `/error/i`. |
-| `${name}` | Un valor, en un comando, un texto o un patrón. `\${name}` queda como está. |
+| `${name}` | Un valor, en un comando, un texto o un patrón. Entre comillas, `\${name}` queda como está. |
+| `\$` | Entre comillas, [un `$` que es solo texto](/es/reference/long-text/#un--que-es-solo-texto), como en `"\$5"`. |
 | `@root`, `@args` | [Un valor que viene de dale](/es/built-in-values/). En un texto o un comando: `${@root}`. |
 | `@pipe` | [Lo que le llegó a dale por un pipe](/es/reference/pipe/), como en `stdin @pipe`. |
 | `${list...}` | Cada elemento de una lista como un argumento separado. |

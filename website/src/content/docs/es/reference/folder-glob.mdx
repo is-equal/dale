@@ -3,10 +3,11 @@ title: "folder glob"
 description: "Encuentra archivos y carpetas por el nombre, con un patrón como `*.ts`."
 rules:
   - '`*` vale por cualquier parte del nombre. `**` también entra en las carpetas de adentro.'
+  - 'La lista está en orden alfabético, por la ruta entera.'
   - 'No encontrar nada da una lista vacía. Una carpeta que no existe es un error, y un patrón vacío también.'
   - 'El patrón siempre parte de la carpeta. Si empieza con `/`, como en `"/dist/*"`, `dale --check` da una advertencia.'
   - 'Una carpeta en la que tu usuario no puede entrar también es un error, porque faltarían archivos en la lista.'
-  - 'Los nombres que empiezan con punto quedan fuera, a menos que el patrón empiece con punto, como `".env*"`.'
+  - 'Los nombres que empiezan con punto quedan fuera, y las carpetas también, con todo lo que tienen adentro. Para encontrar uno, escribe el punto en esa parte del patrón, como en `".env*"` o `".github/**/*.yml"`.'
   - 'Cada ruta viene lista para usar, con la carpeta. Para cada `pkg` de `folder "packages" glob "*"`, escribe `in pkg`, y no `in "packages/${pkg}"`.'
   - '`.gitignore` no tiene efecto.'
   - 'Solo `*` y `**` tienen un significado. `?`, `[ab]` y `{a,b}` son un error.'
@@ -22,11 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task format {
-  files = folder "src" glob "*.ts"
-  run npx prettier --write ${files...}
-}
+```dale file="words/folder-glob/basic-example.dale"
 ```
 
 - **1** Define la tarea `format`.
@@ -65,16 +62,13 @@ La carpeta no existe, así que no hay nada que listar.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-run npx prettier --write src/*.ts
+```dale fragment file="wrong/words/folder-glob/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-files = folder "src" glob "*.ts"
-run npx prettier --write ${files...}
+```dale fragment file="pieces/words/folder-glob/most-common-mistake.dale"
 ```
 
 </Column>
@@ -85,8 +79,7 @@ tasks.dale:1:26  error: * does not work in run without quotes
 
   run npx prettier --write src/*.ts
                            ^^^^^^^^
-  Cause: run has no shell to look for the files. folder "…" glob "…" gives them as a list, for ${files...}. A text with * needs quotes
-  did you mean: files = folder "src" glob "*.ts"
+  Cause: run has no shell to look for the files. Write files = folder "src" glob "*.ts" in the line above, and ${files...} here. A text with * needs quotes
 ```
 
 `folder glob` cambia `*.ts` por nombres de archivos. `run` solo llama al programa.
@@ -95,12 +88,7 @@ tasks.dale:1:26  error: * does not work in run without quotes
 
 <LineByLine>
 
-```dale
-task images {
-  for image in folder "site" glob "**/*.png" {
-    run ./shrink.sh ${image}
-  }
-}
+```dale file="words/folder-glob/everyday-use.dale"
 ```
 
 - **1** Define la tarea `images`.
@@ -109,7 +97,7 @@ task images {
 
 </LineByLine>
 
-Dos asteriscos, `**`, entran también en las carpetas de adentro. Los nombres que empiezan con punto, como `.env`, quedan fuera. Para traerlos, empieza el patrón con punto, como `.env*`. El `.gitignore` no tiene efecto aquí: `dist` y otros archivos que git ignora también aparecen.
+Dos asteriscos, `**`, entran también en las carpetas de adentro. No entran en una carpeta que es un enlace, pero un patrón que nombra el enlace, como `"linked/*.txt"`, encuentra sus archivos. Los nombres que empiezan con punto, como `.env`, quedan fuera. Para traerlos, [escribe el punto en el patrón](#qué-patrón-usar). El `.gitignore` no tiene efecto aquí: `dist` y otros archivos que git ignora también aparecen.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`for … in`](/es/reference/for/).
 
@@ -119,13 +107,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 <LineByLine>
 
-```dale
-task clean-logs {
-  confirm "Deletes all the logs"
-  for log in folder "logs" glob "*.log" {
-    file log delete
-  }
-}
+```dale file="words/folder-glob/together-other-words.dale"
 ```
 
 - **1** Define la tarea `clean-logs`.
@@ -149,20 +131,17 @@ En `folder "src"`:
 | `"**/*.ts"` | los dos |
 | `"cart*"` | todo nombre que empieza con `cart`, también una carpeta |
 | `".env*"` | los nombres que empiezan con `.env` |
+| `".cache/**/*.ts"` | los archivos `.ts` de la carpeta `.cache` y de sus carpetas |
 
-- `**` no entra en carpetas cuyo nombre empieza con punto.
-- La lista puede tener archivos y carpetas. No hay forma de pedir solo uno de los dos, ni de decir hasta qué profundidad buscar. Para dejar fuera los archivos, [pregunta por cada elemento](/es/reference/folder-list/#solo-las-carpetas).
+- `*` y `**` nunca valen por un nombre que empieza con punto. Así, `"**/*.yml"` no encuentra `.github/workflows/ci.yml`, pero `".github/**/*.yml"` sí.
+- El orden es alfabético, por la ruta entera y letra por letra: las mayúsculas van primero, y `a10.ts` va antes de `a2.ts`. Para otro orden, usa [`list … sort`](/es/reference/list-sort/).
+- La lista puede tener archivos y carpetas. Una `/` al final del patrón, como en `*/`, da solo las carpetas. No hay forma de pedir solo archivos, ni de decir hasta qué profundidad buscar.
 
 ## Cuando no encuentra nada
 
 <LineByLine>
 
-```dale
-task migrate {
-  for migration in folder "migrations" glob "*.sql" {
-    run psql --file ${migration}
-  }
-}
+```dale file="words/folder-glob/finding-nothing-task-migrate.dale"
 ```
 
 - **1** Define la tarea `migrate`.
@@ -187,14 +166,7 @@ Fuera de un `for`, pregunta por la lista:
 
 <LineByLine>
 
-```dale
-task test {
-  files = folder "test" glob "**/*.test.js"
-  if files is [] {
-    fail "There are no tests in the folder test"
-  }
-  run node --test ${files...}
-}
+```dale file="words/folder-glob/finding-nothing-task-test.dale"
 ```
 
 - **1** Define la tarea `test`.

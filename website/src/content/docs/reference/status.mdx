@@ -1,7 +1,6 @@
 ---
 title: "@status"
 description: "Holds the code that the server answered, in the `on error` of a `download` or a `request`."
-example: "words/status.dale"
 forms:
   - |-
     on error {
@@ -24,23 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task binary {
-  env GITLAB_TOKEN: secret
-  param release: text
-  base = "https://gitlab.com/api/v4/projects/1234/packages/generic/app"
-  download "${base}/${release}/app.tar.gz" to "dist/app.tar.gz" {
-    header {
-      PRIVATE-TOKEN = GITLAB_TOKEN
-    }
-    on error {
-      if @status is not 404 {
-        fail "GitLab answered ${@status}"
-      }
-      run make dist/app.tar.gz
-    }
-  }
-}
+```dale file="words/status/basic-example.dale"
 ```
 
 - **1** Defines the task `binary`.
@@ -92,25 +75,13 @@ In this example: [`download`](/reference/download/), [`secret`](/reference/secre
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-download "https://example.com/app.zip" to "build/app.zip"
-if @status is 404 {
-  fail "There is no build yet"
-}
+```dale fragment file="wrong/words/status/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-download "https://example.com/app.zip" to "build/app.zip" {
-  on error {
-    if @status is 404 {
-      fail "There is no build yet"
-    }
-    fail "The server answered ${@status}"
-  }
-}
+```dale fragment file="pieces/words/status/most-common-mistake.dale"
 ```
 
 </Column>
@@ -130,21 +101,7 @@ The task stops at the `download` that failed, so the next line does not run.
 
 <LineByLine>
 
-```dale
-task announce {
-  env SLACK_WEBHOOK: secret
-  request POST SLACK_WEBHOOK {
-    body json {
-      text = "The deploy ended"
-    }
-    on error {
-      if @status is 0 {
-        fail "Slack did not answer. Look at the network"
-      }
-      fail "Slack answered ${@status}. Look at the webhook"
-    }
-  }
-}
+```dale file="words/status/there-was-no-answer.dale"
 ```
 
 - **1** Defines the task `announce`.

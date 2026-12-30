@@ -1,7 +1,6 @@
 ---
 title: "env NAME: type"
 description: "Reads an environment variable that already exists on the computer."
-example: "words/env-read.dale"
 forms:
   - "env NAME: text"
   - 'env NAME: text = "TEXT"'
@@ -23,11 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task health {
-  env API_URL: text
-  run curl --fail ${API_URL}/health
-}
+```dale file="words/env-input/basic-example.dale"
 ```
 
 - **1** Defines the task `health`.
@@ -36,7 +31,7 @@ task health {
 
 </LineByLine>
 
-dale reads `API_URL` from the environment, and the programs that the task runs receive it too. If it is missing or empty, dale says so before the first step. With a default value, as in `env PORT: text = "3000"`, dale uses the default instead. The default has to fit the type too: with `env TARGET: staging or production = BRANCH`, any other value of `BRANCH` is an error before the first step. Inside a function, that error comes at the call, because a step above it can change `BRANCH`.
+dale reads `API_URL` from the environment, and the programs that the task runs receive it too. If it is missing or empty, dale says so before the first step. With a default value, as in `env PORT: text = "3000"`, dale uses the default instead. The default has to fit the type too: with `env TARGET: staging or production = BRANCH`, any other value of `BRANCH` is an error before the first step. Inside a function, that error comes at the call if a step above it can change `BRANCH`.
 
 To set a variable for one call, write `NAME=value dale task` in Bash or zsh. In PowerShell, write `$env:NAME = "value"` on the line before. There, it stays until you close the terminal.
 
@@ -74,16 +69,13 @@ An empty variable counts as missing. Nothing ran.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-run curl --fail $API_URL/health
+```dale fragment file="wrong/words/env-input/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-env API_URL: text
-run curl --fail ${API_URL}/health
+```dale fragment file="pieces/words/env-input/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,7 +86,7 @@ tasks.dale:1:17  error: $API_URL is not a value
 
   run curl --fail $API_URL/health
                   ^^^^^^^^
-  Cause: dale reads a variable only after a line such as env API_URL: text, and then it is ${API_URL}
+  Cause: dale reads a variable only after a line such as env API_URL: text, and then it is ${API_URL}. For a $ that is only text, write \$ in quotes
 ```
 
 dale does not read variables on its own. Declare the variable first, and use it with braces.
@@ -103,11 +95,7 @@ dale does not read variables on its own. Declare the variable first, and use it 
 
 <LineByLine>
 
-```dale
-task release {
-  env GH_TOKEN: secret
-  run gh release create v1.0.0 --generate-notes
-}
+```dale file="words/env-input/everyday-use.dale"
 ```
 
 - **1** Defines the task `release`.
@@ -136,11 +124,7 @@ In this example: [`task`](/reference/task/), [`secret`](/reference/secret/), [`r
 
 Without a default, a missing or empty variable stops the task. If it can be missing, give it a default and ask:
 
-```dale fragment
-env CI: yes or no = no
-if CI {
-  run npx playwright install --with-deps
-}
+```dale fragment file="pieces/words/env-input/variable-may-be-missing.dale"
 ```
 
 Pipelines such as GitHub Actions set `CI` to `true`. In an environment variable, `yes or no` also accepts `true`, `false`, `1` and `0`. For a text that can be missing, use `= ""`. Then the value in the file is `""`, but the programs do not get an empty variable, because some of them treat an empty one differently from a missing one. They get it after the task gives it a value.
@@ -157,6 +141,28 @@ To tell a missing variable from an empty one, ask with [`env NAME exists`](/refe
 | is empty | error | `""` | yes |
 | is `true` | `"true"` | `"true"` | yes |
 
+## Only in one case
+
+From version 0.1.2 on, the line can go inside an `if`. Then only that side needs the variable:
+
+<LineByLine>
+
+```dale file="words/env-input/only-case.dale"
+```
+
+- **1** Defines the task `publish`.
+- **2** Parameter `target`: `staging` or `production`. Required.
+- **3** If `target` is `production`:
+- **4** Reads the environment variable `DEPLOY_TOKEN`: a secret. Required only here.
+- **5** Calls `login.sh`, which receives `DEPLOY_TOKEN`.
+- **7** Calls `publish.sh`, with the target.
+
+</LineByLine>
+
+`dale publish --target=staging` runs without the token. With `--target=production`, dale says that it is missing before the first step. If only a program can answer the `if`, the task stops at the line, and `--dry-run` says before that it may need the variable.
+
+dale hides the secret from the start, also when that side does not run. The line goes in an `if` of a task or of a function, and not in a `for` or in the block of a command.
+
 ## From a `.env` file
 
 dale does not read a `.env` on its own. Name the file in the call:
@@ -171,27 +177,14 @@ dale takes from it only the names that the `.dale` files declare with `env NAME:
 
 Put a variable at the top when several tasks use it:
 
-```dale fragment
-env API_URL: text
-
-task lint {
-  run npx eslint src
-}
-
-task smoke {
-  run curl --fail ${API_URL}/health
-}
-
-task load {
-  run npx autocannon ${API_URL}
-}
+```dale fragment file="pieces/words/env-input/top-file.dale"
 ```
 
 Only the tasks that use the variable need it. Without `API_URL`, `dale lint` runs, and `dale smoke` stops before the first step.
 
-A task uses the variable when the name appears in it, in a function that it calls or in a task that it needs. With `env TARGET: text = BRANCH`, a task that uses `TARGET` also needs `BRANCH`, if `TARGET` is missing. If only a script reads the variable, the name does not appear. Then, write the `env` inside that task.
+A task uses the variable when the name appears in it, in a function that it calls or in a task that it needs. With `env TARGET: text = BRANCH`, a task that uses `TARGET` also needs `BRANCH`, if `TARGET` is missing. If only a script reads the variable, the name does not appear. Then, take the `env` out of the top and write it in each task that needs it, because a task cannot declare a variable of the top again.
 
-If only one task uses a variable of the top, `dale --check` gives a warning:
+If only one task uses a variable of the top that has no default, `dale --check` gives a warning. With a default there is none, because the programs of the other tasks also get it:
 
 {/* dale
 env API_URL: text
@@ -217,18 +210,7 @@ The file still works. A file with a single task gives no warning, and neither do
 
 <LineByLine>
 
-```dale
-env JAVA_HOME: text
-
-task build {
-  print "Java: ${JAVA_HOME}"
-  run ./gradlew build
-}
-
-task build-old {
-  JAVA_HOME = "/opt/java-17"
-  run ./gradlew build
-}
+```dale file="words/env-input/change-task.dale"
 ```
 
 - **1** Reads the environment variable `JAVA_HOME`: text. Required. It exists in every task.
@@ -259,11 +241,7 @@ In this example: [`task`](/reference/task/), [`text`](/reference/text/), [`print
 
 <LineByLine>
 
-```dale
-task audit {
-  env APP_URL: text = "http://localhost:8080"
-  run npx lighthouse ${APP_URL}
-}
+```dale file="words/env-input/together-other-words.dale"
 ```
 
 - **1** Defines the task `audit`.

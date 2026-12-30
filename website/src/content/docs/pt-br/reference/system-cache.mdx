@@ -17,10 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task clean-cache {
-  folder "${@system_cache}/my-app" delete
-}
+```dale file="words/system-cache/basic-example.dale"
 ```
 
 - **1** Define a tarefa `clean-cache`.
@@ -43,15 +40,13 @@ clean-cache   done
 <Columns>
 <Column title="Assim só está certo no Linux">
 
-```dale fragment
-folder "${@home}/.cache/my-app" delete
+```dale fragment file="pieces/words/system-cache/most-common-folder-cache-my.dale"
 ```
 
 </Column>
 <Column title="Assim funciona nos três sistemas">
 
-```dale fragment
-folder "${@system_cache}/my-app" delete
+```dale fragment file="pieces/words/system-cache/most-common-folder-my-app.dale"
 ```
 
 </Column>
@@ -63,12 +58,7 @@ A primeira forma não dá erro. Num Mac ou no Windows, essa pasta não existe, e
 
 <LineByLine>
 
-```dale
-task e2e {
-  env PLAYWRIGHT_BROWSERS_PATH = "${@system_cache}/my-app/browsers"
-  run npx playwright install
-  run npx playwright test
-}
+```dale file="words/system-cache/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `e2e`.

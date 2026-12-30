@@ -1,7 +1,6 @@
 ---
 title: "Publish a new version"
 description: "I want one command that finds the last version, raises it, writes it in package.json and creates the tag."
-example: "recipes/release.dale"
 aliases: ["semver", "npm version", "bump", "git tag", "changelog", "version"]
 ---
 
@@ -13,27 +12,7 @@ You need: `git`, and at least one tag, such as `v0.1.0`.
 
 <LineByLine>
 
-```dale
-task release {
-  help "Publishes a new version: package.json, commit, tag and push"
-  param part: major or minor or patch = patch
-  confirm "Creates a new version and sends it to everyone"
-  all = run git tag --list "v*"
-  tags: list of version = text all lines
-  last = version tags latest
-  if part is major {
-    next = version last bump major
-  } else if part is minor {
-    next = version last bump minor
-  } else {
-    next = version last bump patch
-  }
-  plain = text next extract /^v?(.+)$/
-  json file "package.json" set "version" to plain
-  run git commit --message "chore: release ${next}" package.json
-  run git tag ${next}
-  run git push --atomic origin HEAD ${next}
-}
+```dale file="recipes/release/example.dale"
 ```
 
 - **1** Defines the task `release`.

@@ -33,7 +33,7 @@ const lists = groups.map(({ id, label, items }) => ({
         {pages.map(({ href, title, description, version }) => (
           <li>
             <a href={href}>
-              <span class="me-1">{title}</span>{' '}
+              <span class="name me-1">{title}</span>{' '}
               {version && <VersionTag version={version} />}
             </a>
             <span set:html={withCode(description ?? '')} />
@@ -87,7 +87,8 @@ const lists = groups.map(({ id, label, items }) => ({
     position: absolute;
     inset: 0;
   }
-  li:hover a {
+  /* Only the name: on the whole link, the line also goes under the space before the tag of the version. */
+  li:hover .name {
     text-decoration: underline;
   }
   @media (max-width: 40rem) {

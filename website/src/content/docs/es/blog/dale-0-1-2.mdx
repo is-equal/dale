@@ -6,40 +6,48 @@ tableOfContents: false
 aliases: ["0.1.2", "notas de la versión", "changelog"]
 ---
 
-Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuevas. Para actualizar, [instala dale](/es/install/) otra vez. Después ejecuta `dale --check` antes de tu primera tarea, porque un valor que la 0.1.1 ocultaba por su nombre ahora puede aparecer. La revisión no ejecuta nada.
+Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuevas. Para actualizar, [instala dale](/es/install/) otra vez. Antes de tu primera tarea, ejecuta `dale --check` y mira cada `in` y los nombres de tu archivo. Una función que llamas en un `in` ahora se ejecuta en otra carpeta, y un valor que la 0.1.1 ocultaba por su nombre ahora puede aparecer. La revisión no ejecuta nada.
 
 ## Qué se rompe
 
+- **Todo lo que está dentro de un [`in`](/es/reference/in/) ahora se ejecuta en su carpeta,** como un `cd` que termina con el bloque. En la 0.1.1, solo lo hacía un programa que escribías en el bloque. Una función que llamas, `file`, `folder`, `stdin file` y un `in` de adentro empezaban en la carpeta del proyecto.
+
+  **Mira primero las funciones que borran, mueven o publican.** En este archivo, la 0.1.1 borraba `dist`. Ahora borra `web/dist`:
+
+  ```dale fragment file="pieces/blog/dale-0-1-2/breaks-task-release.dale"
+  ```
+
+  Para mantener la carpeta de antes, escríbela: `in "${@root}" run clean`, o `in "${@root}" { … }` para varias líneas. Para un archivo, escribe `"${@root}/version.txt"`. Un `in` de adentro se suma: `in "a" { in "b" { … } }` se ejecuta en `a/b`.
+
+  Después ejecuta `dale --check`. Para una ruta que solo existe desde la carpeta del proyecto, da una advertencia con la ruta que funciona ahora. No puede encontrar estos casos, así que mira cada `in` de tu archivo:
+  - Un programa sin ruta en una función, como el `rm` de arriba, porque dale no sabe qué hace el programa.
+  - Una ruta que existe en las dos carpetas, como `VERSION`, `package.json` o `folder "."`.
+  - Una línea debajo de un programa o de un `needs`, porque podrían crear la ruta.
+  - Una carpeta o una ruta con un valor que solo la llamada sabe, como un parámetro en `in "web/${app}"`.
+
+  **Por qué cambió:** con dos reglas en un bloque, la misma ruta era un archivo para un programa y otro para `file`.
+
 - **Solo el tipo [`secret`](/es/reference/secret/) oculta un valor.** La 0.1.1 también ocultaba un `text` con un nombre como `API_TOKEN`. Ahora su valor aparece en la pantalla y en el log, si no lo marcas. Escribe el tipo:
 
-  ```dale fragment
-  # Before
-  env API_TOKEN: text
-
-  # After
-  env API_TOKEN: secret
+  ```dale fragment file="pieces/blog/dale-0-1-2/breaks-env-api-token-1.dale"
   ```
 
   Para la salida de un programa, escribe `secret` en la línea del `run`:
 
-  ```dale fragment
-  # Before
-  env API_TOKEN = run ./login.sh
-
-  # After
-  api_token: secret = run ./login.sh
-  env API_TOKEN = api_token
+  ```dale fragment file="pieces/blog/dale-0-1-2/breaks-env-api-token-2.dale"
   ```
 
-  `dale --check` muestra cada nombre de un `text` en un `env` o un `param`, y de la salida de un programa, que tiene `TOKEN`, `SECRET`, `PASSWORD` o `KEY` como palabra entera. Dice lo que debes escribir:
+  `dale --check` muestra cada nombre de un `text` en un `env` o un `param`, y de la salida de un programa, que es un nombre de secreto muy conocido, como `GITHUB_TOKEN` o `API_TOKEN`. Dice lo que debes escribir:
 
   ```terminal
   tasks.dale:2:7  warning: API_TOKEN has the type text, so its value appears
-    Cause: only the type secret hides a value, and this name has TOKEN
+    Cause: only the type secret hides a value, and this is a common name for a secret
     Next: if nobody may see it, write env API_TOKEN: secret
   ```
 
-  **Por qué cambió:** ninguna lista de nombres es completa. La 0.1.1 conocía esas cuatro palabras, pero mostraba una `DATABASE_URL` con una contraseña adentro. Una protección que solo sirve para algunos nombres hace que confíes en ella para todos. La [advertencia](/es/reference/secret/#el-error-más-común) también conoce solo esas palabras. Por eso, mira tus otros nombres y marca cada valor que nadie puede ver. Una variable con opciones, como en `env API_KEY: staging or production`, no tiene advertencia, y el error de un valor equivocado ahora muestra ese valor.
+  **Por qué cambió:** ninguna lista de nombres es completa. La 0.1.1 ocultaba cada nombre con la palabra `TOKEN`, `SECRET`, `PASSWORD` o `KEY`. Así ocultaba una `CACHE_KEY`, que no es un secreto, y mostraba una `DATABASE_URL` con una contraseña adentro. Una protección que solo sirve para algunos nombres hace que confíes en ella para todos.
+
+  **La [advertencia](/es/reference/secret/#el-error-más-común) no encuentra todos los nombres que la 0.1.1 ocultaba.** Solo conoce nombres exactos, así que `DEPLOY_TOKEN` no da advertencia, y su valor ahora aparece. Busca las cuatro palabras en tu archivo y escribe `secret` en cada valor que nadie puede ver.
 
 - **La salida de un programa que falla aparece en más lugares.** Cuando una tarea guarda la salida, como en `report = run ./test.sh`, la 0.1.1 podía ocultar por qué falló el programa. Mostraba solo el código de salida en una tarea de [`needs parallel`](/es/reference/needs-parallel/), o cuando el bloque del comando usa [`@output`](/es/reference/output/). Ahora la salida aparece antes del error:
 
@@ -62,27 +70,50 @@ Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuev
     Cause: TARGET accepts staging, production
   ```
 
-  Dentro de una función, el error aparece en la llamada, porque un paso de arriba puede cambiar el valor.
+  Dentro de una función, también aparece antes del primer paso, si dale ya sabe el valor. Si solo lo da un paso de arriba de la llamada, el error aparece en la llamada.
 
   Escribe un valor por defecto que corresponda, como en `env TARGET: staging or production = staging`. Si cualquier valor sirve, escribe el tipo `text`.
 
-  Vale también para un valor nuevo. Después de `env MODE: dev or prod`, la línea [`env MODE = "prodd"`](/es/reference/env-define/#una-variable-con-tipo) es un error, y la 0.1.1 seguía con el valor equivocado. Un texto vacío, `""`, sigue valiendo en todos los tipos. Después de `MODE = kind`, `MODE` conserva sus propias opciones, y no las de `kind`. Así, `if MODE is test` es un error si `MODE` no tiene `test`. Agrega la opción al tipo de la variable, o quita la pregunta. Un valor de `kind` que `MODE` no tiene detiene la tarea en esa línea. Si las dos no tienen ninguna opción en común, `dale --check` ya encuentra el error.
+  Vale también para un valor nuevo. Después de `env MODE: dev or prod`, la línea [`env MODE = "prodd"`](/es/reference/env-define/#una-variable-con-tipo) es un error, y la 0.1.1 seguía con el valor equivocado. Un texto vacío, `""`, sigue valiendo en todos los tipos.
+
+  Un valor nuevo no trae opciones nuevas. Después de `MODE = kind`, la pregunta `if MODE is test` es un error si `MODE` no tiene `test`. Agrega la opción al tipo de `MODE`.
 
 - **Algunos errores aparecen antes del primer paso, y no en el medio.** Instala el programa o define la variable que nombra el error:
   - Dos funciones pueden declarar la misma variable, una con un valor por defecto y otra sin él. Si la tarea ejecuta las dos con seguridad, dale pide la variable antes de empezar.
   - Si una función ejecuta un programa para cada palabra después de `--`, el programa debe estar instalado antes de empezar.
 
-- **Un valor vacío detiene la tarea en dos lugares más:**
+- **Un valor vacío detiene la tarea en tres lugares más:**
   - `--token=` es un error para un `param token: secret`, porque un pipeline da un texto vacío para un secreto que nadie creó. Si el secreto puede faltar, escribe `param token: secret = ""`.
   - Un patrón vacío en [`folder … glob`](/es/reference/folder-glob/) es un error. Antes, no encontraba nada, y la tarea terminaba como hecha. Para obtener todo lo que hay en la carpeta, escribe `glob "*"`.
+  - `fail ""` es un error del archivo, así que ninguna de sus tareas corre. Antes, la tarea se detenía con un mensaje vacío. Escribe qué salió mal.
+
+- **Un secreto escrito en el archivo es un error en cualquier lugar.** Antes, solo lo eran un valor por defecto y `token: secret = "abc"`. Ahora la revisión también lo rechaza en una llamada, como en `run f token="abc"` o `needs f token=abc`, en un valor nuevo de un `secret` y en un `list … add`. Lee el secreto de un [`env`](/es/reference/env-input/) o de un programa, y pasa el nombre: `run f token=${TOKEN}`. Un texto vacío, `""`, sigue siendo correcto. El error muestra su mensaje, y no la línea. Mira [`secret`](/es/reference/secret/).
+
+- **`run ./build.sh on error { … }` es un error.** Antes, el programa recibía las palabras `on` y `error`, y el bloque corría también cuando todo salía bien. Abre el bloque del comando y escribe [`on error`](/es/reference/on-error/) dentro de él. Lo mismo vale para `on exit`. Si el programa necesita esas palabras, escríbelas entre comillas.
+
+- **`run f -- x` es un error cuando la función `f` no usa [`@args`](/es/reference/args/),** como ya lo era para una tarea. Antes, la función no recibía las palabras después de `--`. Quítalas, o léelas con `@args` en la función.
 
 ## Cambió
 
-[`dale --check`](/es/reference/command/#--check) tiene tres advertencias nuevas. Una advertencia no detiene una tarea.
+[`dale --check`](/es/reference/command/#--check) tiene diez advertencias nuevas. Una advertencia no detiene una tarea.
 
 - **Para una salida que se vuelve secreto demasiado tarde,** como en `answer = run ./login.sh` y después `token: secret = answer`. Si el programa falla, su salida aparece. La advertencia da la línea correcta.
 - **Para un patrón que empieza con `/`,** como en `folder "." glob "/dist/*"`. La búsqueda empieza en la carpeta, y no en la raíz del disco. Escribe `glob "dist/*"`.
 - **Para un `*` en la ruta de [`exists`](/es/reference/file-exists/),** como en `file "dist/*.js" exists`. Ahí, `*` es solo una letra del nombre, así que la respuesta es casi siempre no. Escribe `files = folder "dist" glob "*.js"`.
+- **Para `file "node_modules" exists`,** cuando `node_modules` es una carpeta. La respuesta siempre es no. Escribe [`folder "node_modules" exists`](/es/reference/folder-exists/). También encuentra un `folder … exists` sobre un archivo.
+- **Para un [`confirm`](/es/reference/confirm/#cuándo-llega-la-pregunta) que pregunta demasiado tarde.** Con `needs migrate`, un `print` y después `confirm`, la tarea `migrate` se ejecuta antes de la pregunta. Para preguntar primero, escribe `confirm` arriba de `needs`.
+- **Para un valor por defecto que no sirve.** Con `env CI: text = ""` y `param ci: yes or no = CI`, cada llamada se detiene en una computadora sin `CI`. Escribe `env CI: yes or no = no`. También aparece cuando la variable del valor por defecto tiene una opción que el `param` no acepta, como `demo` en `env X: staging or demo = staging`.
+- **Para una ruta dentro de un [`in`](/es/reference/in/)** que solo existe desde la carpeta del proyecto, como en el primer punto de [Qué se rompe](#qué-se-rompe).
+- **Para la carpeta de un [`in`](/es/reference/in/) que no existe,** como en `in "wbe" run build`. Solo aparece si la línea seguro se ejecuta y ningún paso de arriba puede crear la carpeta.
+- **Para una palabra que también es el nombre de un valor,** como en `needs push image=image`. Pasa la palabra `image`. Solo aparece si la línea ya tiene un valor `image`: en un `needs`, un `param` o un `env` de la tarea. Para el valor, escribe [`image=${image}`](/es/reference/needs-value/#qué-valores-puedes-pasar).
+- **Para un valor que la otra tarea no acepta,** como en `needs build target=${target}`, cuando `target` puede ser `demo` y `build` solo acepta `staging` o `production`.
+
+La advertencia sobre una función dentro de un `in` ya no existe, porque ahora la función se ejecuta en esa carpeta.
+
+Dos llamadas de `dale` también responden de otra manera:
+
+- **[`--dry-run`](/es/reference/command/#--dry-run) se detiene cuando un `text` como `env API_TOKEN: text` no tiene valor,** igual que la ejecución. En la tarea `deploy`, el error es `deploy needs the environment variable API_TOKEN`. La 0.1.1 mostraba el plan, porque tomaba el nombre por un secreto.
+- **Para un nombre de tarea equivocado de una o dos letras,** dale ya no intenta adivinar un nombre parecido. Indica ejecutar `dale --help`.
 
 ## Corregido
 
@@ -90,43 +121,120 @@ Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuev
 
 - `dale --check` daba un error cuando un `if` elige un valor, como `place = "production"` de un lado y `place = "staging"` del otro, y una función recibe `place`.
 - Una [opción entre varias](/es/reference/choice/) puede ser una palabra de dale, como en `param when: now or later = now` y en `if mode is run`.
+- [`in "web" run build`](/es/reference/in-run/) funciona cuando `build` es una función.
 - [`@output`](/es/reference/output/) funciona en un `in` dentro del bloque del comando.
 - El valor por defecto de un `param` puede ser un `env` que la tarea declara arriba.
+- Las comillas que dicen lo mismo valen: una opción, como en `if target is "production"`, un `yes` o `no`, y un programa, como en `if program "git" exists`.
+- Un bloque con un solo paso puede quedar en una línea, como en `if watch { print "on" }` y `run ./build.sh { timeout 5m }`.
+- Un [`else`](/es/reference/else/) puede ir en la línea debajo del `}`.
+- Una lista puede ocupar varias líneas, y puede tener una coma después del último elemento.
+- [`help`](/es/reference/help/) puede ir después de un `param`, de un `env` o de un `needs`. Sigue yendo antes del primer paso.
+- Una tarea que no está lista no detiene a las otras. Una tarea sin pasos o un valor que nadie usa es un error de `dale --check` y de una llamada que necesita esa tarea, y cualquier otra llamada sigue y [lo dice en una línea](/es/reference/command/#--check).
+- Una pregunta dentro de `( )` puede ocupar varias líneas, como en `if (ready and` y `watch) {`.
+- Una opción puede tener [números y puntos](/es/reference/choice/#opciones-con-números), como en `param node: 18 or 20` y `t3.micro`.
+- Una [función puede preguntar](/es/reference/confirm/#en-una-función) con `confirm`. dale todavía pregunta antes de empezar, si sabe que la pregunta llega.
+- Un [`env NAME: type`](/es/reference/env-input/) puede ir en un `if`. La variable puede faltar si ese lado no se ejecuta.
+- Una función puede recibir la variable de quien la llama, como con `env STAGE = "demo"` arriba de `run show`. En la 0.1.1, la llamada todavía necesitaba `STAGE` desde afuera.
+- El `on error` de `tag = run git describe` puede [dar el valor](/es/reference/on-error/#un-valor-para-cuando-falla), como en `tag = "dev"`.
 
 ### Sí o no
 
-- `true` y `1` cuentan como sí, y `false` y `0` como no, en cada valor que llega a un [`yes or no`](/es/reference/yes-no/). Así, `CI=true` funciona en `param ci: yes or no = CI` y en `run build fast=${CI}`, que eran un error. Después de `env FAST: yes or no`, la línea `env FAST = "true"` contaba como no, sin avisar.
+- `true` y `1` cuentan como sí, y `false` y `0` como no, en un valor de afuera o de una llamada que llega a un [`yes or no`](/es/reference/yes-no/). Así, `CI=true` funciona en `param ci: yes or no = CI` y en `run build fast=${CI}`, que eran un error. Después de `env FAST: yes or no`, la línea `env FAST = "true"` contaba como no, sin avisar.
 
 ### El motivo de una falla
 
-- Un [`check`](/es/reference/check/) en una función muestra por qué falló el último intento, también si el `timeout` de la llamada termina antes. También muestra la última salida si el tiempo corta un intento que no escribió nada.
+- Un [`check`](/es/reference/check/) en una función muestra por qué falló el último intento, también si el `timeout` de la llamada termina antes.
 - Si un paso de un `on error` falla, el error también dice la primera falla.
-- Si falta una variable del principio del archivo que solo lee el valor por defecto de otra, dale la nombra antes de empezar.
 - Para `in "web" { run ./build.sh }` sin la carpeta `web`, el error nombra la carpeta, y no el script.
-- En una tarea paralela, la salida de una falla que maneja un `on error` aparece antes de las líneas de ese `on error`. El final la repite, al lado del error, solo si la tarea falla.
+- En una tarea paralela, la salida de una falla aparece antes de las líneas de su `on error`. El final la repite solo si la tarea falla, y no después de un Ctrl-C.
+- Si un `on exit` falla en una tarea paralela cuya falla se maneja, su error aparece una vez, donde ocurre.
+- En GitHub Actions, un `::error` de una tarea paralela que falla cuenta una vez. Antes, dale lo escribía otra vez al final.
 - En un `on error`, `print @output` escribía `nil` cuando el programa no existía o se le acababa el tiempo. Si el primer intento de un `check` nunca terminaba, un `on error` que usa `@output` no se ejecutaba.
 - dale se caía con un `*` después de una ruta larga en un `run`.
+- En tareas paralelas, una letra de una codificación antigua, como Shift-JIS, ya no se lleva el resto de la línea.
+- Una `/` al final de un patrón, como en `folder "build" glob "*/"`, da solo las carpetas, como en un shell. Antes, la lista tenía también los archivos, y un `rm -rf` sobre ella los borraba.
+- `dale --check` ya no pide mover una variable del principio con valor por defecto a la única tarea que la usa, porque los programas de las otras tareas pueden leer el valor.
+- [`folder … glob`](/es/reference/folder-glob/) ya no acorta una ruta con `..`. Después de un enlace, como en `current/../shared`, la ruta más corta era de otro archivo, y un programa podía cambiar o borrar el archivo equivocado.
+- La pregunta de un [`confirm`](/es/reference/confirm/) muestra los signos invisibles de un valor, como `\x1b` o `\u202e`. Antes, los dejaba afuera, y dos archivos con nombres distintos se veían iguales. Un error escribe el salto de línea de un valor como `\n`, así que un valor no puede agregar una línea propia.
+- Un programa recibe en `PWD` la carpeta donde empieza. Antes, `PWD` tenía la carpeta de tu terminal, y un `make` con `$(PWD)` en un `in` trabajaba en la carpeta equivocada.
+- En una carpeta a la que entraste por un enlace, dale encuentra el proyecto de la carpeta real, como hace git. Antes, la misma carpeta podía ejecutar el `tasks.dale` de otro proyecto, según el camino que hiciste.
+- Un error ya no sugiere una línea que también está mal, como `run break` para `break`. Si la palabra correcta llega en una versión siguiente, el error lo dice. La sugerencia para `on error{` y para `rn echo c` ahora también es correcta.
+- El error de un patrón incorrecto que viene de un valor dice dónde está mal el patrón, y por qué.
+- Un error sobre un `$` dice cómo escribir un `$` común.
+- `dale --check` muestra todos los problemas del archivo juntos, en el orden del archivo. Antes, un error como `run b`, cuando `b` es una tarea, ocultaba los otros resultados.
+- Después de palabras incorrectas, el bloque de la línea no da un segundo error por su `}`. Para `needs build on error {`, el error dice que una línea de `needs` tiene una tarea, y que solo un valor va después de su nombre.
+- La advertencia sobre una variable que falta dice `needs it` solo para una tarea que seguro se detiene sin ella, y `may need it` para las otras. Antes, una tarea que solo quizás la necesitaba cambiaba las palabras de todas.
+- Para `print CI` sin una línea como `env CI: text`, el error dice que dale solo lee una variable después de esa línea.
+- Para `run export A=b`, el error dice que `export` es una palabra del shell, y qué tiene dale en su lugar. Lo mismo vale para `exit`, `source` y `set`.
+- Para un script sin una primera línea como `#!/bin/sh`, el error lo dice. Para un script vacío, dice que el archivo está vacío.
+- El error de un `./tool` que falta dentro de un `in` dice desde qué carpeta empieza la ruta, como en `it starts from the folder web`.
+- `run ${p}` con un `p` vacío dice que el nombre del programa está vacío.
+- Para un `in` con una carpeta en la que dale no puede entrar, el error lo dice. Antes, decía que el programa no podía empezar.
+- Si algo borra la carpeta de tu terminal, dale dice que esa carpeta ya no existe.
+- `dale build --help=x` dice que `--help` no acepta un valor.
+- Una `task` o una `function` dentro de una tarea da un solo error, que dice que va al principio del archivo.
+- `if yes {` da un solo error, que dice que una pregunta es sobre un nombre o compara dos valores. `spawn sleep 1` dice que `spawn` llega en la versión 0.2.
+- Las palabras después del `}` de una tarea con un error tienen su propio error. Antes, una línea posterior podía perderse sin un error.
+- `dale --check` dice cuándo una tarea necesita más de 1000 tareas, porque toda llamada rechaza esa tarea. Cuenta la misma tarea con otro valor como otra tarea.
+- `dale --check` revisa una ruta como `./tool` en cada carpeta donde empieza. Antes, `in "web" run ./tool` y `run ./tool` eran un solo programa, así que el error nombraba las dos tareas y además aparecía una línea `ok`. La línea `ok` ahora dice la carpeta.
+- El error de un acento en el nombre de una tarea dice que `-` y `_` también valen. Para un nombre que empieza con un dígito, dice que un nombre empieza con una letra.
 
 ### Detener y limpiar
 
+- Después de un Ctrl-C, un script que llamó a dale también se detiene. Antes, un script con `dale test` y después `dale deploy` seguía con el deploy.
+- Si dos [`on exit`](/es/reference/on-exit/) fallan, cada uno muestra su error. Antes, solo lo mostraba uno.
+- Un Ctrl-C mientras se ejecuta un `on exit` ya no termina en `done`. El resultado dice que la tarea se detuvo.
 - Con `dale deploy | head -1`, un [`on exit`](/es/reference/on-exit/) se ejecuta hasta el final. Antes, un programa suyo podía detenerse en el medio.
 - Cuando dale detiene un programa porque nadie lee la salida, o porque la salida es demasiado grande para guardarla, el programa tiene hasta 5 segundos para limpiar.
 - Después de un Ctrl-Z y `bg`, la terminal sigue con tu shell. Antes, dale la recuperaba cuando terminaba el programa, y el shell podía cerrarse.
+- Un Ctrl-Z donde ningún shell puede continuar dale, como en `docker run -it`, ya no la congela. Antes, un Ctrl-C después de eso no hacía nada.
+- Un Ctrl-C o `SIGTERM` detiene dale también cuando una tubería con nombre está en el lugar de un archivo de su caché. Antes, dale esperaba la tubería.
+- Después de un Ctrl-Z y `fg`, una pregunta aparece de nuevo.
 
 ### Secretos
 
-- Si una tarea marca un secreto, dale también lo oculta en una salida que guardó antes de la marca y que todavía no mostró.
-- Cuando un `timeout` o una señal cortaba una salida en medio de un secreto, su comienzo podía aparecer. Ahora se convierte en `***` en la salida que muestra dale. Una caída de un programa en Windows también cuenta como corte.
+- Si `tasks.dale` es un enlace a un archivo privado fuera del proyecto, como un `.env`, dale no muestra ninguna de sus líneas. Antes, un error podía mostrarlas.
+- dale también oculta un secreto en una salida de antes de la marca, si todavía no mostró esa salida.
+- Cuando un `timeout` o una señal cortaba una salida en medio de un secreto, su comienzo podía aparecer. Ahora se convierte en `***` en la salida que muestra dale.
 - dale no sugiere un comando con un secreto adentro. Antes, escribía `***` en el comando, que entonces no funcionaba.
-- `dale --check` también da la advertencia del nombre cuando un nombre que ya existe, como `api_key`, recibe la salida de un programa.
+- Un error ya no acorta una ruta con un secreto adentro, porque una parte del secreto podía quedar.
+- Un secreto sigue oculto cuando una función lo lee como `text`.
+- Una variable que una función llamada declara `secret` ahora queda oculta también en la tarea que la llama, aunque la tarea la declare como `text`. Si la tarea escribe su valor en el archivo, como en `env TOKEN: text = "abc"`, eso es un error.
+- Cuando una línea con el nombre de un secreto tiene un error, el error no muestra ninguna parte de la línea. Da el archivo, la línea, la columna y el mensaje, con `***` en lugar de cada parte que viene de tu archivo, y ninguna sugerencia. Una línea que escribe un secreto en el archivo da el error `a secret has no written value` de la misma forma. Antes, otro error de esa línea podía mostrar el valor. Una línea solo con nombres, como `"Bearer ${TOKEN}"`, mantiene su propio error.
 
 ### El plan
 
+- [`--dry-run`](/es/reference/command/#--dry-run) ya no dice que una tarea espera a otra cuando un `return` arriba del `needs` seguro corre, porque la ejecución tampoco espera. También muestra las tareas en el orden en que se ejecutan.
+- Ya no dice que una tarea espera al empezar cuando un paso de la tarea va arriba de su `needs`. Ese paso se ejecuta antes de las tareas del `needs`.
 - [`--dry-run`](/es/reference/command/#--dry-run) muestra `${MODE}` cuando solo la ejecución sabe el valor de una variable, como una que cambia un `on error`. Antes, podía mostrar el valor antiguo.
+- Dice `continues if it fails` al lado de un comando cuyo `on error` deja seguir la tarea. La línea del resultado entonces dice cuántas fallas se manejaron.
+- Dice `replaces the one from outside` al lado de un `env` que toma el lugar de una variable de tu terminal o del pipeline.
+- Dice `may need the environment variable` si solo algunos caminos hasta una línea le dan un valor correcto a la variable, o si puede quedar un valor incorrecto de afuera. Antes, lo descubrías en medio de la tarea.
+- Muestra solo las líneas que pueden ejecutarse. Una línea debajo de una función que siempre termina en `fail` no aparece.
+- Muestra la línea del `needs` de una tarea que ejecuta una línea arriba de él, incluso un `print` que no aparece. Así, el plan muestra dónde ocurre la espera.
+- Rechaza `run b` cuando `b` es una tarea, con el error de la ejecución y el código de salida 2. Antes, mostraba el plan y terminaba con 0.
+- Muestra una línea como `mode = "fast"` dentro de un `if` cuya respuesta solo conoce la ejecución, cuando una línea de abajo muestra `${mode}`. Antes, nada explicaba el nombre. Si ese valor va a un secreto, la línea muestra `***`, y un `param` del tipo `secret` nunca muestra un valor conocido.
+
+### La pantalla
+
+- En un `for` dentro de un `for`, la línea del elemento de afuera, como `▸ x 1 of 2`, aparece antes de las líneas del de adentro. Antes, aparecía después de ellas, o no aparecía.
+- En el texto simple, como con `--plain` o en una pipeline, cada tarea mantiene un solo número en su contador, como el `4` en `▸ publish 4 of 4`. Los números siguen el orden en que empiezan las tareas.
+- Una tarea cuya dependencia falló ahora también falla, como en `publish   failed   because build failed`. Antes, aparecía como `skipped`, como si no tuviera nada que hacer. El código de salida no cambia, y `--dry-run` dice `fails because build fails`.
+
+### En Windows
+
+- dale encuentra un programa que viene de la Microsoft Store, como `winget`.
+- Una carpeta entre comillas en el `PATH` funciona, también con un `;` en el nombre.
+- El instalador avisa cuando otro dale está primero en el `PATH`.
+
+### Tareas al mismo tiempo
+
+- Cuando un [`needs parallel`](/es/reference/needs-parallel/) empieza, dale ya cuenta la CPU que usan tus otros programas.
+- Cuando una tarea espera CPU o memoria, dale lo dice al empezar y cada 30 segundos. Antes, escribía una línea en cada cambio.
 
 ## Límites conocidos
 
 - **`dale --check` no encuentra todos los secretos.** Mira el nombre de un `text`, y una salida que una línea posterior da directamente a un secreto. No sabe qué hay dentro de un valor.
-- **Un `run` común todavía puede mostrar un secreto,** porque el programa escribe directamente en la terminal o en el log. Mira [lo que dale no oculta](/es/reference/secret/#lo-que-dale-no-oculta).
+- **Un programa todavía puede mostrar un secreto.** En un `run` común, escribe directamente en la terminal o en el log. En los otros pasos, dale oculta cada secreto que reconoce, como ayuda, y no como garantía. Mira [lo que dale no oculta](/es/reference/secret/#lo-que-dale-no-oculta).
 
 Los [otros límites de la 0.1.1](/es/blog/dale-0-1-1/#límites-conocidos) siguen valiendo. Si algo no funciona, [informa del problema](https://github.com/is-equal/dale/issues).

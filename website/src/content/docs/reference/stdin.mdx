@@ -1,7 +1,6 @@
 ---
 title: "stdin"
 description: "Gives a text to the input of a program, such as a token that must not appear in the command."
-example: "words/stdin.dale"
 forms:
   - |-
     run COMMAND {
@@ -11,11 +10,11 @@ forms:
   - 'stdin "TEXT ${NAME}"'
   - 'stdin file "PATH"'
 rules:
-  - 'It is the first line in the block of a `run`, before `stdout`, `timeout` and `on error`, and only once.'
+  - 'It goes in the block of a `run`, before its steps, and only once. With `stdout`, `timeout` and `on error`, the order is free.'
   - 'It takes a text, a number, a version or JSON, and adds nothing to the end. A list goes with one item per line. `nil` is an error.'
   - 'A `secret` does not appear in the command, in the plan or in an error.'
   - '`stdin file` takes a file of any size, or a device such as `/dev/null`. A folder and a named pipe are an error.'
-  - 'It also goes in a `check`, before `interval`. Each try gets the text from the start.'
+  - 'It also goes in a `check`. Each try gets the text from the start.'
   - 'It does not go in `spawn`, in the `run` of a function or in `NAME = run`.'
 aliases: ["pipe", "|", "<<<", "heredoc", "--password-stdin", "standard input", "input", "echo | ", "docker login"]
 ---
@@ -28,13 +27,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task login {
-  env REGISTRY_TOKEN: secret
-  run docker login --username ci --password-stdin registry.example {
-    stdin REGISTRY_TOKEN
-  }
-}
+```dale file="words/stdin/basic-example.dale"
 ```
 
 - **1** Defines the task `login`.
@@ -87,24 +80,20 @@ A program that reads everything from its input, usually after an option of its o
 
 It does not answer questions. For a program that asks several, such as `npm init`, use a plain `run` and answer on the keyboard, or use the option of the program that skips the questions, such as `--yes`. `sudo` and `ssh` ask for a password directly on the terminal, so `stdin` does not answer them.
 
-If the program needs a line break at the end, write it in the text: `stdin "${name}\n"`.
+If the program needs a line break at the end, write it in the text: `stdin "${name}\n"`. In a shell script, each `$` of the shell needs a `\`: see [a `$` that is only text](/reference/long-text/#a--that-is-only-text).
 
 ## The most common mistake
 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-REGISTRY_TOKEN | run docker login --password-stdin
+```dale fragment file="wrong/words/stdin/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-run docker login --password-stdin {
-  stdin REGISTRY_TOKEN
-}
+```dale fragment file="pieces/words/stdin/most-common-mistake.dale"
 ```
 
 </Column>
@@ -124,17 +113,7 @@ tasks.dale:1:16  error: | is not part of the language
 
 <LineByLine>
 
-```dale
-task apply {
-  param target: staging or production
-  manifest = run kubectl kustomize infra/${target}
-  run kubectl apply --filename - {
-    stdin manifest
-    on error {
-      fail "The cluster refused the change"
-    }
-  }
-}
+```dale file="words/stdin/everyday-use.dale"
 ```
 
 - **1** Defines the task `apply`.
@@ -153,12 +132,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a o
 
 <LineByLine>
 
-```dale
-task restore {
-  run docker compose exec -T db psql --username app {
-    stdin file "backup.sql"
-  }
-}
+```dale file="words/stdin/file.dale"
 ```
 
 - **1** Defines the task `restore`.
@@ -181,14 +155,7 @@ dale sends the file as it is, also when it is large. If the file does not exist,
 
 ## Keep the answer
 
-```dale fragment
-run curl --fail --json @- https://api.example.com/pulls {
-  stdin payload
-  on error {
-    fail "The API refused the pull request"
-  }
-  print @output
-}
+```dale fragment file="pieces/words/stdin/keep-answer.dale"
 ```
 
 `stdin` and [`@output`](/reference/output/) go in the same block: the first one is what curl reads, and the other is what it answers. To build a `payload` like this one, see [`json { }`](/reference/json-new/).

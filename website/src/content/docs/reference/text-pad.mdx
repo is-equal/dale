@@ -1,7 +1,6 @@
 ---
 title: "text pad"
 description: "Fills a text up to a size, on the left or on the right, for example with leading zeros."
-example: "words/text-pad.dale"
 forms:
   - "NAME = text VALUE pad left 4 with \"0\""
   - "NAME = text VALUE pad right 12 with \" \""
@@ -22,12 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task label {
-  param build: number
-  tag = text build pad left 4 with "0"
-  print "build-${tag}"
-}
+```dale file="words/text-pad/basic-example.dale"
 ```
 
 - **1** Defines the task `label`.
@@ -69,15 +63,13 @@ Here the file has `with "00"`. The size already says how many zeros go in. Nothi
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-tag = text build pad 4 with "0"
+```dale fragment file="wrong/words/text-pad/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-tag = text build pad left 4 with "0"
+```dale fragment file="pieces/words/text-pad/most-common-mistake.dale"
 ```
 
 </Column>
@@ -97,14 +89,7 @@ On the right, 42 would become `4200`. So `pad` asks you to say the side.
 
 <LineByLine>
 
-```dale
-task release {
-  last: number = file "build.txt" read
-  next = last + 1
-  tag = text next pad left 4 with "0"
-  run docker build --tag my-app:build-${tag} .
-  file "build.txt" write "${next}\n"
-}
+```dale file="words/text-pad/everyday-use.dale"
 ```
 
 - **1** Defines the task `release`.
@@ -124,15 +109,7 @@ In this example: [`task`](/reference/task/), [`name: number =`](/reference/numbe
 
 <LineByLine>
 
-```dale
-task sizes {
-  files = folder "dist" glob "*.js"
-  for path in files {
-    size = file path size
-    column = text path pad right 24 with " "
-    print "${column}${size}"
-  }
-}
+```dale file="words/text-pad/together-other-words.dale"
 ```
 
 - **1** Defines the task `sizes`.

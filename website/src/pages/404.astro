@@ -7,6 +7,7 @@ import { base, locales } from '~/address.mjs'
 import Button from '~/components/Button.astro'
 import { localeOfPath } from '~/missing-page.mjs'
 import missingPageCode from '~/missing-page.mjs?raw'
+import { whatIsNew } from '~/release.mjs'
 
 // The page is one for the three languages. Without JavaScript, it shows the three texts.
 const texts = {
@@ -17,6 +18,7 @@ const texts = {
     learn: 'Learn',
     reference: 'Reference',
     search: 'Search',
+    news: whatIsNew.root,
   },
   'pt-br': {
     title: 'Página não encontrada',
@@ -25,6 +27,7 @@ const texts = {
     learn: 'Aprender',
     reference: 'Referência',
     search: 'Pesquisar',
+    news: whatIsNew['pt-br'],
   },
   es: {
     title: 'Página no encontrada',
@@ -33,6 +36,7 @@ const texts = {
     learn: 'Aprender',
     reference: 'Referencia',
     search: 'Buscar',
+    news: whatIsNew.es,
   },
 }
 
@@ -75,8 +79,9 @@ const frontmatter = {
       ))
     }
   </div>
-  {/* Inline, because the language and the address must be there before the page shows. */}
-  <script is:inline set:html={missingPageCode.replace(/^export /gm, '')} />
+  {/* Inline, because the language and the address must be there before the page shows. Nothing makes it smaller, so its
+    comments stay out here. */}
+  <script is:inline set:html={missingPageCode.replace(/^ *\/\*\*[\s\S]*?\*\/\n/gm, '').replace(/^export /gm, '')} />
   <script is:inline>
     try {
       const root = document.querySelector('.missing')
@@ -109,11 +114,13 @@ const frontmatter = {
         document.documentElement.lang = document.querySelector('main').lang = langs[locale]
         document.title = document.title.replace(texts.root.title, text.title)
         document.querySelector('h1').textContent = text.title
-        for (const link of document.querySelectorAll('.bar .title, nav.sections a')) {
+        for (const link of document.querySelectorAll('.bar .title, .bar .release, nav.sections a')) {
           link.href = home + link.getAttribute('href').slice(base.length + 1)
           const key = Object.keys(texts.root).find((name) => texts.root[name] === link.dataset.text)
           if (key) link.dataset.text = link.textContent = text[key]
         }
+        const release = document.querySelector('.bar .release')
+        release.setAttribute('aria-label', release.getAttribute('aria-label').replace(texts.root.news, text.news))
         const search = document.querySelector('site-search')
         search.dataset.translations = JSON.stringify({ placeholder: text.search })
         const button = search.querySelector('[data-open-modal]')
@@ -130,7 +137,7 @@ const frontmatter = {
   [data-waits] body {
     visibility: hidden;
   }
-  /* The banner and the note of the footer are in English only here. */
+  /* The note of the footer is only in English here. */
   main p[data-pagefind-ignore] {
     display: none;
   }

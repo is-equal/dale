@@ -2,7 +2,7 @@
 title: "program … exists"
 description: "Revisa si un programa está instalado, o da su ruta completa."
 rules:
-  - 'Escribe el nombre sin comillas, como después de `run`. Para un valor, escribe `${name}`.'
+  - 'Escribe el nombre como después de `run`. Con comillas también funciona, y nada cambia. Para un valor, escribe `${name}`.'
   - '`exists` puede ir dentro de un `if`, y da sí o no.'
   - '`path` da la ruta completa, como texto. Un programa que falta detiene la tarea.'
   - 'Busca solo programas, nunca una `function` del proyecto.'
@@ -21,15 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task lint {
-  if program shellcheck exists {
-    run shellcheck deploy.sh
-  } else {
-    print "Install shellcheck to check the script"
-  }
-  run npx eslint src
-}
+```dale file="words/program/basic-example.dale"
 ```
 
 - **1** Define la tarea `lint`.
@@ -74,29 +66,23 @@ La tarea ya dice qué hacer sin `shellcheck`. Por eso, dale no lo busca antes de
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-if program "docker" exists {
-  run docker compose pull
-}
+```dale fragment file="wrong/words/program/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-if program docker exists {
-  run docker compose pull
-}
+```dale fragment file="pieces/words/program/most-common-mistake.dale"
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:12  error: the name of a program has no quotes
+tasks.dale:1:4  error: exists needs program before docker
 
-  if program "docker" exists {
-             ^^^^^^^^
+  if docker exists {
+     ^^^^^^^^^^^^^
   did you mean: program docker exists
 ```
 
@@ -104,20 +90,7 @@ tasks.dale:1:12  error: the name of a program has no quotes
 
 <LineByLine>
 
-```dale
-function container-tool {
-  for tool in ["docker", "podman"] {
-    if program ${tool} exists {
-      return tool
-    }
-  }
-  fail "Install Docker or Podman"
-}
-
-task build {
-  tool = run container-tool
-  run ${tool} build --tag my-app .
-}
+```dale file="words/program/first-installed.dale"
 ```
 
 - **1** Define la función `container-tool`, que solo usan las tareas.
@@ -139,12 +112,7 @@ Esta forma está planeada para la versión <FeatureVersion of="/reference/progra
 
 <LineByLine>
 
-```dale
-task versions {
-  where = program node path
-  print "Using ${where}"
-  run node --version
-}
+```dale file="words/program/full-path.dale"
 ```
 
 - **1** Define la tarea `versions`.
@@ -166,11 +134,7 @@ Si el programa falta, la tarea se detiene en esa línea, con `node is not instal
 
 <LaterWords of="nil" />
 
-```dale fragment
-where = program node path default nil
-if where is nil {
-  print "Node is not installed"
-}
+```dale fragment file="pieces/words/program/full-path.dale"
 ```
 
 En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`${name}`](/es/reference/value/).

@@ -1,7 +1,6 @@
 ---
 title: "file sha256"
 description: "Calculates the checksum of a file, to know whether a download is the right one."
-example: "words/file-sha256.dale"
 forms:
   - 'NAME = file "PATH" sha256'
 rules:
@@ -19,15 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task verify {
-  published = file "tool.tar.gz.sha256" read
-  wanted = text published extract /^([0-9a-f]+)/
-  hash = file "tool.tar.gz" sha256
-  if hash is not wanted {
-    fail "The download is not the file that the author published"
-  }
-}
+```dale file="words/file-sha256/basic-example.dale"
 ```
 
 - **1** Defines the task `verify`.
@@ -71,17 +62,13 @@ In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-hash = file "tool.tar.gz" sha256
-if hash is "9F86D081…" {
+```dale fragment file="wrong/words/file-sha256/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-hash = file "tool.tar.gz" sha256
-if hash is "9f86d081…" {
+```dale fragment file="pieces/words/file-sha256/most-common-mistake.dale"
 ```
 
 </Column>
@@ -100,17 +87,7 @@ Many projects publish a file with one line for each download:
 
 <LineByLine>
 
-```dale
-task verify-linux {
-  sums = file "checksums.txt" read
-  found = text sums find "tool-linux-amd64.tar.gz"
-  line = list found item 0
-  wanted = text line extract /^([0-9a-f]+)/
-  hash = file "tool-linux-amd64.tar.gz" sha256
-  if hash is not wanted {
-    fail "The download is not the file that the author published"
-  }
-}
+```dale file="words/file-sha256/file-many-checksums.dale"
 ```
 
 - **1** Defines the task `verify-linux`.

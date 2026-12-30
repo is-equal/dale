@@ -1,7 +1,6 @@
 ---
 title: "Build before publishing"
 description: "I want to always publish a version that is new and tested."
-example: "recipes/build-first.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,22 +11,7 @@ You need: `npm`, and `docker` signed in to your image server. Here, its address 
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production = staging
-  needs build target=${target}
-  run docker push registry.example/my-app:${target}
-}
-
-task build {
-  param target: staging or production
-  needs test
-  run docker build --tag registry.example/my-app:${target} .
-}
-
-task test {
-  run npm test
-}
+```dale file="recipes/build-first/example.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -69,11 +53,11 @@ $ dale publish
 tasks.dale:14:3  error: npm failed with exit code 1
 
 test                     failed
-build target=staging     skipped
-publish target=staging   skipped
+build target=staging     failed   because test failed
+publish target=staging   failed   because build failed
 ```
 
-`test` failed, so `build` and `publish` were skipped.
+`test` failed, so `build` and `publish` failed too. Their steps did not run.
 
 </Column>
 </Columns>

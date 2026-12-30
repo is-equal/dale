@@ -6,7 +6,7 @@ tableOfContents: false
 aliases: ["0.1.2", "release notes", "changelog"]
 ---
 
-This version fixes defects of 0.1.1, and the language has no new word. To update, [install dale](/install/) again. Then run `dale --check` before your first task, because a value that 0.1.1 hid by its name can now appear. The check runs nothing.
+This version fixes defects of 0.1.1, and the language has no new word. To update, [install dale](/install/) again. Before your first task, run `dale --check`, and look at each `in` and at the names in your file. A function that you call in an `in` now runs in another folder, and a value that 0.1.1 hid by its name can now appear. The check runs nothing.
 
 ## What breaks
 
@@ -26,36 +26,44 @@ task deploy {
 }
 */}
 
+- **Everything inside an [`in`](/reference/in/) now runs in its folder,** as a `cd` that ends with the block. In 0.1.1, only a program that you wrote in the block did. A function that you call, `file`, `folder`, `stdin file` and an inner `in` started in the main folder of the project.
+
+  **Look first at the functions that delete, move or publish.** In this file, 0.1.1 deleted `dist`. Now it deletes `web/dist`:
+
+  ```dale fragment file="pieces/blog/dale-0-1-2/breaks-task-release.dale"
+  ```
+
+  To keep the old folder, write it: `in "${@root}" run clean`, or `in "${@root}" { … }` for several lines. For a file, write `"${@root}/version.txt"`. An inner `in` adds up: `in "a" { in "b" { … } }` runs in `a/b`.
+
+  Then run `dale --check`. For a path that exists only from the main folder, it gives a warning with the path that works now. It cannot find these, so look at each `in` of your file:
+  - A program without a path in a function, such as `rm` above, because dale does not know what the program does.
+  - A path that exists in both folders, such as `VERSION`, `package.json` or `folder "."`.
+  - A line below a program or a `needs`, because these could create the path.
+  - A folder or a path with a value that only the call knows, such as a parameter in `in "web/${app}"`.
+
+  **Why it changed:** with two rules in one block, the same path meant one file for a program and another one for `file`.
+
 - **Only the type [`secret`](/reference/secret/) hides a value.** 0.1.1 also hid a `text` with a name such as `API_TOKEN`. Now its value appears on the screen and in the log, if you do not mark it. Write the type:
 
-  ```dale fragment
-  # Before
-  env API_TOKEN: text
-
-  # After
-  env API_TOKEN: secret
+  ```dale fragment file="pieces/blog/dale-0-1-2/breaks-env-api-token-1.dale"
   ```
 
   For the output of a program, write `secret` in the line of the `run`:
 
-  ```dale fragment
-  # Before
-  env API_TOKEN = run ./login.sh
-
-  # After
-  api_token: secret = run ./login.sh
-  env API_TOKEN = api_token
+  ```dale fragment file="pieces/blog/dale-0-1-2/breaks-env-api-token-2.dale"
   ```
 
-  `dale --check` lists each name of a `text` in an `env` or a `param`, and of the output of a program, that has `TOKEN`, `SECRET`, `PASSWORD` or `KEY` as a whole word. It says what to write:
+  `dale --check` lists each name of a `text` in an `env` or a `param`, and of the output of a program, that is a widely known name of a secret, such as `GITHUB_TOKEN` or `API_TOKEN`. It says what to write:
 
   ```terminal
   tasks.dale:2:7  warning: API_TOKEN has the type text, so its value appears
-    Cause: only the type secret hides a value, and this name has TOKEN
+    Cause: only the type secret hides a value, and this is a common name for a secret
     Next: if nobody may see it, write env API_TOKEN: secret
   ```
 
-  **Why it changed:** no list of names is complete. 0.1.1 knew these four words, but it showed a `DATABASE_URL` with a password inside. A protection that works only for some names makes you trust it for all. The [warning](/reference/secret/#the-most-common-mistake) knows only these words too, so look at your other names, and mark each value that nobody may see. A variable with options, as in `env API_KEY: staging or production`, gets no warning, and the error of a wrong value now shows it.
+  **Why it changed:** no list of names is complete. 0.1.1 hid each name with the word `TOKEN`, `SECRET`, `PASSWORD` or `KEY`. So it hid a `CACHE_KEY`, which is no secret, and it showed a `DATABASE_URL` with a password inside. A protection that works only for some names makes you trust it for all.
+
+  **The [warning](/reference/secret/#the-most-common-mistake) does not find every name that 0.1.1 hid.** It knows only exact names, so `DEPLOY_TOKEN` gives none, and its value now appears. Look for the four words in your file, and write `secret` for each value that nobody may see.
 
 - **The output of a program that fails appears in more places.** When a task keeps the output, as in `report = run ./test.sh`, 0.1.1 could hide why the program failed. It showed only the exit code in a task of [`needs parallel`](/reference/needs-parallel/), or when the block of the command uses [`@output`](/reference/output/). Now the output comes before the error:
 
@@ -78,27 +86,50 @@ task deploy {
     Cause: TARGET accepts staging, production
   ```
 
-  Inside a function, the error comes at the call, because a step above it can change the value.
+  Inside a function, it also comes before the first step, if dale already knows the value. If only a step above the call gives it, the error comes at the call.
 
   Write a default that fits, as in `env TARGET: staging or production = staging`. If any value is right, write the type `text`.
 
-  It also goes for a new value. After `env MODE: dev or prod`, the line [`env MODE = "prodd"`](/reference/env-define/#a-variable-with-a-type) is an error, and 0.1.1 went on with the wrong value. An empty text, `""`, is still right in every type. After `MODE = kind`, `MODE` keeps its own options, and not the ones of `kind`. So `if MODE is test` is an error if `MODE` has no `test`. Add the option to the type of the variable, or take the question out. A value of `kind` that `MODE` does not have stops the task at that line. If the two have no option in common, `dale --check` already finds it.
+  It also goes for a new value. After `env MODE: dev or prod`, the line [`env MODE = "prodd"`](/reference/env-define/#a-variable-with-a-type) is an error, and 0.1.1 went on with the wrong value. An empty text, `""`, is still right in every type.
+
+  A new value brings no new options. After `MODE = kind`, the question `if MODE is test` is an error if `MODE` has no `test`. Add the option to the type of `MODE`.
 
 - **Some errors come before the first step, and not in the middle.** Install the program or set the variable that the error names:
   - Two functions can declare the same variable, one with a default and one without. If the task surely runs both, dale asks for the variable before the start.
   - If a function runs a program for each word after `--`, the program must be installed before the start.
 
-- **An empty value stops the task in two more places:**
+- **An empty value stops the task in three more places:**
   - `--token=` is an error for a `param token: secret`, because a pipeline gives an empty text for a secret that nobody created. If the secret can be missing, write `param token: secret = ""`.
   - An empty pattern in [`folder … glob`](/reference/folder-glob/) is an error. Before, it found nothing, and the task ended as done. To get everything in the folder, write `glob "*"`.
+  - `fail ""` is an error of the file, so no task of it runs. Before, the task stopped with an empty message. Write what went wrong.
+
+- **A secret written in the file is an error in each place.** Before, only a default and `token: secret = "abc"` were. Now the check also refuses it in a call, as in `run f token="abc"` or `needs f token=abc`, in a new value of a `secret` and in a `list … add`. Read it from an [`env`](/reference/env-input/) or from a program, and give the name: `run f token=${TOKEN}`. An empty text, `""`, is still right. The error shows its message, and not the line. See [`secret`](/reference/secret/).
+
+- **`run ./build.sh on error { … }` is an error.** Before, the program got the words `on` and `error`, and the block ran also after a success. Open the block of the command, and write [`on error`](/reference/on-error/) inside it. The same goes for `on exit`. If the program needs these words, write them in quotes.
+
+- **`run f -- x` is an error when the function `f` does not use [`@args`](/reference/args/),** as it already was for a task. Before, the function did not get the words after `--`. Remove them, or read them with `@args` in the function.
 
 ## Changed
 
-[`dale --check`](/reference/command/#--check) has three new warnings. A warning does not stop a task.
+[`dale --check`](/reference/command/#--check) has ten new warnings. A warning does not stop a task.
 
 - **For an output that becomes a secret too late,** as in `answer = run ./login.sh` and then `token: secret = answer`. If the program fails, its output appears. The warning gives the right line.
 - **For a pattern that starts with `/`,** as in `folder "." glob "/dist/*"`. The search starts at the folder, and not at the root of the disk. Write `glob "dist/*"`.
 - **For a `*` in the path of [`exists`](/reference/file-exists/),** as in `file "dist/*.js" exists`. There, `*` is only a letter of the name, so the answer is almost always no. Write `files = folder "dist" glob "*.js"`.
+- **For `file "node_modules" exists`,** when `node_modules` is a folder. The answer is always no. Write [`folder "node_modules" exists`](/reference/folder-exists/). It also finds a `folder … exists` about a file.
+- **For a [`confirm`](/reference/confirm/#when-the-question-comes) that asks too late.** With `needs migrate`, a `print` and then `confirm`, the task `migrate` runs before the question. To ask first, write `confirm` above `needs`.
+- **For a default that does not fit.** With `env CI: text = ""` and `param ci: yes or no = CI`, each call stops on a computer without `CI`. Write `env CI: yes or no = no`. It also comes when the variable of the default has an option that the `param` does not accept, as `demo` in `env X: staging or demo = staging`.
+- **For a path inside an [`in`](/reference/in/)** that exists only from the main folder of the project, as in the first item of [What breaks](#what-breaks).
+- **For the folder of an [`in`](/reference/in/) that does not exist,** as in `in "wbe" run build`. It comes only if the line surely runs and no step above it can create the folder.
+- **For a word that is also the name of a value,** as in `needs push image=image`. It passes the word `image`. It comes only if the line already has a value `image`: for a `needs`, a `param` or an `env` of the task. For the value, write [`image=${image}`](/reference/needs-value/#which-values-you-can-pass).
+- **For a value that the other task does not accept,** as in `needs build target=${target}`, when `target` can be `demo` and `build` takes only `staging` or `production`.
+
+The warning about a function inside an `in` is gone, because the function now runs in that folder.
+
+Two calls of `dale` also answer in another way:
+
+- **[`--dry-run`](/reference/command/#--dry-run) stops when a `text` such as `env API_TOKEN: text` has no value,** as the run does. In the task `deploy`, the error is `deploy needs the environment variable API_TOKEN`. 0.1.1 showed the plan, because it took the name for a secret.
+- **For a wrong name of a task with one or two letters,** dale no longer guesses a near name. It tells you to run `dale --help`.
 
 ## Fixed
 
@@ -106,43 +137,120 @@ task deploy {
 
 - `dale --check` gave an error when an `if` chooses a value, as `place = "production"` on one side and `place = "staging"` on the other, and a function gets `place`.
 - A [choice](/reference/choice/) can use a word of dale as an option, as in `param when: now or later = now` and `if mode is run`.
+- [`in "web" run build`](/reference/in-run/) works when `build` is a function.
 - [`@output`](/reference/output/) works in an `in` inside the block of the command.
 - The default of a `param` can be an `env` that the task declares above it.
+- Quotes that say the same are right: an option, as in `if target is "production"`, a `yes` or `no`, and a program, as in `if program "git" exists`.
+- A block with one step can stay on one line, as in `if watch { print "on" }` and `run ./build.sh { timeout 5m }`.
+- An [`else`](/reference/else/) can be in the line below the `}`.
+- A list can take several lines, and a comma can follow its last item.
+- [`help`](/reference/help/) can come after a `param`, an `env` or a `needs`. It still goes before the first step.
+- A task that is not finished does not stop the others. A task without a step or a value that nothing uses is an error of `dale --check` and of a call that needs that task, and any other call goes on and [says so in one line](/reference/command/#--check).
+- A question inside `( )` can take several lines, as in `if (ready and` and `watch) {`.
+- An option of a choice can have [digits and dots](/reference/choice/#options-with-numbers), as in `param node: 18 or 20` and `t3.micro`.
+- A [function can ask](/reference/confirm/#in-a-function) with `confirm`. dale still asks before the start, if it knows that the question comes.
+- An [`env NAME: type`](/reference/env-input/) can go in an `if`. The variable can be missing if that side does not run.
+- A function can get its variable from its caller, as with `env STAGE = "demo"` above `run show`. In 0.1.1, the call still needed `STAGE` from outside.
+- The `on error` of `tag = run git describe` can [give the value](/reference/on-error/#a-value-for-when-it-fails), as in `tag = "dev"`.
 
 ### Yes or no
 
-- `true` and `1` count as yes, and `false` and `0` as no, in each value that comes to a [`yes or no`](/reference/yes-no/). So `CI=true` works in `param ci: yes or no = CI` and in `run build fast=${CI}`, which were an error. After `env FAST: yes or no`, the line `env FAST = "true"` counted as no in silence.
+- `true` and `1` count as yes, and `false` and `0` as no, in a value from outside or from a call that comes to a [`yes or no`](/reference/yes-no/). So `CI=true` works in `param ci: yes or no = CI` and in `run build fast=${CI}`, which were an error. After `env FAST: yes or no`, the line `env FAST = "true"` counted as no in silence.
 
 ### The reason of a failure
 
-- A [`check`](/reference/check/) in a function shows why its last try failed, also if the `timeout` of the call ends first. It shows the last output too if the time cuts a try that wrote nothing.
+- A [`check`](/reference/check/) in a function shows why its last try failed, also if the `timeout` of the call ends first.
 - If a step of an `on error` fails, the error also says the first failure.
-- If a variable of the top is missing, and only the default of another one reads it, dale names it before the start.
 - For `in "web" { run ./build.sh }` without the folder `web`, the error names the folder, and not the script.
-- In a parallel task, the output of a failure that an `on error` handles appears before the lines of that `on error`. The end repeats it beside the error only if the task fails.
+- In a parallel task, the output of a failure appears before the lines of its `on error`. The end repeats it only if the task fails, and not after a Ctrl-C.
+- If an `on exit` fails in a parallel task whose failure is handled, its error appears once, where it happens.
+- On GitHub Actions, an `::error` of a parallel task that fails counts once. Before, dale wrote it again at the end.
 - In an `on error`, `print @output` wrote `nil` when the program was missing or ran out of time. If the first try of a `check` never ended, an `on error` that uses `@output` did not run.
 - dale crashed on a `*` after a long path in a `run`.
+- In parallel tasks, a letter of an old encoding, such as Shift-JIS, no longer takes the rest of its line away.
+- A `/` at the end of a pattern, as in `folder "build" glob "*/"`, gives only the folders, as in a shell. Before, the list had the files too, and `rm -rf` over it deleted them.
+- `dale --check` no longer asks to move a variable of the top with a default into the only task that uses it, because the programs of the other tasks can read it.
+- [`folder … glob`](/reference/folder-glob/) no longer shortens a path with a `..`. After a link, as in `current/../shared`, the shorter path was of another file, and a program could change or delete the wrong one.
+- The question of a [`confirm`](/reference/confirm/) shows the invisible signs of a value, such as `\x1b` or `\u202e`. Before, it left them out, and two files with different names looked the same. An error writes a line break of a value as `\n`, so a value cannot add a line of its own.
+- A program gets in `PWD` the folder where it starts. Before, `PWD` had the folder of your terminal, and a `make` with `$(PWD)` in an `in` worked in the wrong folder.
+- In a folder that you entered through a link, dale finds the project of the real folder, as git does. Before, the same folder could run the `tasks.dale` of another project, depending on how you got there.
+- An error no longer suggests a line that is wrong too, such as `run break` for `break`. If the right word comes in a later version, the error says so. The suggestion for `on error{` and for `rn echo c` is now right too.
+- The error of a wrong pattern that comes from a value says where the pattern is wrong, and why.
+- An error about a `$` says how to write a plain one.
+- `dale --check` shows all the problems of the file together, in the order of the file. Before, an error such as `run b`, when `b` is a task, hid the other results.
+- After wrong words, the block of the line gives no second error for its `}`. For `needs build on error {`, the error says that a line of `needs` has one task, and that only a value comes after its name.
+- The warning about a missing variable says `needs it` only for a task that surely stops without it, and `may need it` for the others. Before, one task that only may need it changed the words for all.
+- For `print CI` without a line such as `env CI: text`, the error says that dale reads a variable only after that line.
+- For `run export A=b`, the error says that `export` is a word of the shell, and what dale has in its place. The same goes for `exit`, `source` and `set`.
+- For a script without a first line such as `#!/bin/sh`, the error says so. For an empty script, it says that the file is empty.
+- The error of a missing `./tool` inside an `in` says from which folder the path starts, as in `it starts from the folder web`.
+- `run ${p}` with an empty `p` says that the name of the program is empty.
+- For an `in` with a folder that dale cannot enter, the error says so. Before, it said that the program cannot start.
+- If something deletes the folder of your terminal, dale says that this folder does not exist any more.
+- `dale build --help=x` says that `--help` takes no value.
+- A `task` or a `function` inside a task gives one error, which says that it goes at the top of the file.
+- `if yes {` gives one error, which says that a question asks about a name or compares two values. `spawn sleep 1` says that `spawn` comes in version 0.2.
+- Words after the `}` of a task with an error get their own error. Before, a later line could be lost without an error.
+- `dale --check` says when a task needs more than 1000 tasks, because each call refuses such a task. It counts the same task with another value as another task.
+- `dale --check` checks a path such as `./tool` in each folder where it starts. Before, `in "web" run ./tool` and `run ./tool` were one program, so the error named both tasks and an `ok` line came too. The `ok` line now names the folder.
+- The error of an accent in the name of a task says that `-` and `_` are allowed too. For a name that starts with a digit, it says that a name starts with a letter.
 
 ### Stop and clean up
 
+- After a Ctrl-C, a script that called dale stops too. Before, a script with `dale test` and then `dale deploy` went on with the deploy.
+- If two [`on exit`](/reference/on-exit/) fail, each one shows its error. Before, only one did.
+- A Ctrl-C while an `on exit` runs no longer ends in `done`. The result says that the task stopped.
 - With `dale deploy | head -1`, an [`on exit`](/reference/on-exit/) runs to its end. Before, a program in it could stop in the middle.
 - When dale stops a program because nobody reads the output, or because the output is too big to keep, the program has up to 5 seconds to clean up.
 - After a Ctrl-Z and `bg`, the terminal stays with your shell. Before, dale took it back when the program ended, and the shell could close.
+- A Ctrl-Z where no shell can continue dale, as in `docker run -it`, no longer freezes it. Before, a Ctrl-C did nothing after that.
+- One Ctrl-C or `SIGTERM` stops dale also when a named pipe is in the place of a file of its cache. Before, dale waited for the pipe.
+- After a Ctrl-Z and `fg`, a question appears again.
 
 ### Secrets
 
-- If a task marks a secret, dale also hides it in an output that it kept from before the mark and did not show yet.
-- When a `timeout` or a signal cut an output in the middle of a secret, its start could appear. Now it becomes `***` in the output that dale shows. A crash on Windows counts as a cut too.
+- If `tasks.dale` is a link to a private file outside of the project, such as a `.env`, dale shows none of its lines. Before, an error could show them.
+- dale also hides a secret in an output from before the mark, if it did not show that output yet.
+- When a `timeout` or a signal cut an output in the middle of a secret, its start could appear. Now it becomes `***` in the output that dale shows.
 - dale suggests no command with a secret in it. Before, it wrote `***` in the command, which then did not work.
-- `dale --check` also gives the warning of the name when an existing name, such as `api_key`, gets the output of a program.
+- An error no longer shortens a path that has a secret in it, because a part of the secret could stay.
+- A secret stays hidden when a function reads it as a `text`.
+- A variable that a called function declares `secret` is now hidden in the task that calls it too, also when the task declares it as a `text`. If the task writes its value in the file, as in `env TOKEN: text = "abc"`, that is an error.
+- When a line that names a secret has a mistake, the error shows no part of the line. It gives the file, the line, the column and the message, with `***` in place of each part that comes from your file, and no suggestion. A line that writes a secret in the file gives the error `a secret has no written value` in the same way. Before, another error of that line could show the value. A line with only names, as `"Bearer ${TOKEN}"`, keeps its own error.
 
 ### The plan
 
+- [`--dry-run`](/reference/command/#--dry-run) no longer says that a task waits for another one when a `return` above the `needs` surely runs, because the run does not wait either. It also shows the tasks in the order in which they run.
+- It no longer says that a task waits at its start when a step of the task comes above its `needs`. That step runs before the needed tasks.
 - [`--dry-run`](/reference/command/#--dry-run) shows `${MODE}` when only the run knows the value of a variable, such as one that an `on error` changes. Before, it could show the old value.
+- It says `continues if it fails` beside a command whose `on error` lets the task go on. The result line then says how many failures were handled.
+- It says `replaces the one from outside` beside an `env` that takes the place of a variable of your terminal or pipeline.
+- It says `may need the environment variable` if only some ways to a line give the variable a right value, or a wrong value from outside can stay. Before, you learned it in the middle of the task.
+- It shows only the lines that can run. A line below a function that always ends in `fail` does not appear.
+- It shows the `needs` line of a task that runs a line above it, even a `print` that does not appear. So the plan shows where the wait happens.
+- It refuses `run b` when `b` is a task, with the error of the run and the exit code 2. Before, it showed the plan and ended with 0.
+- It shows a line such as `mode = "fast"` inside an `if` whose answer only the run knows, when a later line shows `${mode}`. Before, nothing explained the name. If that value goes to a secret, the line shows `***`, and a `param` of type `secret` never shows a known value.
+
+### The screen
+
+- In a `for` inside a `for`, the line of the outer item, such as `▸ x 1 of 2`, comes before the lines of the inner one. Before, it came after them, or not at all.
+- In plain text, as with `--plain` or in a pipeline, each task keeps one number in its counter, as `4` in `▸ publish 4 of 4`. The numbers follow the order in which the tasks begin.
+- A task whose need failed now fails too, as in `publish   failed   because build failed`. Before, it appeared as `skipped`, as if it had nothing to do. The exit code does not change, and `--dry-run` says `fails because build fails`.
+
+### On Windows
+
+- dale finds a program that comes from the Microsoft Store, such as `winget`.
+- A folder in quotes in the `PATH` works, also with a `;` in its name.
+- The installer says when another dale comes first in the `PATH`.
+
+### Tasks at the same time
+
+- When a [`needs parallel`](/reference/needs-parallel/) starts, dale already counts the CPU that your other programs use.
+- When a task waits for CPU or memory, dale says it at the start and every 30 seconds. Before, it wrote a line at each change.
 
 ## Known limits
 
 - **`dale --check` does not find every secret.** It looks at the name of a `text`, and at an output that a later line gives directly to a secret. It does not know what is inside a value.
-- **A plain `run` can still show a secret,** because the program writes straight to the terminal or to the log. See [what dale does not hide](/reference/secret/#what-dale-does-not-hide).
+- **A program can still show a secret.** In a plain `run`, it writes straight to the terminal or to the log. In the other steps, dale hides each secret that it recognizes, as a help and not as a guarantee. See [what dale does not hide](/reference/secret/#what-dale-does-not-hide).
 
 The [other limits of 0.1.1](/blog/dale-0-1-1/#known-limits) still apply. If something does not work, [report the problem](https://github.com/is-equal/dale/issues).

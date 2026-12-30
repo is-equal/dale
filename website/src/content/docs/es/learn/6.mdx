@@ -14,9 +14,9 @@ exercise:
   hint: "Al salir, en inglés, es `on exit`."
   solution: "on exit {"
   answers:
-    - match: "on exit \\{"
+    - match: "on exit ?\\{"
       right: true
-      output: "File      ok, 1 task"
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "`on exit` vale para éxito, error y Ctrl-C."
     - match: "on error \\{"
       output: |-
@@ -29,8 +29,8 @@ exercise:
     - match: "on (fail|failure) \\{"
       output: |-
         tasks.dale:2:3  error: this block does not exist
-          Cause: the block for the end of a task is on exit
-      explain: "Aunque existiera, la base seguiría en ejecución cuando todo saliera bien."
+          Cause: the block for a failure is on error, inside the { } of one command
+      explain: "`on error` pertenece a un solo comando, y la base también seguiría en ejecución cuando todo saliera bien."
     - match: "on exit"
       output: |-
         tasks.dale:2:3  error: on exit has no {
@@ -39,8 +39,6 @@ exercise:
             ^^^^^^^
           Cause: a block opens with { at the end of the line
       explain: "Faltó la llave que abre el bloque."
-    - match: 'on exit\{'
-      explain: "Las palabras están bien. Solo faltó el espacio antes de `{`."
     - match: 'on exit ?(:|do|then)'
       explain: "Las palabras están bien. El bloque se abre con `{`, como la tarea."
     - match: '(on_exit|on-exit|onexit|exit) ?\{'
@@ -51,6 +49,7 @@ exercise:
       output: |-
         tasks.dale:2:3  error: this block does not exist
           Cause: the block for the end of a task is on exit
+          did you mean: on exit {
       explain: "La idea es esa, pero aquí la palabra es otra."
 ---
 
@@ -64,20 +63,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine new="2-11">
 
-```dale
-task test {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  check docker compose exec db pg_isready --host localhost {
-    timeout 1m
-    on error {
-      fail "The database did not start"
-    }
-  }
-  run npm test
-}
+```dale file="learn/6/example.dale"
 ```
 
 - **1** Define la tarea `test`.

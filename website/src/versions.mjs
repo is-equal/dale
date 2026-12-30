@@ -1,6 +1,16 @@
 // The versions, in order, in the three languages: what a released one has, and the plan of the others.
 // A word that no version lists belongs to the first one, so a new word needs no line here.
+
+/**
+ * @typedef {import('./address.mjs').Texts} Texts
+ * @typedef {{ label: Texts, href?: Texts }} Feature
+ * @typedef {{ id: string, status: keyof typeof statuses, name: Texts, goal: Texts, words: string[], features: Feature[] }} Version
+ */
+
+/** @type {(root: string, pt: string, es: string) => Texts} */
 const inEach = (root, pt, es) => ({ root, 'pt-br': pt, es })
+
+/** @type {(label: Texts, href?: string | Texts) => Feature} */
 const feature = (label, href) => ({ label, href: typeof href === 'string' ? inEach(href, href, href) : href })
 
 // The text of a tag comes before the number of the version.
@@ -17,6 +27,7 @@ export const statuses = {
 
 const systems = inEach('/reference/rules/#macos-linux-and-windows', '/reference/rules/#macos-linux-e-windows', '/reference/rules/#macos-linux-y-windows')
 
+/** @type {Version[]} */
 export const versions = [
   {
     id: '0.1',

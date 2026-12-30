@@ -1,7 +1,6 @@
 ---
 title: "folder temporary"
 description: "Creates an empty folder that dale deletes at the end of the task."
-example: "words/folder-temporary.dale"
 forms:
   - 'NAME = folder temporary'
 rules:
@@ -21,12 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task chart {
-  work = folder temporary
-  run ./export-sales --out ${work}/sales.csv
-  run ./draw ${work}/sales.csv --out chart.png
-}
+```dale file="words/folder-temporary/basic-example.dale"
 ```
 
 - **1** Defines the task `chart`.
@@ -70,15 +64,13 @@ The folder is already deleted when you read this error.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-folder temporary
+```dale fragment file="wrong/words/folder-temporary/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-work = folder temporary
+```dale fragment file="pieces/words/folder-temporary/most-common-mistake.dale"
 ```
 
 </Column>
@@ -98,14 +90,7 @@ Without a name, no step can find the folder.
 
 <LineByLine>
 
-```dale
-task bundle {
-  work = folder temporary
-  run npx esbuild src/app.js --bundle --outfile=${work}/app.js
-  run ./check-bundle ${work}/app.js
-  file "public/app.js" delete
-  file "${work}/app.js" copy to "public/app.js"
-}
+```dale file="words/folder-temporary/everyday-use.dale"
 ```
 
 - **1** Defines the task `bundle`.
@@ -123,19 +108,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file de
 
 <LineByLine>
 
-```dale
-function download {
-  param url: text
-  work = folder temporary
-  path = "${work}/download"
-  run curl --fail --location --output ${path} ${url}
-  return path
-}
-
-task import-sales {
-  sales = run download url=https://downloads.example/sales.csv
-  run ./import ${sales}
-}
+```dale file="words/folder-temporary/together-other-words.dale"
 ```
 
 - **1** Defines the function `download`.

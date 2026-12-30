@@ -20,11 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task start {
-  time = now "utc"
-  print "Started at ${time}"
-}
+```dale file="words/now/basic-example.dale"
 ```
 
 - **1** Define a tarefa `start`.
@@ -68,15 +64,13 @@ Aqui o arquivo tem `now "date"`, um formato que não existe. Nada rodou.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-time = now
+```dale fragment file="wrong/words/now/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-time = now "utc"
+```dale fragment file="pieces/words/now/most-common-mistake.dale"
 ```
 
 </Column>
@@ -96,11 +90,7 @@ Escolha um dos formatos.
 
 <LineByLine>
 
-```dale
-task backup {
-  stamp = now "file"
-  run pg_dump --file backup-${stamp}.sql my-app
-}
+```dale file="words/now/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `backup`.
@@ -117,15 +107,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task check-backup {
-  last: number = file "last-backup.txt" read
-  time = now "seconds"
-  age = time - last
-  if age > 86400 {
-    fail "The last backup is more than one day old"
-  }
-}
+```dale file="words/now/much-time-has-passed.dale"
 ```
 
 - **1** Define a tarefa `check-backup`.
@@ -147,12 +129,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`name: number =`](/pt-br/refer
 
 <LineByLine>
 
-```dale
-task deploy {
-  start = now "utc"
-  run docker push registry.example/my-app:latest
-  file "history.log" append "${start} published\n"
-}
+```dale file="words/now/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `deploy`.

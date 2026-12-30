@@ -11,13 +11,7 @@ Você precisa de: `docker`, com login feito no servidor de imagens. Aqui, o ende
 
 <LineByLine>
 
-```dale
-task publish {
-  help "Sends the image"
-  param target: staging or production = staging
-  run docker tag my-app registry.example/my-app:${target}
-  run docker push registry.example/my-app:${target}
-}
+```dale file="recipes/choose-target/example.dale"
 ```
 
 - **1** Define a tarefa `publish`.

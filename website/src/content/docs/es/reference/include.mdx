@@ -18,12 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-include "release.dale"
-
-task test {
-  run npm test
-}
+```dale file="words/include/tasks.dale"
 ```
 
 - **1** Trae las tareas del archivo `"release.dale"`.
@@ -69,23 +64,13 @@ tasks.dale:3:6  error: the task test already exists
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-task test {
-  run npm test
-}
-
-include "release.dale"
+```dale fragment file="wrong/words/include/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-include "release.dale"
-
-task test {
-  run npm test
-}
+```dale fragment file="pieces/words/include/most-common-mistake.dale"
 ```
 
 </Column>
@@ -105,9 +90,7 @@ tasks.dale:5:1  error: include comes after a task
 
 <LineByLine>
 
-```dale
-include "tasks/web.dale"
-include "tasks/api.dale"
+```dale file="words/include/everyday-use.dale"
 ```
 
 - **1** Trae las tareas del archivo `"tasks/web.dale"`.
@@ -121,20 +104,12 @@ Los nombres tienen que ser diferentes en todos los archivos: tareas, funciones y
 
 El archivo `tasks/lib.dale` guarda la función:
 
-```dale fragment
-function compose {
-  run docker compose --file compose.test.yaml ${@args...}
-}
+```dale fragment file="pieces/words/include/share-function-function-compose.dale"
 ```
 
 El archivo `tasks.dale` la usa:
 
-```dale fragment
-include "tasks/lib.dale"
-
-task start {
-  run compose -- up --detach
-}
+```dale fragment file="pieces/words/include/share-function-include-tasks-lib.dale"
 ```
 
 También vienen los valores del principio del archivo incluido. Si algo falla ahí, el error muestra el nombre de ese archivo:
@@ -154,13 +129,7 @@ tasks/lib.dale:2:3  error: docker failed with exit code 1
 
 <LineByLine>
 
-```dale
-include "tasks/docker.dale"
-
-task publish {
-  needs image
-  run docker push registry.example/my-app:latest
-}
+```dale file="words/include/together-other-words.dale"
 ```
 
 - **1** Trae las tareas del archivo `"tasks/docker.dale"`.

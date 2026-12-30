@@ -1,7 +1,6 @@
 ---
 title: "Build up the options bit by bit"
 description: "I want a report for a few days, and the full version only when the data exists."
-example: "recipes/build-arguments.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,19 +11,7 @@ You need: a program of your own named `report`, in the main folder of the projec
 
 <LineByLine>
 
-```dale
-task report {
-  help "Writes the sales report"
-  param days: number = 7
-  param full: yes or no = no
-  pieces = ["--days", "${days}"]
-  has_sales = file "sales.csv" exists
-  if full and has_sales {
-    list pieces add "--full"
-  }
-  run ./report ${pieces...}
-  file "last-report.txt" write "${days} days\n"
-}
+```dale file="recipes/build-options/example.dale"
 ```
 
 - **1** Defines the task `report`.

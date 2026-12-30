@@ -1,7 +1,6 @@
 ---
 title: "@pipe"
 description: "Holds what another program or a file gives to dale, as in `helm template my-app | dale apply`."
-example: "words/pipe.dale"
 forms:
   - |-
     run COMMAND {
@@ -27,12 +26,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task apply {
-  run kubectl apply --filename - {
-    stdin @pipe
-  }
-}
+```dale file="words/pipe/basic-example.dale"
 ```
 
 - **1** Defines the task `apply`.
@@ -75,20 +69,13 @@ The `-` belongs to `kubectl`, not to dale. Each program has its own way to read 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-task show {
-  print "Received ${@pipe}"
-}
+```dale fragment file="wrong/words/pipe/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-task show {
-  content = @pipe
-  print "Received ${content}"
-}
+```dale fragment file="pieces/words/pipe/most-common-mistake.dale"
 ```
 
 </Column>
@@ -109,12 +96,7 @@ A name keeps the content, so you can use it many times: in a text, in an `if` or
 
 <LineByLine>
 
-```dale
-task restore {
-  run docker compose exec -T db psql --username app {
-    stdin @pipe
-  }
-}
+```dale file="words/pipe/restore-backup.dale"
 ```
 
 - **1** Defines the task `restore`.
@@ -133,12 +115,7 @@ The person chooses the file, and it goes straight to `psql`, so its size does no
 
 <LineByLine>
 
-```dale
-task publish {
-  token: secret = @pipe
-  env NODE_AUTH_TOKEN = "${token}"
-  run npm publish
-}
+```dale file="words/pipe/secret-password-manager.dale"
 ```
 
 - **1** Defines the task `publish`.

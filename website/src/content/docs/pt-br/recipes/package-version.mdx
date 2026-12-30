@@ -12,13 +12,7 @@ Você precisa de: `docker` com login feito no servidor de imagens. Aqui, o ender
 
 <LineByLine>
 
-```dale
-task publish {
-  help "Pushes the image with the version from package.json"
-  app_version = json file "package.json" get "version"
-  run docker tag my-app registry.example/my-app:${app_version}
-  run docker push registry.example/my-app:${app_version}
-}
+```dale file="recipes/package-version/example.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -35,9 +29,7 @@ O build da imagem `my-app` já precisa estar feito. Para mudar a versão no arqu
 
 A versão está num arquivo que não é JSON, como `pyproject.toml` ou `Cargo.toml`? Ponha estas duas linhas no lugar da linha 3. Elas usam [`file read`](/pt-br/reference/file-read/) e [`text extract`](/pt-br/reference/text-extract/):
 
-```dale fragment
-content = file "pyproject.toml" read
-app_version = text content extract /^version = "([^"]+)"/m
+```dale fragment file="pieces/recipes/package-version/example.dale"
 ```
 
 <Columns>

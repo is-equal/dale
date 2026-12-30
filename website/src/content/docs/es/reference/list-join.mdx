@@ -17,12 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task deploy {
-  param apps: list of text
-  names = list apps join ", "
-  print "Deploying ${names}"
-}
+```dale file="words/list-join/basic-example.dale"
 ```
 
 - **1** Define la tarea `deploy`.
@@ -64,15 +59,13 @@ Aquí el archivo tiene `param apps: text`, sin `list of`. Un texto no tiene elem
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-names = list apps join
+```dale fragment file="wrong/words/list-join/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-names = list apps join ", "
+```dale fragment file="pieces/words/list-join/most-common-mistake.dale"
 ```
 
 </Column>
@@ -92,12 +85,7 @@ dale no adivina qué va entre los elementos. Escríbelo, incluso cuando es solo 
 
 <LineByLine>
 
-```dale
-task image {
-  param systems: list of text = ["linux/amd64", "linux/arm64"]
-  all = list systems join ","
-  run docker buildx build --platform ${all} --tag my-app .
-}
+```dale file="words/list-join/everyday-use.dale"
 ```
 
 - **1** Define la tarea `image`.
@@ -115,13 +103,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task todo {
-  notes = file "notes.txt" read
-  found = text notes find "TODO"
-  lines = list found join "\n"
-  file "todo.txt" write "${lines}\n"
-}
+```dale file="words/list-join/together-other-words.dale"
 ```
 
 - **1** Define la tarea `todo`.

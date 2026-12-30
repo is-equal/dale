@@ -35,8 +35,7 @@ En dale, eso es lo normal. El primer error detiene la tarea, y un nombre equivoc
 name="$1"
 ```
 
-```dale fragment
-param name: text
+```dale fragment file="pieces/from-bash-or-make/bash-param-name-text.dale"
 ```
 
 El parámetro tiene nombre y tipo, y aparece en la ayuda. [`param`](/es/reference/param/)
@@ -52,8 +51,7 @@ case "$env" in
 esac
 ```
 
-```dale fragment
-param target: staging or production
+```dale fragment file="pieces/from-bash-or-make/bash-param-target-staging.dale"
 ```
 
 Un valor fuera de la lista se rechaza antes del primer paso. [`a or b`](/es/reference/choice/)
@@ -66,8 +64,7 @@ Un valor fuera de la lista se rechaza antes del primer paso. [`a or b`](/es/refe
 if [ "$env" = production ]; then
 ```
 
-```dale fragment
-if target is production {
+```dale fragment file="pieces/from-bash-or-make/bash-if-target-production.dale"
 ```
 
 Una opción va sin comillas. Si no está en la lista, es un error antes del primer paso. [`is, is not`](/es/reference/is/)
@@ -80,8 +77,7 @@ Una opción va sin comillas. Si no está en la lista, es un error antes del prim
 npx playwright test "$@"
 ```
 
-```dale fragment
-run npx playwright test ${@args...}
+```dale fragment file="pieces/from-bash-or-make/bash-run-npx-playwright.dale"
 ```
 
 Es lo que la persona escribe después de `--`. [`@args`](/es/reference/args/)
@@ -94,8 +90,7 @@ Es lo que la persona escribe después de `--`. [`@args`](/es/reference/args/)
 version="$(git describe)"
 ```
 
-```dale fragment
-app_version = run git describe
+```dale fragment file="pieces/from-bash-or-make/bash-app-version-run.dale"
 ```
 
 El valor es el texto que escribió el programa. Si el comando falla, la tarea se detiene. [`run`](/es/reference/run/)
@@ -108,9 +103,7 @@ El valor es el texto que escribió el programa. Si el comando falla, la tarea se
 echo "$API_URL"
 ```
 
-```dale fragment
-env API_URL: text
-print API_URL
+```dale fragment file="pieces/from-bash-or-make/bash-env-api-url.dale"
 ```
 
 La tarea declara lo que lee del entorno. [`env NAME: type`](/es/reference/env-input/)
@@ -138,9 +131,7 @@ El archivo va en la llamada, porque cambia con el entorno. dale solo toma los no
 echo "${TAG:-latest}"
 ```
 
-```dale fragment
-env TAG: text = "latest"
-print TAG
+```dale fragment file="pieces/from-bash-or-make/bash-env-tag-text.dale"
 ```
 
 El valor por defecto también reemplaza una variable vacía, como `:-`. [`env NAME: type`](/es/reference/env-input/)
@@ -153,8 +144,7 @@ El valor por defecto también reemplaza una variable vacía, como `:-`. [`env NA
 export PORT=3000
 ```
 
-```dale fragment
-env PORT = "3000"
+```dale fragment file="pieces/from-bash-or-make/bash-env-port-3000.dale"
 ```
 
 Vale para los comandos que vienen después. [`env NAME = value`](/es/reference/env-define/)
@@ -167,8 +157,7 @@ Vale para los comandos que vienen después. [`env NAME = value`](/es/reference/e
 export PATH="$PWD/node_modules/.bin:$PATH"
 ```
 
-```dale fragment
-env PATH prepend "node_modules/.bin"
+```dale fragment file="pieces/from-bash-or-make/bash-env-path-prepend.dale"
 ```
 
 La carpeta parte de la carpeta del proyecto, y dale escribe el separador de cada sistema. [`env PATH prepend`](/es/reference/env-path/)
@@ -181,8 +170,7 @@ La carpeta parte de la carpeta del proyecto, y dale escribe el separador de cada
 rm -rf ~/.my-app
 ```
 
-```dale fragment
-folder "${@home}/.my-app" delete
+```dale fragment file="pieces/from-bash-or-make/bash-folder-my-app.dale"
 ```
 
 `@home` es lo que `~` y `$HOME` indican en Bash, y también funciona en Windows. dale pregunta antes de borrar fuera del proyecto. [`@home`](/es/reference/home/)
@@ -195,11 +183,10 @@ folder "${@home}/.my-app" delete
 cd web && npm test
 ```
 
-```dale fragment
-in "web" run npm test
+```dale fragment file="pieces/from-bash-or-make/bash-web-run-npm.dale"
 ```
 
-La carpeta vale solo para ese comando. [`in … run`](/es/reference/in-run/)
+La carpeta vale solo para ese comando. [`in … run`](/es/reference/in-run/) Para varias líneas, [`in`](/es/reference/in/) con un bloque funciona como un `cd` que termina con el bloque.
 
 </Equal>
 
@@ -209,8 +196,7 @@ La carpeta vale solo para ese comando. [`in … run`](/es/reference/in-run/)
 docker pull postgres:17 > /dev/null
 ```
 
-```dale fragment
-quiet run docker pull postgres:17
+```dale fragment file="pieces/from-bash-or-make/bash-quiet-run-docker.dale"
 ```
 
 Si el programa falla, aparece toda su salida. [`quiet`](/es/reference/quiet/)
@@ -223,13 +209,10 @@ Si el programa falla, aparece toda su salida. [`quiet`](/es/reference/quiet/)
 trap 'docker compose down' EXIT
 ```
 
-```dale fragment
-on exit {
-  run docker compose down
-}
+```dale fragment file="pieces/from-bash-or-make/bash-exit-1.dale"
 ```
 
-Puede tener varios pasos y usar valores. [`on exit`](/es/reference/on-exit/)
+Puede usar valores. Escribe uno para cada cosa que limpiar, porque un paso que falla detiene su bloque. [`on exit`](/es/reference/on-exit/)
 
 </Equal>
 
@@ -240,8 +223,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 ```
 
-```dale fragment
-work = folder temporary
+```dale fragment file="pieces/from-bash-or-make/bash-work-folder-temporary.dale"
 ```
 
 dale borra la carpeta al final de la tarea, así que no hay `trap`. Para un archivo temporal, usa un nombre dentro de ella, como `"${work}/data.csv"`. [`folder temporary`](/es/reference/folder-temporary/)
@@ -254,10 +236,7 @@ dale borra la carpeta al final de la tarea, así que no hay `trap`. Para un arch
 trap 'echo "Ended with $?"' EXIT
 ```
 
-```dale fragment
-on exit {
-  print "Ended with ${@exit_code}"
-}
+```dale fragment file="pieces/from-bash-or-make/bash-exit-2.dale"
 ```
 
 Dentro de `on exit`, `@exit_code` es el código de salida de la tarea. [`@exit_code`](/es/reference/exit-code/)
@@ -271,8 +250,7 @@ echo "There is no .env file" >&2
 exit 1
 ```
 
-```dale fragment
-fail "There is no .env file"
+```dale fragment file="pieces/from-bash-or-make/bash-fail-there-no.dale"
 ```
 
 Detiene la tarea, y el código de salida es 1. [`fail`](/es/reference/fail/)
@@ -285,12 +263,7 @@ Detiene la tarea, y el código de salida es 1. [`fail`](/es/reference/fail/)
 ./deploy.sh || { echo "failed"; exit 1; }
 ```
 
-```dale fragment
-run ./deploy.sh {
-  on error {
-    fail "The deploy failed"
-  }
-}
+```dale fragment file="pieces/from-bash-or-make/bash-run-deploy-sh.dale"
 ```
 
 Detenerse ya es el comportamiento por defecto. El bloque sirve para explicar la falla o deshacer algo antes. [`on error`](/es/reference/on-error/)
@@ -303,12 +276,7 @@ Detenerse ya es el comportamiento por defecto. El bloque sirve para explicar la 
 ./notify.sh || true
 ```
 
-```dale fragment
-run ./notify.sh {
-  on error {
-    print "The message was not sent"
-  }
-}
+```dale fragment file="pieces/from-bash-or-make/bash-run-notify-sh.dale"
 ```
 
 Sin `fail`, la falla se acepta, y la tarea sigue. [`on error`](/es/reference/on-error/)
@@ -322,15 +290,7 @@ grep TODO notes.txt
 [ $? -le 1 ] || exit 1
 ```
 
-```dale fragment
-run grep TODO notes.txt {
-  on error {
-    if @exit_code is not 1 {
-      fail "grep did not work"
-    }
-    print "Nothing to do"
-  }
-}
+```dale fragment file="pieces/from-bash-or-make/bash-run-grep-todo.dale"
 ```
 
 Dentro de `on error`, `@exit_code` es el código de salida de ese comando. [`@exit_code`](/es/reference/exit-code/#el-código-de-salida-de-un-comando)
@@ -343,8 +303,7 @@ Dentro de `on error`, `@exit_code` es el código de salida de ese comando. [`@ex
 if [ -f .env ]; then
 ```
 
-```dale fragment
-if file ".env" exists {
+```dale fragment file="pieces/from-bash-or-make/bash-if-file-env.dale"
 ```
 
 Sin corchetes ni espacios que causan errores. [`file exists`](/es/reference/file-exists/)
@@ -357,8 +316,7 @@ Sin corchetes ni espacios que causan errores. [`file exists`](/es/reference/file
 if command -v docker >/dev/null 2>&1; then
 ```
 
-```dale fragment
-if program docker exists {
+```dale fragment file="pieces/from-bash-or-make/bash-if-program-docker.dale"
 ```
 
 Para la ruta completa, que da `which docker`, escribe `where = program docker path`. [`program … exists`](/es/reference/program/)
@@ -371,8 +329,7 @@ Para la ruta completa, que da `which docker`, escribe `where = program docker pa
 if [ -z "${CI+x}" ]; then
 ```
 
-```dale fragment
-if not env CI exists {
+```dale fragment file="pieces/from-bash-or-make/bash-if-not-env.dale"
 ```
 
 La variable `CI` no está definida. Una variable vacía sí existe. [`env NAME exists`](/es/reference/env-exists/)
@@ -385,8 +342,7 @@ La variable `CI` no está definida. Una variable vacía sí existe. [`env NAME e
 if [ "$(uname -s)" = Darwin ]; then
 ```
 
-```dale fragment
-if @system is macos {
+```dale fragment file="pieces/from-bash-or-make/bash-if-system-macos.dale"
 ```
 
 Para el procesador, que `uname -m` indica, usa [`@system_arch`](/es/reference/system-arch/). [`@system`](/es/reference/system/)
@@ -399,8 +355,7 @@ Para el procesador, que `uname -m` indica, usa [`@system_arch`](/es/reference/sy
 for app in site admin; do
 ```
 
-```dale fragment
-for app in ["site", "admin"] {
+```dale fragment file="pieces/from-bash-or-make/bash-app-site-admin.dale"
 ```
 
 Cada elemento va entre comillas, así que puede tener espacios. [`for … in`](/es/reference/for/)
@@ -413,10 +368,7 @@ Cada elemento va entre comillas, así que puede tener espacios. [`for … in`](/
 [ "$app" = admin ] && continue
 ```
 
-```dale fragment
-if app is "admin" {
-  skip
-}
+```dale fragment file="pieces/from-bash-or-make/bash-if-app-admin.dale"
 ```
 
 Pasa al siguiente elemento del `for`. [`skip`](/es/reference/skip/)
@@ -429,11 +381,10 @@ Pasa al siguiente elemento del `for`. [`skip`](/es/reference/skip/)
 read -p "Sure? " ok
 ```
 
-```dale fragment
-confirm "Updates the live site"
+```dale fragment file="pieces/from-bash-or-make/bash-confirm-updates-live.dale"
 ```
 
-Pregunta una vez, antes de cualquier paso, y muestra el plan. [`confirm`](/es/reference/confirm/)
+Muestra el plan y pregunta una vez. Sin ningún paso arriba, pregunta antes que todo. [`confirm`](/es/reference/confirm/)
 
 </Equal>
 
@@ -443,11 +394,7 @@ Pregunta una vez, antes de cualquier paso, y muestra el plan. [`confirm`](/es/re
 until pg_isready; do sleep 1; done
 ```
 
-```dale fragment
-check pg_isready {
-  interval 1s
-  timeout 1m
-}
+```dale fragment file="pieces/from-bash-or-make/bash-check-pg-isready.dale"
 ```
 
 El `timeout` es obligatorio, para que la tarea nunca quede bloqueada. [`check`](/es/reference/check/)
@@ -460,11 +407,7 @@ El `timeout` es obligatorio, para que la tarea nunca quede bloqueada. [`check`](
 ./api & ./web & wait
 ```
 
-```dale fragment
-spawn {
-  run ./api
-  run ./web
-}
+```dale fragment file="pieces/from-bash-or-make/bash-spawn-1.dale"
 ```
 
 Sin un paso después, la tarea se queda ahí hasta Ctrl-C. Si un programa se cae, dale detiene los demás y avisa cuál fue. [`spawn`](/es/reference/spawn/)
@@ -479,11 +422,7 @@ trap 'kill $(jobs -p)' EXIT
 npm run e2e
 ```
 
-```dale fragment
-spawn {
-  run ./web
-}
-run npm run e2e
+```dale fragment file="pieces/from-bash-or-make/bash-spawn-2.dale"
 ```
 
 La tarea sigue mientras `web` se ejecuta, y dale lo detiene al final. Para quedarte hasta Ctrl-C después de los pasos, termina con [`wait`](/es/reference/wait/).
@@ -496,10 +435,7 @@ La tarea sigue mientras `web` se ejecuta, y dale lo detiene al final. Para queda
 timeout 10m npm test
 ```
 
-```dale fragment
-run npm test {
-  timeout 10m
-}
+```dale fragment file="pieces/from-bash-or-make/bash-run-npm-test.dale"
 ```
 
 dale también termina los programas que inició npm. Cuando se acaba el tiempo, `timeout` sale con 124, y dale, con 1. [`run`](/es/reference/run/#un-límite-de-tiempo)
@@ -512,10 +448,7 @@ dale también termina los programas que inició npm. Cuando se acaba el tiempo, 
 git log --oneline | grep fix
 ```
 
-```dale fragment
-log = run git log --oneline
-fixes = text log find "fix"
-print fixes
+```dale fragment file="pieces/from-bash-or-make/bash-log-run-git.dale"
 ```
 
 El signo `|` no existe aquí. La salida pasa a ser un valor, y buscas en él. [`text find`](/es/reference/text-find/)
@@ -530,10 +463,7 @@ if [[ $tag =~ ^v[0-9]+ ]]; then
 fi
 ```
 
-```dale fragment
-if text tag matches /^v[0-9]+/ {
-  run ./publish.sh
-}
+```dale fragment file="pieces/from-bash-or-make/bash-if-text-tag.dale"
 ```
 
 Un patrón, o regex, va entre dos `/`. [`text matches`](/es/reference/text-matches/)
@@ -546,11 +476,7 @@ Un patrón, o regex, va entre dos `/`. [`text matches`](/es/reference/text-match
 git branch --format='%(refname:short)' | sort
 ```
 
-```dale fragment
-all = run git branch --format "%(refname:short)"
-names = text all lines
-sorted = list names sort
-print sorted
+```dale fragment file="pieces/from-bash-or-make/bash-all-run-git-1.dale"
 ```
 
 Ordena una lista, y no las líneas de un texto. [`list … sort`](/es/reference/list-sort/)
@@ -565,10 +491,7 @@ if printf '%s\n' "${tags[@]}" | grep -qxF "$tag"; then
 fi
 ```
 
-```dale fragment
-if list tags contains tag {
-  fail "${tag} already exists"
-}
+```dale fragment file="pieces/from-bash-or-make/bash-if-list-tags.dale"
 ```
 
 Compara el elemento entero. [`list … contains`](/es/reference/list-contains/)
@@ -583,10 +506,7 @@ for i in {1..5}; do
 done
 ```
 
-```dale fragment
-for i in 1 to 5 {
-  run ./load-test.sh ${i}
-}
+```dale fragment file="pieces/from-bash-or-make/bash-i-1-5.dale"
 ```
 
 Los dos números cuentan. [`for … in`](/es/reference/for/#repetir-un-número-de-veces)
@@ -602,12 +522,7 @@ See the site.
 EOF
 ```
 
-```dale fragment
-notes = """
-Version ${app_version}
-See the site.
-"""
-file "notes.md" write "${notes}\n"
+```dale fragment file="pieces/from-bash-or-make/bash-notes.dale"
 ```
 
 Un texto de varias líneas va entre tres comillas. [`"""text"""`](/es/reference/long-text/)
@@ -620,10 +535,7 @@ Un texto de varias líneas va entre tres comillas. [`"""text"""`](/es/reference/
 pg_dump my-app > backup.sql
 ```
 
-```dale fragment
-run pg_dump my-app {
-  stdout file "backup.sql"
-}
+```dale fragment file="pieces/from-bash-or-make/bash-run-pg-dump.dale"
 ```
 
 Si `pg_dump` falla, el archivo anterior queda como estaba. [`stdout file`](/es/reference/stdout-file/)
@@ -636,10 +548,7 @@ Si `pg_dump` falla, el archivo anterior queda como estaba. [`stdout file`](/es/r
 sed -i.bak 's/v1/v2/g' app.toml
 ```
 
-```dale fragment
-config = file "app.toml" read
-updated = text config replace "v1" with "v2"
-file "app.toml" write "${updated}\n"
+```dale fragment file="pieces/from-bash-or-make/bash-config-file-app.dale"
 ```
 
 Reemplaza todas las coincidencias. Si no encuentra nada, es un error. `file read` quita el último salto de línea, y `\n` lo vuelve a poner. dale no guarda una copia, como hace `-i.bak`. [`text replace`](/es/reference/text-replace/)
@@ -652,8 +561,7 @@ Reemplaza todas las coincidencias. Si no encuentra nada, es un error. `file read
 name="$(tr a-z A-Z <<<"$app")"
 ```
 
-```dale fragment
-name = text app upper
+```dale fragment file="pieces/from-bash-or-make/bash-name-text-app.dale"
 ```
 
 Para minúsculas, usa `text lower`. [`text upper`](/es/reference/text-upper/)
@@ -666,8 +574,7 @@ Para minúsculas, usa `text lower`. [`text upper`](/es/reference/text-upper/)
 next=$((a + 1))
 ```
 
-```dale fragment
-next = a + 1
+```dale fragment file="pieces/from-bash-or-make/bash-next-1.dale"
 ```
 
 Los signos son `+ - * / % ^`, y la potencia es `^`, no `**`. Cada línea tiene un solo signo. [`+ - * / % ^`](/es/reference/math/)
@@ -681,9 +588,7 @@ last="$(./last-build.sh)"
 next=$((10#$last + 1))
 ```
 
-```dale fragment
-last: number = run ./last-build.sh
-next = last + 1
+```dale fragment file="pieces/from-bash-or-make/bash-last-number-run.dale"
 ```
 
 Si el texto no es un número entero, la tarea se detiene. `0042` es 42, nunca octal. [`name: number =`](/es/reference/number-value/)
@@ -696,8 +601,7 @@ Si el texto no es un número entero, la tarea se detiene. `0042` es 42, nunca oc
 whole="${load%%.*}"
 ```
 
-```dale fragment
-whole = text load floor
+```dale fragment file="pieces/from-bash-or-make/bash-whole-text-load.dale"
 ```
 
 Descarta los decimales y da un número. [`text floor`](/es/reference/text-floor/)
@@ -710,8 +614,7 @@ Descarta los decimales y da un número. [`text floor`](/es/reference/text-floor/
 printf -v tag '%04d' "$build"
 ```
 
-```dale fragment
-tag = text build pad left 4 with "0"
+```dale fragment file="pieces/from-bash-or-make/bash-tag-text-build.dale"
 ```
 
 También completa a la derecha, para columnas. [`text pad`](/es/reference/text-pad/)
@@ -724,8 +627,7 @@ También completa a la derecha, para columnas. [`text pad`](/es/reference/text-p
 read -r app <<<"$part"
 ```
 
-```dale fragment
-app = text part trim
+```dale fragment file="pieces/from-bash-or-make/bash-app-text-part.dale"
 ```
 
 Quita los espacios y los saltos de línea de los dos lados. `read` toma solo la primera línea, y `trim` las conserva todas. [`text trim`](/es/reference/text-trim/)
@@ -738,8 +640,7 @@ Quita los espacios y los saltos de línea de los dos lados. `read` toma solo la 
 IFS=, read -ra apps <<<"$APP_LIST"
 ```
 
-```dale fragment
-apps = text APP_LIST split ","
+```dale fragment file="pieces/from-bash-or-make/bash-apps-text-app.dale"
 ```
 
 El separador puede tener más de un carácter. [`text split`](/es/reference/text-split/)
@@ -752,9 +653,7 @@ El separador puede tener más de un carácter. [`text split`](/es/reference/text
 major="$(cut -d. -f1 <<<"$version")"
 ```
 
-```dale fragment
-parts = text app_version split "."
-major = list parts item 0
+```dale fragment file="pieces/from-bash-or-make/bash-parts-text-app.dale"
 ```
 
 `cut` cuenta desde 1, y dale desde 0. Una posición que no existe es un error. [`list … item`](/es/reference/list-item/)
@@ -767,8 +666,7 @@ major = list parts item 0
 name="$(jq -r .name package.json)"
 ```
 
-```dale fragment
-name = json file "package.json" get "name"
+```dale fragment file="pieces/from-bash-or-make/bash-name-json-file.dale"
 ```
 
 Un campo que no existe es un error. jq da el texto `null`. [`json … get`](/es/reference/json-get/)
@@ -782,9 +680,7 @@ jq -r '.[] | select(.size > 100) | .name' \
   <<<"$data"
 ```
 
-```dale fragment
-names = json data get "[].name" where "size" > 100
-print names
+```dale fragment file="pieces/from-bash-or-make/bash-names-json-data.dale"
 ```
 
 El resultado es una lista. Si nada coincide, viene vacía. [`json … where`](/es/reference/json-where/)
@@ -798,8 +694,7 @@ jq '.private = true' package.json > new.json
 mv new.json package.json
 ```
 
-```dale fragment
-json file "package.json" set "private" to yes
+```dale fragment file="pieces/from-bash-or-make/bash-json-file-package.dale"
 ```
 
 Solo cambia ese valor. Los espacios y el orden del archivo quedan como estaban. [`json … set`](/es/reference/json-set/)
@@ -813,10 +708,7 @@ printf %s "$TOKEN" | docker login \
   --username ci --password-stdin
 ```
 
-```dale fragment
-run docker login --username ci --password-stdin {
-  stdin TOKEN
-}
+```dale fragment file="pieces/from-bash-or-make/bash-run-docker-login.dale"
 ```
 
 El token no aparece en el comando. [`stdin`](/es/reference/stdin/)
@@ -830,10 +722,7 @@ El token no aparece en el comando. [`stdin`](/es/reference/stdin/)
 kubectl apply --filename -
 ```
 
-```dale fragment
-run kubectl apply --filename - {
-  stdin @pipe
-}
+```dale fragment file="pieces/from-bash-or-make/bash-run-kubectl-apply.dale"
 ```
 
 Es lo que viene de `helm template my-app | dale apply`. [`@pipe`](/es/reference/pipe/)
@@ -846,8 +735,7 @@ Es lo que viene de `helm template my-app | dale apply`. [`@pipe`](/es/reference/
 if [ "$failures" -gt 3 ]; then
 ```
 
-```dale fragment
-if failures > 3 {
+```dale fragment file="pieces/from-bash-or-make/bash-if-failures-3.dale"
 ```
 
 Del mismo modo, `-lt` es `<`, `-le` es `<=` y `-ge` es `>=`. Los dos lados son números, o los dos son versiones. [`< <= > >=`](/es/reference/compare/)
@@ -860,10 +748,7 @@ Del mismo modo, `-lt` es `<`, `-le` es `<=` y `-ge` es `>=`. Los dos lados son n
 last="$(git tag --list "v*" | sort -V | tail -1)"
 ```
 
-```dale fragment
-all = run git tag --list "v*"
-tags: list of version = text all lines
-last = version tags latest
+```dale fragment file="pieces/from-bash-or-make/bash-all-run-git-2.dale"
 ```
 
 Omite las versiones de prueba, como `v2.0.0-rc.1`. `sort -V` pone esa después de `v2.0.0`. Una etiqueta que no es una versión detiene la tarea. [`version … latest`](/es/reference/version-latest/)
@@ -876,8 +761,7 @@ Omite las versiones de prueba, como `v2.0.0-rc.1`. `sort -V` pone esa después d
 hash="$(sha256sum tool.zip | cut -d' ' -f1)"
 ```
 
-```dale fragment
-hash = file "tool.zip" sha256
+```dale fragment file="pieces/from-bash-or-make/bash-hash-file-tool.dale"
 ```
 
 Funciona igual en los tres sistemas. [`file sha256`](/es/reference/file-sha256/)
@@ -890,8 +774,7 @@ Funciona igual en los tres sistemas. [`file sha256`](/es/reference/file-sha256/)
 time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ```
 
-```dale fragment
-time = now "utc"
+```dale fragment file="pieces/from-bash-or-make/bash-time-now-utc.dale"
 ```
 
 Para el nombre de un archivo, usa `now "file"`. [`now`](/es/reference/now/)
@@ -904,8 +787,7 @@ Para el nombre de un archivo, usa `now "file"`. [`now`](/es/reference/now/)
 printf '%s\n' "${apps[@]}" | paste -sd , -
 ```
 
-```dale fragment
-names = list apps join ","
+```dale fragment file="pieces/from-bash-or-make/bash-names-list-apps.dale"
 ```
 
 Para unir dos textos, escribe los dos dentro de las mismas comillas. [`list … join`](/es/reference/list-join/)
@@ -918,8 +800,7 @@ Para unir dos textos, escribe los dos dentro de las mismas comillas. [`list … 
 total="${#apps[@]}"
 ```
 
-```dale fragment
-total = list apps size
+```dale fragment file="pieces/from-bash-or-make/bash-total-list-apps.dale"
 ```
 
 Para contar líneas, como `wc -l`, haz antes una lista de ellas con [`text lines`](/es/reference/text-lines/). [`list … size`](/es/reference/list-size/)
@@ -932,8 +813,7 @@ Para contar líneas, como `wc -l`, haz antes una lista de ellas con [`text lines
 echo "done" >> log.txt
 ```
 
-```dale fragment
-file "log.txt" append "done\n"
+```dale fragment file="pieces/from-bash-or-make/bash-file-log-txt.dale"
 ```
 
 El signo `>` no existe aquí. [`file append`](/es/reference/file-append/)
@@ -946,9 +826,7 @@ El signo `>` no existe aquí. [`file append`](/es/reference/file-append/)
 prettier src/*.ts
 ```
 
-```dale fragment
-files = folder "src" glob "*.ts"
-run prettier ${files...}
+```dale fragment file="pieces/from-bash-or-make/bash-files-folder-src.dale"
 ```
 
 Si nada coincide, la lista viene vacía. En Bash, el programa recibiría `src/*.ts`. [`folder glob`](/es/reference/folder-glob/)
@@ -961,8 +839,7 @@ Si nada coincide, la lista viene vacía. En Bash, el programa recibiría `src/*.
 mkdir -p dist/site
 ```
 
-```dale fragment
-folder "dist/site" create
+```dale fragment file="pieces/from-bash-or-make/bash-folder-dist-site.dale"
 ```
 
 Crea todas las carpetas de la ruta. Si la carpeta ya existe, no pasa nada. [`folder create`](/es/reference/folder-create/)
@@ -975,8 +852,7 @@ Crea todas las carpetas de la ruta. Si la carpeta ya existe, no pasa nada. [`fol
 cp a.txt b.txt
 ```
 
-```dale fragment
-file "a.txt" copy to "b.txt"
+```dale fragment file="pieces/from-bash-or-make/bash-file-txt-copy.dale"
 ```
 
 Si `b.txt` ya existe, es un error. Para una carpeta entera, usa `folder … copy to`. [`file copy`](/es/reference/file-copy/)
@@ -989,8 +865,7 @@ Si `b.txt` ya existe, es un error. Para una carpeta entera, usa `folder … copy
 mv dist site
 ```
 
-```dale fragment
-folder "dist" move to "site"
+```dale fragment file="pieces/from-bash-or-make/bash-folder-dist-move.dale"
 ```
 
 Si `site` ya existe, es un error. Para un archivo, usa `file … move to`. [`folder move`](/es/reference/folder-move/)
@@ -1003,8 +878,7 @@ Si `site` ya existe, es un error. Para un archivo, usa `file … move to`. [`fol
 rm -rf dist
 ```
 
-```dale fragment
-folder "dist" delete
+```dale fragment file="pieces/from-bash-or-make/bash-folder-dist-delete.dale"
 ```
 
 Rechaza una ruta vacía, y pregunta antes de borrar algo fuera del proyecto. [`folder delete`](/es/reference/folder-delete/)
@@ -1017,8 +891,7 @@ Rechaza una ruta vacía, y pregunta antes de borrar algo fuera del proyecto. [`f
 build() { ...; }
 ```
 
-```dale fragment
-function build { ... }
+```dale fragment file="pieces/from-bash-or-make/bash-function-build.dale"
 ```
 
 El mismo formato de una tarea, con parámetros y tipos. Para llamarla, usa `run build`. [`function`](/es/reference/function/)
@@ -1031,8 +904,7 @@ El mismo formato de una tarea, con parámetros y tipos. Para llamarla, usa `run 
 source ./lib.sh
 ```
 
-```dale fragment
-include "lib.dale"
+```dale fragment file="pieces/from-bash-or-make/bash-include-lib-dale.dale"
 ```
 
 Va al principio del archivo y acepta solo archivos del proyecto. [`include`](/es/reference/include/)
@@ -1045,9 +917,7 @@ Va al principio del archivo y acepta solo archivos del proyecto. [`include`](/es
 bash -c "npm ci && npm test"
 ```
 
-```dale fragment
-run npm ci
-run npm test
+```dale fragment file="pieces/from-bash-or-make/bash-run-npm-ci.dale"
 ```
 
 Un shell con un comando dentro es un error. Para un texto largo, usa un archivo de script, como en `run ./scripts/test.sh`. [`run`](/es/reference/run/#un-shell-dentro-de-un-run)
@@ -1074,10 +944,7 @@ test:
 	npm test
 ```
 
-```dale fragment
-task test {
-  run npm test
-}
+```dale fragment file="pieces/from-bash-or-make/make-task-test.dale"
 ```
 
 Una tarea es siempre una tarea, nunca un nombre de archivo. Ninguna línea necesita un tab. [`task`](/es/reference/task/)
@@ -1090,9 +957,7 @@ Una tarea es siempre una tarea, nunca un nombre de archivo. Ninguna línea neces
 publish: test build
 ```
 
-```dale fragment
-needs test
-needs build
+```dale fragment file="pieces/from-bash-or-make/make-needs-test.dale"
 ```
 
 Van dentro de la tarea, después de los parámetros, y se ejecutan de arriba hacia abajo. [`needs`](/es/reference/needs/)
@@ -1119,8 +984,7 @@ Un parámetro que no existe es un error. Make acepta cualquier nombre. [`param`]
 ENV ?= staging
 ```
 
-```dale fragment
-param target: staging or production = staging
+```dale fragment file="pieces/from-bash-or-make/make-param-target-staging.dale"
 ```
 
 El valor por defecto queda junto al parámetro. [`param … = value`](/es/reference/default/)
@@ -1133,8 +997,7 @@ El valor por defecto queda junto al parámetro. [`param … = value`](/es/refere
 VERSION := $(shell git describe)
 ```
 
-```dale fragment
-app_version = run git describe
+```dale fragment file="pieces/from-bash-or-make/make-app-version-run.dale"
 ```
 
 Va dentro de una tarea. Al principio del archivo, un comando es un error. [`run`](/es/reference/run/)
@@ -1149,8 +1012,7 @@ ifeq ($(GOOS),windows)
 endif
 ```
 
-```dale fragment
-extension = ".exe" if os is "windows" else ""
+```dale fragment file="pieces/from-bash-or-make/make-extension-exe-if.dale"
 ```
 
 Va dentro de una tarea y es un solo valor: uno de los dos textos. Con varias líneas en cada lado, usa [`if`](/es/reference/if/) y [`else`](/es/reference/else/). [`value if … else`](/es/reference/if-else/)
@@ -1163,9 +1025,7 @@ Va dentro de una tarea y es un solo valor: uno de los dos textos. Con varias lí
 ifdef CI
 ```
 
-```dale fragment
-env CI: text = ""
-if CI is not "" {
+```dale fragment file="pieces/from-bash-or-make/make-env-ci-text.dale"
 ```
 
 Una variable vacía cuenta como no definida, como en `ifdef`. La línea de `env` va antes de los pasos. [`env NAME: type`](/es/reference/env-input/)
@@ -1178,8 +1038,7 @@ Una variable vacía cuenta como no definida, como en `ifdef`. La línea de `env`
 SOURCES := $(wildcard src/*.c)
 ```
 
-```dale fragment
-sources = folder "src" glob "*.c"
+```dale fragment file="pieces/from-bash-or-make/make-sources-folder-src.dale"
 ```
 
 El resultado es una lista, y un comando la recibe con `${sources...}`. Si nada coincide, queda vacía, como en Make. [`folder glob`](/es/reference/folder-glob/)
@@ -1192,11 +1051,7 @@ El resultado es una lista, y un comando la recibe con `${sources...}`. Si nada c
 make -j check
 ```
 
-```dale fragment
-needs parallel {
-  lint
-  test
-}
+```dale fragment file="pieces/from-bash-or-make/make-needs-parallel.dale"
 ```
 
 El archivo ya dice qué se ejecuta en paralelo, y dale decide cuántas tareas a la vez, según la memoria y la CPU libres. Con `-j` sin número, Make no tiene límite. [`needs parallel`](/es/reference/needs-parallel/)
@@ -1223,8 +1078,7 @@ No inicia ningún programa. [`--dry-run`](/es/reference/command/#--dry-run)
 include db.mk
 ```
 
-```dale fragment
-include "db.dale"
+```dale fragment file="pieces/from-bash-or-make/make-include-db-dale.dale"
 ```
 
 Las tareas del otro archivo entran en la misma lista. Un nombre repetido es un error. [`include`](/es/reference/include/)
@@ -1237,8 +1091,7 @@ Las tareas del otro archivo entran en la misma lista. Un nombre repetido es un e
 	-rm -f app.log
 ```
 
-```dale fragment
-file "app.log" delete
+```dale fragment file="pieces/from-bash-or-make/make-file-app-log.dale"
 ```
 
 Si el archivo no existe, no pasa nada. [`file delete`](/es/reference/file-delete/)

@@ -99,6 +99,34 @@ test('install.sh that arrives cut at any line does nothing', options, (t) => {
   }
 })
 
+test('install.ps1 keeps a folder in quotes of the PATH whole, and loses none after a quote that does not close', () => {
+  // PowerShell does not run here, and this regular expression means the same in the two languages.
+  const windows = readFileSync(new URL('../public/install.ps1', import.meta.url), 'utf8')
+  const [, folder] = /\[regex\]::Matches\(\$paths, '(.+?)'\)/.exec(windows) ?? assert.fail('install.ps1 splits the PATH in another way')
+  const split = (paths) => paths.match(new RegExp(folder, 'g')).map((entry) => entry.replaceAll('"', '')).filter(Boolean)
+  // internal/system/env_test.go has the same rows for dale.
+  const raw = String.raw
+  const rows = [
+    [raw`C:\a;C:\b`, [raw`C:\a`, raw`C:\b`]],
+    [raw`"C:\a;b";;C:\c`, [raw`C:\a;b`, raw`C:\c`]],
+    [raw`"C:\a;b"\bin;C:\c`, [raw`C:\a;b\bin`, raw`C:\c`]],
+    [raw`"C:\a;b"/bin;C:\c`, [raw`C:\a;b/bin`, raw`C:\c`]],
+    [raw`C:\c;"C:\a;b"`, [raw`C:\c`, raw`C:\a;b`]],
+    [raw`"C:\a;b";C:\c;"C:\d`, [raw`C:\a;b`, raw`C:\c`, raw`C:\d`]],
+    [raw`C:\x";"C:\y z";C:\w`, [raw`C:\x`, raw`C:\y z`, raw`C:\w`]],
+    [raw`C:\a";C:\b;C:\c";C:\d`, [raw`C:\a`, raw`C:\b`, raw`C:\c`, raw`C:\d`]],
+    [raw`C:\a;"C:\b;C:\c`, [raw`C:\a`, raw`C:\b`, raw`C:\c`]],
+    [raw`"C:\a;C:\b"x;C:\c`, [raw`C:\a`, raw`C:\bx`, raw`C:\c`]],
+    [raw`"C:\a;b"\"c d";C:\e`, [raw`C:\a;b\c d`, raw`C:\e`]],
+    [raw`C:\"a b"\bin;C:\c`, [raw`C:\a b\bin`, raw`C:\c`]],
+    [raw`C:\"a;b"\bin;C:\c`, [raw`C:\a`, raw`b\bin`, raw`C:\c`]],
+    [raw`""C:\a;C:\b`, [raw`C:\a`, raw`C:\b`]],
+    [raw`"";C:\a;"`, [raw`C:\a`]],
+    [raw`"C:\a";"C:\b"`, [raw`C:\a`, raw`C:\b`]],
+  ]
+  for (const [paths, folders] of rows) assert.deepEqual(split(paths), folders, paths)
+})
+
 test('install.sh tells how to find dale only if the PATH does not have its folder', options, (t) => {
   const { run, bin } = computer(t)
   assert.match(run(script).stdout, /export PATH=/)

@@ -18,12 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task label {
-  param build: number
-  tag = text build pad left 4 with "0"
-  print "build-${tag}"
-}
+```dale file="words/text-pad/basic-example.dale"
 ```
 
 - **1** Define la tarea `label`.
@@ -65,15 +60,13 @@ Aquí el archivo tiene `with "00"`. El tamaño ya dice cuántos ceros entran. No
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-tag = text build pad 4 with "0"
+```dale fragment file="wrong/words/text-pad/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-tag = text build pad left 4 with "0"
+```dale fragment file="pieces/words/text-pad/most-common-mistake.dale"
 ```
 
 </Column>
@@ -93,14 +86,7 @@ A la derecha, 42 pasaría a ser `4200`. Por eso, `pad` te pide el lado.
 
 <LineByLine>
 
-```dale
-task release {
-  last: number = file "build.txt" read
-  next = last + 1
-  tag = text next pad left 4 with "0"
-  run docker build --tag my-app:build-${tag} .
-  file "build.txt" write "${next}\n"
-}
+```dale file="words/text-pad/everyday-use.dale"
 ```
 
 - **1** Define la tarea `release`.
@@ -120,15 +106,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`name: number =`](/es/reference
 
 <LineByLine>
 
-```dale
-task sizes {
-  files = folder "dist" glob "*.js"
-  for path in files {
-    size = file path size
-    column = text path pad right 24 with " "
-    print "${column}${size}"
-  }
-}
+```dale file="words/text-pad/together-other-words.dale"
 ```
 
 - **1** Define la tarea `sizes`.

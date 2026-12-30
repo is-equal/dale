@@ -1,7 +1,6 @@
 ---
 title: "not"
 description: "Reverses a question, so the `if` runs when the answer is no."
-example: "words/not.dale"
 forms:
   - if not NAME {
   - if not A or not B {
@@ -21,12 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task send {
-  if not file "notes.txt" exists {
-    fail "Write the notes first"
-  }
-}
+```dale file="words/not/basic-example.dale"
 ```
 
 - **1** Defines the task `send`.
@@ -65,19 +59,13 @@ The task stopped on purpose. The message comes from whoever wrote the task.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-if !watch {
-  print "Once"
-}
+```dale fragment file="wrong/words/not/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-if not watch {
-  print "Once"
-}
+```dale fragment file="pieces/words/not/most-common-mistake.dale"
 ```
 
 </Column>
@@ -97,12 +85,7 @@ There is no `!` here.
 
 <LineByLine>
 
-```dale
-task prepare {
-  if not file ".env" exists {
-    fail "Create the file .env first"
-  }
-}
+```dale file="words/not/everyday-use.dale"
 ```
 
 - **1** Defines the task `prepare`.
@@ -117,15 +100,7 @@ In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`fail`](/r
 
 <LineByLine>
 
-```dale
-task docs {
-  param quick: yes or no = no
-  param offline: yes or no = no
-  if not (quick or offline) {
-    run npx linkinator docs
-  }
-  run npm run docs
-}
+```dale file="words/not/before-group.dale"
 ```
 
 - **1** Defines the task `docs`.
@@ -145,13 +120,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`yes
 
 <LineByLine>
 
-```dale
-task start {
-  if not file "compose.yaml" exists {
-    fail "Run this in the project folder"
-  }
-  run docker compose up --detach
-}
+```dale file="words/not/together-other-words.dale"
 ```
 
 - **1** Defines the task `start`.

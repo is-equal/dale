@@ -1,7 +1,6 @@
 ---
 title: "file write"
 description: "Writes text to a file and replaces what was there."
-example: "words/file-write.dale"
 forms:
   - 'file "PATH" write "TEXT\n"'
   - 'file "PATH" write VALUE'
@@ -23,11 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task stamp {
-  time = now "utc"
-  file "built.txt" write time
-}
+```dale file="words/file-write/basic-example.dale"
 ```
 
 - **1** Defines the task `stamp`.
@@ -67,15 +62,13 @@ Here the task writes to `"logs/built.txt"`, and there is already a file with the
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-file write "built.txt" time
+```dale fragment file="wrong/words/file-write/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-file "built.txt" write time
+```dale fragment file="pieces/words/file-write/most-common-mistake.dale"
 ```
 
 </Column>
@@ -95,11 +88,7 @@ The path comes right after `file`. Then comes the action, and the text comes las
 
 <LineByLine>
 
-```dale
-task version {
-  param value: text
-  file "version.txt" write value
-}
+```dale file="words/file-write/everyday-use.dale"
 ```
 
 - **1** Defines the task `version`.
@@ -114,11 +103,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 <LineByLine>
 
-```dale
-task commit-file {
-  id = run git rev-parse HEAD
-  file "dist/commit.txt" write "${id}\n"
-}
+```dale file="words/file-write/together-other-words.dale"
 ```
 
 - **1** Defines the task `commit-file`.
@@ -147,20 +132,14 @@ dale creates every folder of the path that is missing, and writes one line with 
 
 Put `\n` where each line ends:
 
-```dale fragment
-file ".env.local" write "PORT=8080\nLOG_LEVEL=debug\n"
+```dale fragment file="pieces/words/file-write/several-lines.dale"
 ```
 
 If the lines come from a list, join them first:
 
 <LineByLine>
 
-```dale
-task app-list {
-  apps = folder "apps" list
-  lines = list apps join "\n"
-  file "apps.txt" write "${lines}\n"
-}
+```dale file="words/file-write/several-lines.dale"
 ```
 
 - **1** Defines the task `app-list`.

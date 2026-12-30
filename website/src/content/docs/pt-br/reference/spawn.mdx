@@ -20,13 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task dev {
-  spawn {
-    run ./api
-    run ./web
-  }
-}
+```dale file="words/spawn/basic-example.dale"
 ```
 
 - **1** Define a tarefa `dev`.
@@ -77,16 +71,7 @@ tasks.dale:3:5  error: api stopped with exit code 1
 
 <LineByLine>
 
-```dale
-task e2e {
-  spawn {
-    run ./web
-  }
-  check curl --fail localhost:3000 {
-    timeout 1m
-  }
-  run npx playwright test
-}
+```dale file="words/spawn/test-server-stop.dale"
 ```
 
 - **1** Define a tarefa `e2e`.
@@ -118,17 +103,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task preview {
-  spawn {
-    run ./web
-  }
-  check curl --fail localhost:3000 {
-    timeout 1m
-  }
-  run open http://localhost:3000
-  wait
-}
+```dale file="words/spawn/prepare-something-stay.dale"
 ```
 
 - **1** Define a tarefa `preview`.
@@ -150,19 +125,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-spawn {
-  npm run dev
-}
+```dale fragment file="wrong/words/spawn/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-spawn {
-  run npm run dev
-}
+```dale fragment file="pieces/words/spawn/most-common-mistake.dale"
 ```
 
 </Column>
@@ -182,17 +151,7 @@ Dentro de `spawn`, cada programa é chamado com `run`, como em qualquer outro lu
 
 <LineByLine>
 
-```dale
-task docs {
-  spawn {
-    run npm run docs {
-      name "docs"
-    }
-    run npm run search {
-      name "search"
-    }
-  }
-}
+```dale file="words/spawn/give-each-name.dale"
 ```
 
 - **1** Define a tarefa `docs`.
@@ -212,17 +171,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 <LineByLine>
 
-```dale
-task dev {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  spawn {
-    run ./api
-    run ./web
-  }
-}
+```dale file="words/spawn/clean-up-end.dale"
 ```
 
 - **1** Define a tarefa `dev`.
@@ -243,18 +192,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`on exit`](/pt-br/reference/on
 
 <LineByLine>
 
-```dale
-task dev {
-  needs database
-  spawn {
-    run go run ./cmd/api
-    in "web" run npm run dev
-  }
-}
-
-task database {
-  run docker compose up --detach
-}
+```dale file="words/spawn/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `dev`.

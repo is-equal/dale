@@ -18,15 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task version {
-  run git describe --tags {
-    on error {
-      fail "There is no tag yet"
-    }
-    print "Version ${@output}"
-  }
-}
+```dale file="words/output/basic-example.dale"
 ```
 
 - **1** Define la tarea `version`.
@@ -70,17 +62,13 @@ La primera línea es la salida de error de git, que `@output` no guarda. Despué
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-run git describe --tags
-print @output
+```dale fragment file="wrong/words/output/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-app_version = run git describe --tags
-print app_version
+```dale fragment file="pieces/words/output/most-common-mistake.dale"
 ```
 
 </Column>
@@ -100,13 +88,7 @@ tasks.dale:2:7  error: @output does not exist here
 
 <LineByLine>
 
-```dale
-task publish {
-  run git describe --tags {
-    run docker tag my-app registry.example/my-app:${@output}
-    run docker push registry.example/my-app:${@output}
-  }
-}
+```dale file="words/output/everyday-use.dale"
 ```
 
 - **1** Define la tarea `publish`.
@@ -126,15 +108,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 <LineByLine>
 
-```dale
-task audit {
-  run npm audit --json {
-    on error {
-      file "audit.json" write @output
-      fail "There are problems: read audit.json"
-    }
-  }
-}
+```dale file="words/output/after-failure.dale"
 ```
 
 - **1** Define la tarea `audit`.
@@ -145,7 +119,7 @@ task audit {
 
 </LineByLine>
 
-En `on error`, `@output` es lo que el programa escribió antes de fallar. Cuando el `on error` usa `@output`, dale no muestra la salida, porque tú decides qué hacer con ella. Si solo pregunta por ella, como en `if @output is ""`, la salida igual aparece. Aquí, npm escribe el informe y después falla:
+En `on error`, `@output` es lo que el programa escribió antes de fallar. Una salida que no es texto, o de más de 16 MB, también ejecuta `on error`, aunque el programa termine bien. Después de un `timeout`, es un texto vacío, y dale muestra lo que el programa escribió. Cuando el `on error` usa `@output`, dale no muestra la salida, porque tú decides qué hacer con ella. Si solo pregunta por ella, como en `if @output is ""`, la salida igual aparece. Aquí, npm escribe el informe y después falla:
 
 ```terminal
 $ dale audit
@@ -160,16 +134,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`o
 
 <LineByLine>
 
-```dale
-task changes {
-  run git status --porcelain {
-    if @output is "" {
-      print "Nothing to commit"
-    } else {
-      print @output
-    }
-  }
-}
+```dale file="words/output/together-other-words.dale"
 ```
 
 - **1** Define la tarea `changes`.
@@ -189,7 +154,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`p
 
 ## No confundas
 
-Con [un nombre y `=` antes de `run`](/es/reference/run/#guardar-la-salida), la salida vale para toda la tarea, y el comando no acepta `on error` ni pasos. `@output` vale solo dentro del bloque.
+Con [un nombre y `=` antes de `run`](/es/reference/run/#guardar-la-salida), la salida vale para toda la tarea, y el comando no acepta pasos. `@output` vale solo dentro del bloque.
 
 ## Cuándo no usarla
 

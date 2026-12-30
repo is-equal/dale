@@ -22,12 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test-all {
-  for app in ["site", "admin"] {
-    in "web/${app}" run npm test
-  }
-}
+```dale file="words/for/basic-example.dale"
 ```
 
 - **1** Define a tarefa `test-all`.
@@ -78,21 +73,13 @@ tasks.dale:3:5  error: npm failed with exit code 1
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-apps = ["site", "admin"]
-for ${app} in apps {
-  print app
-}
+```dale fragment file="wrong/words/for/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-apps = ["site", "admin"]
-for app in apps {
-  print app
-}
+```dale fragment file="pieces/words/for/most-common-mistake.dale"
 ```
 
 </Column>
@@ -112,12 +99,7 @@ No `for`, os nomes vão sozinhos, sem `${ }`.
 
 <LineByLine>
 
-```dale
-task install {
-  for app in ["site", "admin"] {
-    in "web/${app}" run npm ci
-  }
-}
+```dale file="words/for/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `install`.
@@ -151,12 +133,7 @@ A dale não tem `while`. Para repetir um comando até dar certo, use [`check`](/
 
 <LineByLine>
 
-```dale
-task load-test {
-  for i in 1 to 5 {
-    run ./load-test.sh ${i}
-  }
-}
+```dale file="words/for/repeat-number-times.dale"
 ```
 
 - **1** Define a tarefa `load-test`.
@@ -173,20 +150,7 @@ Um dos lados também pode ser o nome de um [`number`](/pt-br/reference/number/),
 
 <LineByLine>
 
-```dale
-task test-every-app {
-  failures = 0
-  for app in ["site", "admin"] {
-    in "web/${app}" run npm test {
-      on error {
-        failures = failures + 1
-      }
-    }
-  }
-  if failures is not 0 {
-    fail "Apps that failed: ${failures}"
-  }
-}
+```dale file="words/for/count-failures.dale"
 ```
 
 - **1** Define a tarefa `test-every-app`.
@@ -217,13 +181,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/)
 
 <LineByLine>
 
-```dale
-task stop {
-  param services: list of text
-  for service in services {
-    run docker compose stop ${service}
-  }
-}
+```dale file="words/for/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `stop`.

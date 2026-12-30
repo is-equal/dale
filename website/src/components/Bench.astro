@@ -1,0 +1,14 @@
+---
+/** A part of a page with measured numbers, such as a table. The numbers come from bench/, through src/bench-data.mjs. */
+import { bench } from '~/bench-data.mjs'
+import { partHtml, type Part } from '~/bench-html.mjs'
+import type { Locale } from '~/address.mjs'
+
+interface Props {
+  part: Part
+}
+
+const locale = (Astro.locals.starlightRoute.locale ?? 'root') as Locale
+---
+
+<Fragment set:html={partHtml(Astro.props.part, bench, locale)} />

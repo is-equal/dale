@@ -1,7 +1,6 @@
 ---
 title: "@system_temp"
 description: "Holds the full path of the temporary folder of this computer."
-example: "words/system-temp.dale"
 forms:
   - 'NAME = "${@system_temp}/PATH"'
 rules:
@@ -20,11 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task screenshots {
-  run npx playwright test --output ${@system_temp}/my-app-tests
-  print "The screenshots are in ${@system_temp}/my-app-tests"
-}
+```dale file="words/system-temp/basic-example.dale"
 ```
 
 - **1** Defines the task `screenshots`.
@@ -40,15 +35,13 @@ The files stay after the task, so you can open them. The system deletes them lat
 <Columns>
 <Column title="This works only on macOS and Linux">
 
-```dale fragment
-file "/tmp/my-app.log" write "Started\n"
+```dale fragment file="pieces/words/system-temp/most-common-file-tmp-my.dale"
 ```
 
 </Column>
 <Column title="This works on the three systems">
 
-```dale fragment
-file "${@system_temp}/my-app.log" write "Started\n"
+```dale fragment file="pieces/words/system-temp/most-common-file-my-app.dale"
 ```
 
 </Column>

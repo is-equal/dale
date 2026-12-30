@@ -1,12 +1,11 @@
 ---
 title: "a or b"
 description: "Limits a parameter to the values you list, such as staging or production."
-example: "words/param-choice.dale"
 forms:
   - "param NAME: A or B"
   - "param NAME: A or B or C = A"
 rules:
-  - "Write the values without quotes, also in an `if` and in the default."
+  - "Write the values without quotes, also in an `if` and in the default. Quotes also work, and change nothing."
   - "For three values or more, repeat `or`."
   - "dale refuses any other value before the first step."
   - "An option can be a word of dale, such as `run` or `now`. The file cannot write `nil` as an option, or `not` right after `is`."
@@ -21,11 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/choice/basic-example.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -65,15 +60,13 @@ dale does not choose a value on its own. Nothing ran.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-$ dale publish --target=stagin
+```dale fragment file="calls/words/choice/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-$ dale publish --target=staging
+```dale fragment file="calls/words/choice/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -91,11 +84,7 @@ error: "stagin" is not a value of param --target
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or demo or production = staging
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/choice/everyday-use.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -110,14 +99,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`par
 
 <LineByLine>
 
-```dale
-task open {
-  param target: staging or production
-  if target is production {
-    print "This is the live site"
-  }
-  run open https://${target}.my-app.example
-}
+```dale file="words/choice/together-other-words.dale"
 ```
 
 - **1** Defines the task `open`.
@@ -134,11 +116,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run
 
 dale also knows the options inside the task. If an `if` asks for one that does not exist, it is an error before anything runs:
 
-```dale fragment
-param target: staging or production
-if target is prod {
-  print "This is the live site"
-}
+```dale fragment file="pieces/words/choice/wrong-option-file.dale"
 ```
 
 ```terminal
@@ -153,6 +131,24 @@ tasks.dale:2:14  error: target is never prod
 A variable at the top follows the same rule. With `env MODE: dev or prod`, the line `MODE = target` is an error, because no option of `target` is one of `MODE`. If they have an option in common, dale checks the value at that line.
 
 The options can also be programs, as in `param tool: docker or podman`. See [a program that the person chooses](/reference/run/#a-program-that-the-person-chooses).
+
+## Add an option
+
+To add `demo`, write it in the `param` of each task and function that the value goes through. If you forget one, `dale --check` gives a warning where a `param` passes `demo` to it. The call is an error only when somebody chooses `demo`.
+
+Then look at each `else`, because it takes the new option in silence: `host = "shop.example" if target is production else "staging.shop.example"` sends `demo` to staging. Ask for each option by its name, and stop in the `else`:
+
+```dale fragment file="pieces/words/choice/add-option.dale"
+```
+
+## Options with numbers
+
+From version 0.1.2 on, an option can have numbers and dots:
+
+```dale fragment file="pieces/words/choice/options-numbers.dale"
+```
+
+An option is a word, and dale keeps it exactly as you write it. So `3.10` is not `3.1`, and an option is not larger than another one.
 
 ## Easily confused with
 

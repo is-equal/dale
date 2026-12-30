@@ -11,19 +11,7 @@ Necesitas: un programa tuyo llamado `report`, en la carpeta del proyecto.
 
 <LineByLine>
 
-```dale
-task report {
-  help "Writes the sales report"
-  param days: number = 7
-  param full: yes or no = no
-  pieces = ["--days", "${days}"]
-  has_sales = file "sales.csv" exists
-  if full and has_sales {
-    list pieces add "--full"
-  }
-  run ./report ${pieces...}
-  file "last-report.txt" write "${days} days\n"
-}
+```dale file="recipes/build-options/example.dale"
 ```
 
 - **1** Define la tarea `report`.

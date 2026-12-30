@@ -16,11 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task greet {
-  param name: text
-  print "Hello, ${name}"
-}
+```dale file="words/text/basic-example.dale"
 ```
 
 - **1** Define la tarea `greet`.
@@ -61,15 +57,13 @@ Faltó indicar `name`. No se ejecutó nada.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-$ dale greet --name=Ana Lima
+```dale fragment file="calls/words/text/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-$ dale greet --name="Ana Lima"
+```dale fragment file="calls/words/text/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -86,11 +80,7 @@ Sin comillas, la terminal separa Lima del nombre, y dale no sabe qué hacer con 
 
 <LineByLine>
 
-```dale
-task find {
-  param word: text
-  run git grep ${word}
-}
+```dale file="words/text/everyday-use.dale"
 ```
 
 - **1** Define la tarea `find`.
@@ -105,15 +95,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task branch {
-  param name: text
-  has_space = text name contains " "
-  if has_space {
-    fail "The name of a branch has no spaces"
-  }
-  run git switch --create ${name}
-}
+```dale file="words/text/together-other-words.dale"
 ```
 
 - **1** Define la tarea `branch`.
@@ -140,6 +122,7 @@ En el archivo, un texto tiene dos formas, y un patrón tiene la suya:
 | `/^v[0-9]+/` | [Un patrón](/es/reference/text-extract/#los-patrones-en-resumen), para buscar en un texto. |
 
 - `${name}` se convierte en el valor en las tres. Para mostrarlo tal como está, escribe `\${name}`.
+- Otro `$` también puede necesitar una `\`, como en `\$5`: mira [un `$` que es solo texto](/es/reference/long-text/#un--que-es-solo-texto).
 - Las llaves de otro programa, como en `"{{.Id}}"`, quedan como están.
 - No existen las comillas simples:
 

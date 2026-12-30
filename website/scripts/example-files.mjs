@@ -1,136 +1,109 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, sep } from 'node:path'
+import { existsSync, readdirSync } from 'node:fs'
+import { join, posix, sep } from 'node:path'
+import { exampleOf } from '../src/plugins/example-files.mjs'
 
-/** Gives the path and the text of each example that a page of the default language names. */
-export function examplesOfPages(docs, includedFiles = {}) {
-  const files = listFiles(docs)
-    .filter((path) => /\.mdx?$/.test(path) && !/^(pt-br|es)\//.test(path))
-    .map((path) => ({ path, text: readFileSync(join(docs, path), 'utf8') }))
-    .filter((page) => frontmatter(page, 'example'))
-    .map((page) => [examplePath(page), exampleText(page)])
-  if (files.length === 0) throw new Error('no page has the frontmatter key "example"')
-  const names = [...Object.keys(includedFiles), ...files.map(([name]) => name)]
-  const repeated = names.filter((name, index) => names.indexOf(name) !== index)
-  if (repeated.length > 0) throw new Error(`two sources write the same example: ${repeated.join(', ')}`)
-  return new Map([...Object.entries(includedFiles), ...files])
-}
+/** @typedef {Map<string, string>} Files The text of each file, by its path. */
 
-/** outdated: files to write. unknown: ".dale" files that no page writes. */
-export function compareExamples(folder, wanted) {
-  const current = new Set(listFiles(folder).filter((path) => path.endsWith('.dale')))
-  const isOutdated = ([path, text]) => !current.has(path) || readFileSync(join(folder, path), 'utf8') !== text
-  return {
-    outdated: [...wanted].filter(isOutdated).map(([path]) => path),
-    unknown: [...current].filter((path) => !wanted.has(path)),
-  }
-}
+/** The folders of examples/ whose files are not complete examples. ../../examples/README.md says what each one has. */
+const otherKinds = ['pieces', 'wrong', 'calls']
+const call = /^\$ dale [^\n]*\n$/
 
-export function writeExamples(folder, wanted, paths) {
-  for (const path of paths) {
-    mkdirSync(dirname(join(folder, path)), { recursive: true })
-    writeFileSync(join(folder, path), wanted.get(path))
-  }
-}
-
-function examplePath(page) {
-  const path = frontmatter(page, 'example')
-  // Only plain names, because a ".." would write outside the folder of the examples.
-  if (!/^([\w-]+\/)*[\w-]+\.dale$/.test(path)) throw new Error(`${page.path}: "example" is not a path such as "words/run.dale": ${path}`)
-  return path
-}
-
-function exampleText(page) {
-  const codes = [...page.text.matchAll(/^( *)```dale([^\n]*)\n([\s\S]*?)\n\1```/gm)]
-    .filter((fence) => !/\bfragment\b/.test(fence[2]))
-    .map((fence) => fence[3].replaceAll(`\n${fence[1]}`, '\n').slice(fence[1].length))
-  if (codes.length === 0) throw new Error(`${page.path}: has "example", but no dale code`)
-  return `${comment(firstLine(page))}\n\n${merge(codes)}\n`
-}
-
-function comment(text) {
-  const lines = ['#']
-  for (const word of text.split(' ')) {
-    const line = `${lines.at(-1)} ${word}`
-    if (line.length <= 80) lines[lines.length - 1] = line
-    else lines.push(`# ${word}`)
-  }
-  return lines.join('\n')
-}
-
-function firstLine(page) {
-  const example = frontmatter(page, 'example')
-  if (example === 'tutorial.dale') return 'The file at the end of the step-by-step guide'
-  const key = example.startsWith('recipes/') ? 'title' : 'description'
-  const text = frontmatter(page, key)
-  if (!text) throw new Error(`${page.path}: has no "${key}"`)
-  return text.replaceAll('`', '')
-}
-
-function frontmatter({ path, text }, key) {
-  const head = text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
-  const value = head.match(new RegExp(`^${key}: *(.+)$`, 'm'))?.[1].trim()
-  if (value?.startsWith("'")) return value.slice(1, -1).replaceAll("''", "'")
-  if (!value?.startsWith('"')) return value
-  try {
-    return JSON.parse(value)
-  } catch {
-    throw new Error(`${path}: "${key}" is not text between quotes on one line: ${value}`)
-  }
-}
-
-// One file cannot have two tasks with the same name, so the second one gets "-2", and so do its calls.
-function merge(codes) {
-  const tops = []
-  const definitions = new Map()
-  for (const { top, blocks } of codes.map(splitCode)) {
-    for (const line of top) if (!tops.includes(line)) tops.push(line)
-    const newNames = new Map()
-    for (const block of blocks) {
-      const name = nameOf(block)
-      if (definitions.has(name) && definitions.get(name) !== block) newNames.set(name, freeName(name, definitions))
+/**
+ * The problems between the pages and the files of examples/, one line each: a dale block with its code in
+ * the page, a name of a file that does not exist, a file that two blocks name, a translation that names
+ * other files than its English page, a file that no page names, and a call of dale outside calls/.
+ * @type {(pages: Files, files: Files) => string[]}
+ */
+export function exampleProblems(pages, files) {
+  const problems = []
+  /** @type {Map<string, string[]>} */
+  const named = new Map()
+  /** @type {Map<string, string>} */
+  const firstBlock = new Map()
+  for (const [page, text] of pages) {
+    const isEnglish = !/^(pt-br|es)\//.test(page)
+    const names = []
+    for (const block of daleBlocks(text)) {
+      const at = `${page}:${block.line}`
+      const example = fileOfBlock(block.meta)
+      if (typeof example === 'string') problems.push(`${at}: ${example}`)
+      else if (!example) problems.push(`${at}: the dale code is in the page. Move it to a file of examples/, and name the file with file="…".`)
+      else if (block.hasCode) problems.push(`${at}: the block names ${example.file} and has code too. Write the code only in the file.`)
+      else if (!files.has(example.file)) problems.push(`${at}: examples/${example.file} does not exist.`)
+      if (!example || typeof example === 'string') continue
+      names.push(example.file)
+      // A translation names the files of its English page, so only the English pages can repeat a file.
+      if (!isEnglish) continue
+      const first = firstBlock.get(example.file)
+      if (first) problems.push(`${at}: the block of ${first} names examples/${example.file} too. Each block has its own file.`)
+      else firstBlock.set(example.file, at)
     }
-    for (const block of blocks) {
-      const renamed = [...newNames].reduce((text, [from, to]) => rename(text, from, to), block)
-      if (!definitions.has(nameOf(renamed))) definitions.set(nameOf(renamed), renamed)
+    named.set(page, names)
+  }
+  for (const [page, names] of named) {
+    const english = named.get(page.replace(/^(pt-br|es)\//, ''))
+    if (english && english.join('\n') !== names.join('\n')) {
+      problems.push(`${page}: names other files of examples/ than the English page, or in another order.`)
     }
   }
-  const includes = tops.filter((line) => line.startsWith('include'))
-  const values = tops.filter((line) => !line.startsWith('include'))
-  return [includes.join('\n'), values.join('\n'), ...definitions.values()].filter(Boolean).join('\n\n')
+  const used = new Set([...named.values()].flat())
+  // A Set visits the files that the loop adds, so an include of an included file counts too.
+  for (const file of used) for (const included of includedBy(file, files)) used.add(included)
+  for (const [file, text] of files) {
+    if (!used.has(file)) problems.push(`examples/${file}: no page names this file. Name it in a page, or delete it.`)
+    const isCall = file.startsWith('calls/')
+    if (isCall && !call.test(text)) problems.push(`examples/${file}: a file of calls/ is one call of dale, such as "$ dale greet --name=Ana".`)
+    if (!isCall && text.startsWith('$ ')) problems.push(`examples/${file}: a call of dale is no dale code. Move it to examples/calls/.`)
+  }
+  return problems
 }
 
-function splitCode(code) {
-  const top = []
+/**
+ * Each dale block of a page, with the line of its fence.
+ * @param {string} text
+ */
+function daleBlocks(text) {
   const blocks = []
-  let block
-  for (const line of code.split('\n')) {
-    if (/^(task|function) /.test(line)) blocks.push((block = [line]))
-    else if (block && line) block.push(line)
-    else if (line) top.push(line)
-    if (line === '}') block = undefined
+  const lines = text.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const open = lines[i].match(/^( *)```(\S*)(.*)$/)
+    if (!open) continue
+    const close = lines.findIndex((line, j) => j > i && line === `${open[1]}\`\`\``)
+    if (close < 0) break
+    if (open[2] === 'dale') blocks.push({ line: i + 1, meta: open[3].trim(), hasCode: close > i + 1 })
+    i = close
   }
-  return { top, blocks: blocks.map((lines) => lines.join('\n')) }
+  return blocks
 }
 
-function nameOf(block) {
-  return block.match(/^(?:task|function) ([\w-]+)/)[1]
+/**
+ * The file that a block names, or the problem of its name as a text.
+ * @param {string} meta
+ */
+function fileOfBlock(meta) {
+  try {
+    return exampleOf(meta)
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
 }
 
-function freeName(name, definitions) {
-  let number = 2
-  while (definitions.has(`${name}-${number}`)) number++
-  return `${name}-${number}`
+/** @type {(file: string, files: Files) => string[]} */
+function includedBy(file, files) {
+  return [...(files.get(file) ?? '').matchAll(/^include "([^"]+)"/gm)].map(([, name]) => posix.join(pageFolder(file), name))
 }
 
-function rename(block, from, to) {
-  return block
-    .replace(new RegExp(`^((?:task|function) )${from}(?= )`), `$1${to}`)
-    .replace(new RegExp(`^(\\s*needs |\\s*(?:[\\w-]+ = )?run )${from}(?= |$)`, 'gm'), `$1${to}`)
-    .replace(/(needs parallel \{\n)([\s\S]*?)(\n {2}\})/g, (_, open, tasks, close) =>
-      open + tasks.replace(new RegExp(`^(\\s*)${from}(?= |$)`, 'gm'), `$1${to}`) + close,
-    )
+/**
+ * The folder of the complete examples of the page of a file. A piece, a mistake and a call include from there,
+ * because the included files of a page are beside its complete examples.
+ * @param {string} file
+ */
+export function pageFolder(file) {
+  const [kind, ...rest] = file.split('/')
+  return posix.dirname(otherKinds.includes(kind) ? rest.join('/') : file)
 }
 
+/** @param {string} folder */
 export function listFiles(folder) {
   if (!existsSync(folder)) return []
   return readdirSync(folder, { recursive: true, withFileTypes: true })

@@ -1,12 +1,24 @@
 import { locales, site } from '../address.mjs'
 import { statuses } from '../versions.mjs'
-import { fullAddress, indexAddress, localeOf, markdownAddress, markdownLink, pageAddress } from './address.mjs'
+import { fullAddress, indexAddress, localeNames, localeOf, markdownAddress, markdownLink, pageAddress } from './address.mjs'
 import { attributesOf } from './html-tree.mjs'
 import { toMarkdown } from './to-markdown.mjs'
 
 // These pages only gather texts of the other pages, so they would repeat them in llms-full.txt.
 const gatheringPages = ['reference', 'reference/cheat-sheet', 'recipes', 'blog']
 
+/**
+ * @typedef {import('../address.mjs').Locale} Locale
+ * @typedef {import('../sidebar.mjs').Item} Item
+ * @typedef {{ id: string, markdown: string, title: string, planned?: string, description: string }} TextPage
+ * @typedef {Map<string, TextPage>} TextPages By the id of each page.
+ */
+
+/**
+ * @type {Record<Locale, {
+ *   advice: (install: string) => string, start: (rules: string, sheet: string) => string, home: string, full: string, languages: string,
+ * }>}
+ */
 const texts = {
   root: {
     advice: (install) => `Version 0.1 of dale is released, and the language can still change before 1.0. To install it, follow ${install}. Only the words of version 0.1 work today: a word of a later version has a mark such as "Planned for version 0.2", and dale refuses it. The tests compare the terminal output of version 0.1 with the real dale. The output of a later version shows the plan.`,
@@ -31,35 +43,50 @@ const texts = {
   },
 }
 
-/** The Markdown of one page, with what llms.txt says about it. Without a noindex, a page has one. */
+/**
+ * The Markdown of one page, with what llms.txt says about it. Without a noindex, a page has one.
+ * @type {(id: string, html: string) => TextPage | undefined}
+ */
 export function readTextPage(id, html) {
   const tags = [...html.matchAll(/<meta\s((?:"[^"]*"|'[^']*'|[^"'>])*)>/g)].map(([, text]) => attributesOf(text))
+  /** @param {string} name */
   const content = (name) => tags.find((tag) => tag.name === name)?.content ?? ''
   if (content('robots').includes('noindex')) return undefined
   const markdown = toMarkdown(html, { path: id || 'home', addressOf: markdownLink, index: indexAddress(localeOf(id)) })
-  return { id, markdown, title: markdown.match(/^# (.*)/)[1], planned: plannedMark(markdown, localeOf(id)), description: content('description') }
+  const title = markdown.match(/^# (.*)/)?.[1]
+  if (title === undefined) throw new Error(`${id || 'home'}: Markdown version: the page has no title`)
+  return { id, markdown, title, planned: plannedMark(markdown, localeOf(id)), description: content('description') }
 }
 
-/** What the top of a page says when it is only planned, such as "Planned for version 0.2". */
+/**
+ * What the top of a page says when it is only planned, such as "Planned for version 0.2".
+ * @type {(markdown: string, locale: Locale) => string | undefined}
+ */
 export function plannedMark(markdown, locale) {
   return markdown.match(new RegExp(`^\\[(${statuses.planned.tag[locale]} [\\d.]+)\\]`, 'm'))?.[1]
 }
 
+/** @param {TextPage} page */
 const linkOf = ({ id, title }) => `[${title}](${markdownAddress(id)})`
 
-/** The index of one language, in the form of https://llmstxt.org. pages: id to the result of readTextPage. */
+/** @type {(pages: TextPages, id: string) => TextPage} */
+function pageOf(pages, id) {
+  const found = pages.get(id)
+  if (!found) throw new Error(`llms.txt: src/sidebar.mjs names a page that does not exist: ${id || 'home'}`)
+  return found
+}
+
+/**
+ * The index of one language, in the form of https://llmstxt.org.
+ * @type {(locale: Locale, pages: TextPages, sidebar: Item[]) => string}
+ */
 export function indexFile(locale, pages, sidebar) {
-  const idOf = (slug) => (locale === 'root' ? slug : `${locale}/${slug}`)
-  const page = (slug) => {
-    const found = pages.get(idOf(slug))
-    if (!found) throw new Error(`llms.txt: src/sidebar.mjs names a page that does not exist: ${idOf(slug)}`)
-    return found
-  }
-  const home = pages.get(locale === 'root' ? '' : locale)
+  /** @param {string} slug */
+  const page = (slug) => pageOf(pages, locale === 'root' ? slug : `${locale}/${slug}`)
+  const home = pageOf(pages, locale === 'root' ? '' : locale)
   const { advice, start, home: homeLabel, full, languages } = texts[locale]
-  const others = Object.entries(locales)
-    .filter(([other]) => other !== locale)
-    .map(([other, { label }]) => `[${label}](${indexAddress(other)})`)
+  const others = localeNames.filter((other) => other !== locale).map((other) => `[${locales[other].label}](${indexAddress(other)})`)
+  /** @type {(label: string, items: TextPage[]) => string} */
   const section = (label, items) => `## ${label}\n\n${items.map((item) => `- ${linkOf(item)}${item.planned ? ` (${item.planned})` : ''}: ${item.description}`).join('\n')}`
   const sections = sectionsOf(sidebar, locales[locale].lang).map(({ label, slugs }) => section(label ?? page(slugs[0]).title, slugs.map(page)))
   return `${[
@@ -74,13 +101,15 @@ export function indexFile(locale, pages, sidebar) {
   ].join('\n\n')}\n`
 }
 
-/** The pages of a group stand together. The pages outside the groups make the last section. */
+/**
+ * The pages of a group stand together. The pages outside the groups make the last section.
+ * @type {(sidebar: Item[], lang: string) => { label?: string, slugs: string[] }[]}
+ */
 function sectionsOf(sidebar, lang) {
-  const isPage = (item) => typeof item === 'string' || item.slug !== undefined
-  const slugOf = (item) => (typeof item === 'string' ? item : item.slug)
+  /** @type {(items: Item[], path: string[]) => { label?: string, slugs: string[] }[]} */
   const sectionsIn = (items, path) => {
-    const slugs = items.filter(isPage).map(slugOf)
-    const groups = items.filter((item) => !isPage(item))
+    const slugs = items.flatMap((item) => (typeof item === 'string' ? [item] : 'slug' in item ? [item.slug] : []))
+    const groups = items.filter((item) => typeof item !== 'string' && 'items' in item)
     const own = slugs.length > 0 ? [{ label: path.length > 0 ? path.join(': ') : undefined, slugs }] : []
     const nested = groups.flatMap(({ label, translations, items }) => sectionsIn(items, [...path, translations?.[lang] ?? label]))
     return path.length > 0 ? [...own, ...nested] : [...nested, ...own]
@@ -88,13 +117,16 @@ function sectionsOf(sidebar, lang) {
   return sectionsIn(sidebar, [])
 }
 
-/** All the pages in English, in the order of the menu. */
+/**
+ * All the pages in English, in the order of the menu.
+ * @type {(pages: TextPages, sidebar: Item[]) => string}
+ */
 export function fullFile(pages, sidebar) {
   const slugs = sectionsOf(sidebar, locales.root.lang).flatMap(({ slugs }) => slugs)
-  const own = ['', ...slugs.filter((slug) => !gatheringPages.includes(slug))].map((slug) => pages.get(slug))
+  const own = ['', ...slugs.filter((slug) => !gatheringPages.includes(slug))].map((slug) => pageOf(pages, slug))
   // The notice of each page is the same, so the top of the file has it once.
   const parts = own.map(({ id, markdown }) => markdown.trimEnd().replace(/\n\n(?:>.*\n?)+/, `\n\n${markdownAddress(id)}\n`))
-  const { description } = pages.get('')
-  const top = `# dale\n\n> ${description}\n\n${texts.root.advice(linkOf(pages.get('install')))}\n\nIn the rules of a word, a name in capital letters is yours to choose, and \`…\` is the rest of the block.\n\nEach page starts with its title and its address. The index is [llms.txt](${indexAddress('root')}).`
+  const { description } = pageOf(pages, '')
+  const top = `# dale\n\n> ${description}\n\n${texts.root.advice(linkOf(pageOf(pages, 'install')))}\n\nIn the rules of a word, a name in capital letters is yours to choose, and \`…\` is the rest of the block.\n\nEach page starts with its title and its address. The index is [llms.txt](${indexAddress('root')}).`
   return `${[top, ...parts].join('\n\n---\n\n')}\n`
 }

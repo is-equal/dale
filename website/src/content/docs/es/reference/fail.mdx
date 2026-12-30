@@ -21,14 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  changes = run git status --porcelain
-  if changes is not "" {
-    fail "Commit your changes first"
-  }
-  run docker push registry.example/my-app:latest
-}
+```dale file="words/fail/basic-example.dale"
 ```
 
 - **1** Define la tarea `publish`.
@@ -69,20 +62,13 @@ La tarea se detuvo a propósito. El mensaje es el que escribió el autor de la t
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-fail "Write the notes first"
-run npm test
+```dale fragment file="wrong/words/fail/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-has_notes = file "notes.txt" exists
-if not has_notes {
-  fail "Write the notes first"
-}
-run npm test
+```dale fragment file="pieces/words/fail/most-common-mistake.dale"
 ```
 
 </Column>
@@ -102,14 +88,7 @@ La tarea termina en `fail`, así que `npm test` nunca se ejecuta. Casi siempre, 
 
 <LineByLine>
 
-```dale
-task publish {
-  has_version = file "version.txt" exists
-  if not has_version {
-    fail "Create version.txt first"
-  }
-  run docker push registry.example/my-app:latest
-}
+```dale file="words/fail/everyday-use.dale"
 ```
 
 - **1** Define la tarea `publish`.
@@ -128,14 +107,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 <LineByLine>
 
-```dale
-task scale {
-  param copies: number
-  if copies is 0 {
-    fail "Use at least 1, for example --copies=2"
-  }
-  run kubectl scale deploy/my-app --replicas=${copies}
-}
+```dale file="words/fail/together-other-words.dale"
 ```
 
 - **1** Define la tarea `scale`.
@@ -146,7 +118,7 @@ task scale {
 
 </LineByLine>
 
-Un buen mensaje dice qué hacer. Puede tener valores, como en `fail "${copies} is not enough"`. Un [`secret`](/es/reference/secret/) muestra solo su nombre.
+El mensaje es obligatorio, y uno vacío, como en `fail ""`, es un error del archivo. Un buen mensaje dice qué hacer. Puede tener valores, como en `fail "${copies} is not enough"`. Un [`secret`](/es/reference/secret/) muestra solo su nombre.
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`number`](/es/reference/number/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/).
 

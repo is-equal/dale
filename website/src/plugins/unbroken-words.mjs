@@ -5,6 +5,7 @@ import { ExpressiveCodeAnnotation } from '@astrojs/starlight/expressive-code'
  * "--tags". The "{" at the end of a line stays with the word before it, because alone in the next row
  * it looks like a line of its own. So does the number at the end of "failed with exit code 1".
  * A word that is wider than the block still breaks, so nothing is cut.
+ * @returns {import('@astrojs/starlight/expressive-code').ExpressiveCodePlugin}
  */
 export function unbrokenWords() {
   return {
@@ -27,13 +28,19 @@ export function unbrokenWords() {
 }
 
 class UnbrokenWord extends ExpressiveCodeAnnotation {
+  /**
+   * @param {import('@astrojs/starlight/expressive-code').AnnotationRenderOptions} options
+   * @returns {import('@astrojs/starlight/expressive-code/hast').Element[]}
+   */
   render({ nodesToTransform }) {
     return nodesToTransform.map((node) => ({
       type: 'element',
       tagName: 'span',
       properties: { className: ['unbroken-word'] },
       // A word with many colors comes in a root node, which Astro refuses inside an element.
-      children: node.type === 'root' ? node.children : [node],
+      children: /** @type {import('@astrojs/starlight/expressive-code/hast').Element['children']} */ (
+        node.type === 'root' ? node.children.filter((child) => child.type !== 'doctype') : [node]
+      ),
     }))
   }
 }

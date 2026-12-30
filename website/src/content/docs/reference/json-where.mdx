@@ -1,7 +1,6 @@
 ---
 title: "json â€¦ where"
 description: "Keeps only the items of a JSON list that match a question."
-example: "words/json-where.dale"
 forms:
   - 'NAME = json VALUE get "LIST[].FIELD" where "FIELD" is "TEXT"'
   - 'NAME = json VALUE get "LIST[].FIELD" where "FIELD" > 100'
@@ -22,12 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task failed {
-  runs = run gh run list --json name,conclusion
-  names = json runs get "[].name" where "conclusion" is "failure"
-  print names
-}
+```dale file="words/json-where/basic-example.dale"
 ```
 
 - **1** Defines the task `failed`.
@@ -57,15 +51,13 @@ On the left, in quotes, is a field of each item. On the right is the value to co
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-url = json release get "url" where "name" is "a"
+```dale fragment file="wrong/words/json-where/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-urls = json release get "assets[].url" where "name" is "a"
+```dale fragment file="pieces/words/json-where/most-common-mistake.dale"
 ```
 
 </Column>
@@ -95,14 +87,7 @@ tasks.dale:1:53  error: false is not a value
 
 <LineByLine>
 
-```dale
-task download {
-  release = run gh release view --json assets
-  urls = json release get "assets[].url" where "name" is "tool.tar.gz"
-  for url in urls {
-    run curl --fail --location --remote-name ${url}
-  }
-}
+```dale file="words/json-where/everyday-use.dale"
 ```
 
 - **1** Defines the task `download`.
@@ -119,8 +104,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`json â€
 
 ## Numbers and versions
 
-```dale fragment
-names = json release get "assets[].name" where "size" > 1000000
+```dale fragment file="pieces/words/json-where/numbers-versions.dale"
 ```
 
 With [`<` and `>`](/reference/compare/), the value on the right is a number or a version. dale reads the field in the same type. If it cannot, as with a `"big"` in the place of a number, the task stops.
@@ -129,33 +113,14 @@ With [`<` and `>`](/reference/compare/), the value on the right is a number or a
 
 End the path in `[]` to keep the objects, and read the fields you want in a `for`:
 
-```dale
-task failed-pods {
-  data = run kubectl get pods --output json
-  pods = json data get "items[]" where "status.phase" is "Failed"
-  for pod in pods {
-    name = json pod get "metadata.name"
-    reason = json pod get "status.reason" default "no reason"
-    print "${name}: ${reason}"
-  }
-}
+```dale file="words/json-where/whole-object.dale"
 ```
 
 ## A harder question
 
 `where` does not look for a piece of a text, and does not take a pattern or two `[]`. For that, use an `if` in the `for`:
 
-```dale
-task linux-files {
-  release = run gh release view --json assets
-  names = json release get "assets[].name"
-  for name in names {
-    for_linux = text name contains "linux"
-    if for_linux {
-      print name
-    }
-  }
-}
+```dale file="words/json-where/harder-question.dale"
 ```
 
 ## Easily confused with

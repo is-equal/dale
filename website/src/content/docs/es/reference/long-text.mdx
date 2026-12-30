@@ -4,7 +4,7 @@ description: "Escribe un texto de varias líneas, o con muchas comillas dentro."
 rules:
   - 'Abre y cierra con tres comillas dobles. Va en cualquier lugar donde va un texto.'
   - '`${name}` se convierte en el valor, como en `"text"`.'
-  - 'Una comilla dentro no necesita `\`.'
+  - 'Una comilla dentro no necesita `\`. Un `$` que es solo texto sí, como en `\$name` y `\$5`.'
   - 'Los espacios que todas las líneas tienen al comienzo no cuentan. Así, el texto sigue la sangría de la tarea. Empieza todas sus líneas igual, con tabuladores o con espacios: una mezcla es un error, o se queda en el texto.'
   - 'El salto de línea después de las primeras comillas y el de antes de las últimas no cuentan.'
 aliases: ["texto de varias líneas", "multilínea", "tres comillas", "heredoc", "<<EOF", "multiline string", "raw string"]
@@ -18,17 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task notes {
-  param app_version: text
-  notes = """
-  Version ${app_version}
-
-  - The app starts faster
-  - "Save" works on a phone
-  """
-  run gh release create ${app_version} --notes ${notes}
-}
+```dale file="words/long-text/basic-example.dale"
 ```
 
 - **1** Define la tarea `notes`.
@@ -41,7 +31,7 @@ task notes {
 
 </LineByLine>
 
-En GitHub, las líneas no tienen espacios al comienzo. dale quita los dos espacios que todas tienen:
+En GitHub, las líneas no tienen espacios al comienzo. dale quita los dos espacios que todas tienen. La línea vacía se queda, y [`text … lines`](/es/reference/text-lines/) también hace de ella un elemento:
 
 ```text
 Version v1.4.0
@@ -83,19 +73,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-message = "First line
-Second line"
+```dale fragment file="wrong/words/long-text/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-message = """
-First line
-Second line
-"""
+```dale fragment file="pieces/words/long-text/most-common-mistake.dale"
 ```
 
 </Column>
@@ -116,10 +100,7 @@ Un texto con una comilla de cada lado queda en una sola línea. Así, una comill
 
 <LineByLine>
 
-```dale
-task count-users {
-  run psql my-app --command """SELECT count(*) FROM "user";"""
-}
+```dale file="words/long-text/many-quotes-line.dale"
 ```
 
 - **1** Define la tarea `count-users`.
@@ -128,6 +109,28 @@ task count-users {
 </LineByLine>
 
 Con una comilla de cada lado, escribirías `\"user\"`.
+
+## Un `$` que es solo texto
+
+Un script de shell tiene sus propios `$`. Pon una `\` antes de cada uno, y dale lo deja para el shell:
+
+```dale fragment file="pieces/words/long-text/only-text.dale"
+```
+
+dale pone el valor en lugar de `${port}`. El shell recibe `$!` y `$USER`.
+
+Sin la `\`, un `$` es un error si justo después viene una de estas cosas. Así, un `{ }` olvidado no pasa en silencio:
+
+| Después del `$` | Escribes | El texto tiene |
+|---|---|---|
+| una letra, un número o `_` | `\$server`, `\$5` | `$server`, `$5` |
+| `(` o `{` | `\$(date)`, `\$((1 + 1))`, `\${name}` | `$(date)`, `$((1 + 1))`, `${name}` |
+| `!`, `?`, `@`, `#`, `*` o `$` | `\$!`, `\$?` | `$!`, `$?` |
+| cualquier otra cosa, o nada | `cost$`, `5 $ off` | lo mismo |
+
+- La regla es la misma en `"text"` y en `"""text"""`.
+- En un comando, un `\$` solo funciona entre comillas: `run ./pay.sh "\$5"`.
+- Un script largo es más fácil de leer en su propio archivo. [`stdin file`](/es/reference/stdin/#un-archivo) lo envía tal como está, sin ninguna `\`.
 
 ## No confundas
 

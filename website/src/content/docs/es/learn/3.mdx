@@ -11,11 +11,11 @@ exercise:
   hint: "Entre una opción y otra va la palabra `or`."
   solution: "param target: staging or production"
   answers:
-    - match: 'param target:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
+    - match: 'param target:(?!.* "?([\w-]+)"? ?(?:or .*)?= ?"?\1"?$)(?: ("?)[\w-]+\2 or)+ ("?)[\w-]+\3 ?= ?("?)[\w-]+\4'
       explain: "La lista está bien, pero el valor por defecto tiene que ser una de sus opciones."
-    - match: 'param target:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?=.* "?staging\b)(?=.* "?production\b)(?: ("?)[\w-]+\1 or)+ ("?)[\w-]+\2(?: ?= ?("?)[\w-]+\3)?'
       right: true
-      output: "File      ok, 1 task"
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "Las opciones se separan con `or`, y pueden ser tres o más. El = queda para el valor por defecto."
     - match: "param target: .*, default .*"
       output: |-
@@ -24,19 +24,28 @@ exercise:
       explain: "El valor por defecto viene después de un =."
     - match: "param target: staging, production"
       output: |-
-        tasks.dale:2:26  error: production is not expected here
+        tasks.dale:2:17  error: choices are separated by or
 
             param target: staging, production
-                                   ^^^^^^^^^^
-          Cause: choices are separated by or
-      explain: "dale leyó `staging` como la única opción y no entendió el resto."
-    - match: "param target: text.*"
-      output: "File      ok, 1 task"
+                          ^^^^^^^^^^^^^^^^^^^
+          did you mean: staging or production
+      explain: "Las opciones se separan con `or`, no con una coma."
+    - match: 'param target: text ?= ?staging'
+      output: |-
+        tasks.dale:2:24  error: a text needs quotes
+
+            param target: text = staging
+                                 ^^^^^^^
+          Cause: without quotes, staging is the name of a value
+          did you mean: "staging"
+      explain: "Sin comillas, `staging` es el nombre de un valor. Un texto como valor por defecto va entre comillas."
+    - match: 'param target: text( ?= ?".*")?'
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "Es válido, pero acepta cualquier texto, incluso un nombre equivocado. Intenta aceptar solo las dos opciones."
-    - match: 'param target:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?: ("?)[\w-]+\1 or)+ ("?)[\w-]+\2(?: ?= ?("?)[\w-]+\3)?'
       explain: "Es válido, pero el sitio tiene dos lugares, `staging` y `production`, y la lista necesita los dos."
     - match: 'param target: .*["''].*'
-      explain: "Una opción va sin comillas. Las comillas son para texto."
+      explain: "Un solo par de comillas alrededor de toda la lista la vuelve un único texto. Escribe cada opción como una palabra."
     - match: 'param target: .*[|/].*'
       explain: "Otras herramientas separan las opciones con ese signo. Aquí es una palabra: `or`."
     - match: 'param target: .*,.*'
@@ -51,7 +60,7 @@ exercise:
 
             param target = staging
                          ^
-          Cause: the choices or a type come before =
+          Cause: a type comes before =, like target: text
       explain: "El = solo da el valor por defecto. Los valores aceptados van antes, después de los dos puntos."
 ---
 
@@ -66,15 +75,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine new="5-8">
 
-```dale
-task test {
-  run npm test
-}
-
-task build {
-  param target: staging or production = staging
-  run docker build --tag my-app:${target} .
-}
+```dale file="learn/3/example.dale"
 ```
 
 - **1** Define la tarea `test`.

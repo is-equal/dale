@@ -19,10 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task hello {
-  print "This is ${@system}"
-}
+```dale file="words/system/basic-example.dale"
 ```
 
 - **1** Define la tarea `hello`.
@@ -46,19 +43,13 @@ En WSL y en un contenedor de Linux, vale `linux`, aunque la computadora tenga Wi
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-if @system is darwin {
-  run open coverage/index.html
-}
+```dale fragment file="wrong/words/system/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-if @system is macos {
-  run open coverage/index.html
-}
+```dale fragment file="pieces/words/system/most-common-mistake.dale"
 ```
 
 </Column>
@@ -80,13 +71,7 @@ tasks.dale:1:15  error: @system is never darwin
 
 <LineByLine>
 
-```dale
-task install-hook {
-  file ".git/hooks/pre-push" write "#!/bin/sh\nnpm test\n"
-  if @system is not windows {
-    run chmod +x .git/hooks/pre-push
-  }
-}
+```dale file="words/system/step-system-only.dale"
 ```
 
 - **1** Define la tarea `install-hook`.
@@ -104,12 +89,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`file write`](/es/reference/fil
 
 <LineByLine>
 
-```dale
-ending = ".exe" if @system is windows else ""
-
-task version {
-  run bin/my-app${ending} --version
-}
+```dale file="words/system/together-other-words.dale"
 ```
 
 - **1** `ending` vale `".exe"` en Windows y queda vacío en los otros.

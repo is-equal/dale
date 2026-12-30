@@ -1,7 +1,6 @@
 ---
 title: "Pass options on to a program"
 description: "I want to run only some tests, with the options the program already has."
-example: "recipes/pass-options.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,11 +11,7 @@ You need: `npm`, with Playwright installed in the folder `web`.
 
 <LineByLine>
 
-```dale
-task e2e {
-  help "Runs the browser tests"
-  in "web" run npx playwright test ${@args...}
-}
+```dale file="recipes/pass-options/example.dale"
 ```
 
 - **1** Defines the task `e2e`.

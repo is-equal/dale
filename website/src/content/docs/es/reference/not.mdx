@@ -16,12 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task send {
-  if not file "notes.txt" exists {
-    fail "Write the notes first"
-  }
-}
+```dale file="words/not/basic-example.dale"
 ```
 
 - **1** Define la tarea `send`.
@@ -60,19 +55,13 @@ La tarea se detuvo a propósito. El mensaje es el que escribió el autor de la t
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-if !watch {
-  print "Once"
-}
+```dale fragment file="wrong/words/not/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-if not watch {
-  print "Once"
-}
+```dale fragment file="pieces/words/not/most-common-mistake.dale"
 ```
 
 </Column>
@@ -92,12 +81,7 @@ El signo `!` no existe aquí.
 
 <LineByLine>
 
-```dale
-task prepare {
-  if not file ".env" exists {
-    fail "Create the file .env first"
-  }
-}
+```dale file="words/not/everyday-use.dale"
 ```
 
 - **1** Define la tarea `prepare`.
@@ -112,15 +96,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`fai
 
 <LineByLine>
 
-```dale
-task docs {
-  param quick: yes or no = no
-  param offline: yes or no = no
-  if not (quick or offline) {
-    run npx linkinator docs
-  }
-  run npm run docs
-}
+```dale file="words/not/before-group.dale"
 ```
 
 - **1** Define la tarea `docs`.
@@ -140,13 +116,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task start {
-  if not file "compose.yaml" exists {
-    fail "Run this in the project folder"
-  }
-  run docker compose up --detach
-}
+```dale file="words/not/together-other-words.dale"
 ```
 
 - **1** Define la tarea `start`.

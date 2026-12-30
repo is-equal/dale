@@ -28,7 +28,7 @@ const longest = Math.max(...bars.map(({ seconds }) => seconds))
               tool === 'dale' && 'bg-yellow text-on-color',
             ]}
             style={`width: ${(100 * seconds) / longest}%`}
-          >{seconds.toLocaleString(language)} s</span>
+          >{seconds.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} s</span>
         </li>
       ))
     }

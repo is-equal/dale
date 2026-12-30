@@ -1,7 +1,6 @@
 ---
 title: "if"
 description: "Runs the steps in a block only when the answer is yes."
-example: "words/if.dale"
 forms:
   - |-
     if NAME {
@@ -27,13 +26,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task start {
-  param watch: yes or no = no
-  if watch {
-    print "Watching files"
-  }
-}
+```dale file="words/if/basic-example.dale"
 ```
 
 - **1** Defines the task `start`.
@@ -80,19 +73,13 @@ Here, line 3 is `if run git status --porcelain is "" {`. Give the answer a name 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-if ${watch} {
-  print "Watching"
-}
+```dale fragment file="wrong/words/if/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-if watch {
-  print "Watching"
-}
+```dale fragment file="pieces/words/if/most-common-mistake.dale"
 ```
 
 </Column>
@@ -112,13 +99,7 @@ In an `if`, write the name alone, without `${ }`.
 
 <LineByLine>
 
-```dale
-task build {
-  param minify: yes or no = no
-  if minify {
-    run npm run build -- --minify
-  }
-}
+```dale file="words/if/everyday-use.dale"
 ```
 
 - **1** Defines the task `build`.
@@ -134,14 +115,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`par
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production
-  if target is production {
-    run ./notify.sh
-  }
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/if/together-other-words.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -181,14 +155,7 @@ For the steps of the answer no, use [`else`](/reference/else/).
 
 <LineByLine>
 
-```dale
-task release {
-  env GITHUB_REF: text
-  run npm run build
-  if GITHUB_REF is "main" {
-    run npm publish
-  }
-}
+```dale file="words/if/value-skips-step.dale"
 ```
 
 - **1** Defines the task `release`.
@@ -217,13 +184,7 @@ In this example: [`task`](/reference/task/), [`env NAME: type`](/reference/env-i
 
 If the line has more than 80 columns or more than two actions, `dale --check` gives a warning. The task still runs.
 
-```dale fragment
-task check {
-  param mode: text = "dev"
-  if file ".env" exists and program npm exists and not text mode contains "ci" {
-    run npm test
-  }
-}
+```dale fragment file="pieces/words/if/long-condition-task-check.dale"
 ```
 
 ```terminal
@@ -234,27 +195,14 @@ tasks.dale:3:3  warning: this condition is hard to read
 
 A name also says what the question means:
 
-```dale fragment
-in_pipeline = text mode contains "ci"
-if file ".env" exists and program npm exists and not in_pipeline {
+```dale fragment file="pieces/words/if/long-condition-pipeline-text-mode.dale"
 ```
 
 ## A program from another system
 
 <LineByLine>
 
-```dale
-task preview {
-  if @system is macos {
-    run open http://localhost:8080
-  }
-  if @system is linux {
-    run xdg-open http://localhost:8080
-  }
-  if @system is windows {
-    run cmd /c start http://localhost:8080
-  }
-}
+```dale file="words/if/program-another-system.dale"
 ```
 
 - **1** Defines the task `preview`.

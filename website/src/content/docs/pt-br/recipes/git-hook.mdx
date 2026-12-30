@@ -12,27 +12,7 @@ Você precisa de: `git`, e `npm` com o ESLint instalado no projeto.
 
 <LineByLine>
 
-```dale
-task check {
-  help "Runs every check"
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  run npx eslint src
-}
-
-task test {
-  run npm test
-}
-
-task install-hooks {
-  help "Makes git run the checks before each commit"
-  run git config core.hooksPath .githooks
-}
+```dale file="recipes/git-hook/example.dale"
 ```
 
 - **1** Define a tarefa `check`.
@@ -94,7 +74,7 @@ tasks.dale:10:3  error: npx failed with exit code 1
 
 lint    failed
 test    done
-check   skipped
+check   failed   because lint failed
 ```
 
 A dale sai com o código do programa, que não é 0. Por isso o git não faz o commit, e as suas mudanças ficam como estavam.

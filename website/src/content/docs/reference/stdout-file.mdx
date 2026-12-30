@@ -1,7 +1,6 @@
 ---
 title: "stdout file"
 description: "Writes the output of a program directly to a file, of any size."
-example: "words/stdout-file.dale"
 forms:
   - |-
     run COMMAND {
@@ -13,7 +12,7 @@ rules:
   - 'It takes any size and any content, such as a backup, an image or a zip.'
   - 'If the file exists, the new one takes its place. If the program fails, the old file stays as it was.'
   - 'The error output of the program stays on the screen.'
-  - 'The path starts at the main folder of the project.'
+  - 'The path starts at the main folder of the project, or at the folder of the `in` around it.'
   - 'If a folder of the path is missing, dale creates it before the program starts and writes a line that says so. The folder stays if the program fails.'
   - 'It does not go with `NAME =`, `@output` or `quiet`, nor in `check`, `spawn` or the `run` of a function.'
 aliases: [">", "redirect", "redirection", "save output", "output to file", "tee", "pg_dump", "binary"]
@@ -27,12 +26,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task backup {
-  run docker compose exec -T db pg_dump --username app my-app {
-    stdout file "backup.sql"
-  }
-}
+```dale file="words/stdout-file/basic-example.dale"
 ```
 
 - **1** Defines the task `backup`.
@@ -72,17 +66,13 @@ The first line comes from docker. If there was a `backup.sql`, it stays as it wa
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-run pg_dump my-app > backup.sql
+```dale fragment file="wrong/words/stdout-file/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-run pg_dump my-app {
-  stdout file "backup.sql"
-}
+```dale fragment file="pieces/words/stdout-file/most-common-mistake.dale"
 ```
 
 </Column>
@@ -105,21 +95,14 @@ tasks.dale:1:20  error: > is not part of the language
 
 A text stays in memory, and it has to be text. An image kept with `NAME = run` would be damaged. If the output is short and you want to use it or change it first, keep it in a name:
 
-```dale fragment
-commit = run git rev-parse HEAD
-file "version.txt" write commit
+```dale fragment file="pieces/words/stdout-file/text-output-program.dale"
 ```
 
 ## In everyday use
 
 <LineByLine>
 
-```dale
-task screenshot {
-  run adb exec-out screencap -p {
-    stdout file "screen.png"
-  }
-}
+```dale file="words/stdout-file/everyday-use.dale"
 ```
 
 - **1** Defines the task `screenshot`.
@@ -134,17 +117,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
 <LineByLine>
 
-```dale
-task save-database {
-  day = now "file"
-  run docker compose exec -T db pg_dump --username app my-app {
-    stdout file "backups/${day}.sql"
-    timeout 10m
-    on error {
-      fail "There is no new backup"
-    }
-  }
-}
+```dale file="words/stdout-file/together-other-words.dale"
 ```
 
 - **1** Defines the task `save-database`.

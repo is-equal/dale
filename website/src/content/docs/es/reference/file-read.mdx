@@ -6,8 +6,8 @@ rules:
   - 'El texto necesita un nombre: sin él, `file "PATH" read` es un error.'
   - 'Quita un salto de línea del final del archivo, `\n` o `\r\n`. Para escribir el texto de vuelta, pon `\n` al final.'
   - 'No cambia nada más: las otras líneas de un archivo guardado en Windows siguen terminando con `\r\n`.'
-  - 'La ruta parte de la carpeta del proyecto.'
-  - 'Un archivo que no es texto en UTF-8 es un error.'
+  - 'La ruta parte de la carpeta del proyecto, o de la carpeta del `in` que hay alrededor.'
+  - 'Un archivo que no es texto en UTF-8 es un error. La marca invisible que algunos editores ponen al inicio de un archivo (BOM) se queda en el texto.'
   - 'Lee hasta 16 MB, porque el texto queda en la memoria. Un archivo más grande es un error.'
 aliases: ["abrir archivo", "cargar archivo", "leer archivo", "cat", "readFile", "readFileSync", "$(<file)"]
 ---
@@ -21,11 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task version {
-  app_version = file "version.txt" read
-  print "Version ${app_version}"
-}
+```dale file="words/file-read/basic-example.dale"
 ```
 
 - **1** Define la tarea `version`.
@@ -65,15 +61,13 @@ El archivo no existe, así que no hay nada que leer.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-file "version.txt" read
+```dale fragment file="wrong/words/file-read/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-app_version = file "version.txt" read
+```dale fragment file="pieces/words/file-read/most-common-mistake.dale"
 ```
 
 </Column>
@@ -93,11 +87,7 @@ Ponle un nombre al texto leído.
 
 <LineByLine>
 
-```dale
-task node {
-  node_version = file ".nvmrc" read
-  print "This project uses Node ${node_version}"
-}
+```dale file="words/file-read/everyday-use.dale"
 ```
 
 - **1** Define la tarea `node`.
@@ -112,14 +102,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`${name}`](/es/reference/value/
 
 <LineByLine>
 
-```dale
-task check {
-  notes = file "CHANGELOG.md" read
-  has_v2 = text notes contains "v2"
-  if not has_v2 {
-    fail "The changelog does not have v2"
-  }
-}
+```dale file="words/file-read/together-other-words.dale"
 ```
 
 - **1** Define la tarea `check`.
@@ -138,12 +121,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`not
 
 <LineByLine>
 
-```dale
-task next-build {
-  build: number = file "build.txt" read
-  next = build + 1
-  file "build.txt" write "${next}\n"
-}
+```dale file="words/file-read/number-file.dale"
 ```
 
 - **1** Define la tarea `next-build`.
@@ -161,14 +139,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`name: number =`](/es/reference
 
 <LineByLine>
 
-```dale
-task check-sites {
-  content = file "sites.txt" read
-  sites = text content lines
-  for site in sites {
-    run curl --fail ${site}
-  }
-}
+```dale file="words/file-read/line-time.dale"
 ```
 
 - **1** Define la tarea `check-sites`.

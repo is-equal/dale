@@ -1,7 +1,6 @@
 ---
 title: "Split a large file"
 description: "I want the API tasks and the site tasks in separate files."
-example: "recipes/split-file/tasks.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,17 +11,7 @@ You need: `go` and `npm`, which the included files call.
 
 <LineByLine>
 
-```dale
-include "tasks/api.dale"
-include "tasks/web.dale"
-
-task check {
-  help "Checks the API and the web site"
-  needs parallel {
-    check-api
-    check-web
-  }
-}
+```dale file="recipes/split-file/tasks.dale"
 ```
 
 - **1** Brings in the tasks from the file `"tasks/api.dale"`.
@@ -39,10 +28,7 @@ Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`needs para
 
 `check-api` and `check-web` are in the included files. This is the whole `tasks/api.dale`:
 
-```dale fragment
-task check-api {
-  in "api" run go test ./...
-}
+```dale fragment file="pieces/recipes/split-file/example.dale"
 ```
 
 The folder `api` is in the main folder of the project, and not inside `tasks`. A name can exist in only one of the files. If two files have a task `check-api`, dale stops with an error.
@@ -73,10 +59,10 @@ tasks/api.dale:2:3  error: go failed with exit code 1
 
 check-api   failed
 check-web   done
-check       skipped
+check       failed   because check-api failed
 ```
 
-`check-api` failed, so `check` was skipped.
+`check-api` failed, so `check` failed too. Its steps did not run.
 
 </Column>
 </Columns>

@@ -3,10 +3,10 @@ title: "in … run"
 description: "Ejecuta un solo comando dentro de otra carpeta del proyecto."
 rules:
   - "La carpeta solo vale para esta línea."
-  - "La ruta parte de la carpeta del proyecto, y la carpeta tiene que existir. Si falta, la tarea se detiene, incluso con un `on error`."
+  - "La ruta parte de la carpeta del proyecto, o de la carpeta del `in` que hay alrededor. La carpeta tiene que existir. Si falta, la tarea se detiene, incluso con un `on error`."
   - "El orden es fijo: `NAME =`, la carpeta, `quiet` y `run`."
   - "`quiet` no se combina con `NAME =`."
-  - "Una función llamada en esta línea igual empieza en la carpeta del proyecto."
+  - "También llama a una función, como en `in \"web\" run build`. Todos sus pasos se ejecutan en esa carpeta."
 aliases: ["cambiar de carpeta", "ejecutar en otra carpeta", "directorio", "pushd", "cwd", "working directory", "npm --prefix", "git -C"]
 ---
 
@@ -18,10 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test-web {
-  in "web" run npm test
-}
+```dale file="words/in-run/basic-example.dale"
 ```
 
 - **1** Define la tarea `test-web`.
@@ -59,16 +56,13 @@ La carpeta tiene que existir. dale se detiene ahí y no llama a `npm`.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-run cd web
-run npm test
+```dale fragment file="wrong/words/in-run/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-in "web" run npm test
+```dale fragment file="pieces/words/in-run/most-common-mistake.dale"
 ```
 
 </Column>
@@ -88,10 +82,7 @@ tasks.dale:1:5  error: cd has no effect here
 
 <LineByLine>
 
-```dale
-task test-api {
-  in "api" run go test ./...
-}
+```dale file="words/in-run/everyday-use.dale"
 ```
 
 - **1** Define la tarea `test-api`.
@@ -101,17 +92,15 @@ task test-api {
 
 El orden es siempre el mismo: `name =`, carpeta, modo y `run`. Por ejemplo, `id = in "web" run git rev-parse HEAD`, o `in "web" quiet run npm ci`. El único modo es `quiet`. No se puede usar con `name =`, porque la salida ya va al valor.
 
+En el bloque del comando, un `stdin file` también parte de esa carpeta. Los pasos del bloque se ejecutan después del comando, en la carpeta que hay alrededor de la línea.
+
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
 ## Junto con otras palabras
 
 <LineByLine>
 
-```dale
-task test-web {
-  param app: site or admin
-  in "web/${app}" run npm test
-}
+```dale file="words/in-run/together-other-words.dale"
 ```
 
 - **1** Define la tarea `test-web`.

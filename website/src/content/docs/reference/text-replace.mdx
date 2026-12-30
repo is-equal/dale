@@ -1,7 +1,6 @@
 ---
 title: "text replace"
 description: "Replaces a word or a pattern in a text."
-example: "words/text-replace.dale"
 forms:
   - 'NAME = text VALUE replace "OLD" with "NEW"'
   - 'NAME = text VALUE replace /PATTERN/ with "NEW"'
@@ -24,13 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task bump {
-  param app_version: text
-  config = file "compose.yaml" read
-  updated = text config replace /image: web:.*/ with "image: web:${app_version}"
-  file "compose.yaml" write "${updated}\n"
-}
+```dale file="words/text-replace/basic-example.dale"
 ```
 
 - **1** Defines the task `bump`.
@@ -72,17 +65,13 @@ The file has no line with this format. Nothing was written.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-config = file "app.toml" read
-text config replace "v1" with "v2"
+```dale fragment file="wrong/words/text-replace/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-config = file "app.toml" read
-updated = text config replace "v1" with "v2"
+```dale fragment file="pieces/words/text-replace/most-common-mistake.dale"
 ```
 
 </Column>
@@ -102,12 +91,7 @@ tasks.dale:2:1  error: the result of text replace is not used
 
 <LineByLine>
 
-```dale
-task page {
-  html = file "index.html" read
-  updated = text html replace "http://localhost:8080" with "https://app.example"
-  file "dist/index.html" write "${updated}\n"
-}
+```dale file="words/text-replace/replace-exact-text.dale"
 ```
 
 - **1** Defines the task `page`.
@@ -127,15 +111,7 @@ In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/
 
 <LineByLine>
 
-```dale
-task close-notes {
-  notes = file "notes.txt" read
-  has_todo = text notes contains "TODO"
-  if has_todo {
-    updated = text notes replace "TODO" with "DONE"
-    file "notes.txt" write "${updated}\n"
-  }
-}
+```dale file="words/text-replace/together-other-words.dale"
 ```
 
 - **1** Defines the task `close-notes`.

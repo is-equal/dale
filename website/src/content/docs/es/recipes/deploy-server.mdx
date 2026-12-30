@@ -12,16 +12,7 @@ Necesitas: `scp` y `ssh`, con una clave que el servidor acepte. El servidor nece
 
 <LineByLine>
 
-```dale
-task deploy {
-  help "Updates the app on the server"
-  param target: staging or production
-  confirm "Updates the app on ${target}"
-  server = "deploy@${target}.my-app.example"
-  run scp compose.yaml ${server}:compose.yaml
-  run ssh ${server} docker compose pull
-  run ssh ${server} docker compose up --detach
-}
+```dale file="recipes/deploy-server/example.dale"
 ```
 
 - **1** Define la tarea `deploy`.

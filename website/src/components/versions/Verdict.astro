@@ -1,0 +1,38 @@
+---
+/** What happened to a measure: a sign with a color, and the text beside it. Versions.astro changes the marked parts in the browser. */
+import type { Verdict } from '~/version-changes.mjs'
+import { signs } from './texts.mjs'
+
+interface Props {
+  /** Without it, one of the two versions does not have the measure. */
+  verdict?: Verdict
+  text: string
+  /** For a person who does not see the sign */
+  word?: string
+}
+
+const { verdict, text, word } = Astro.props
+---
+
+<span class="verdict" data-verdict={verdict}><span class="sign" aria-hidden="true">{verdict && signs[verdict]}</span>{' '}<span data-text>{text}</span>{word != null && <span class="sr-only" data-word>{` ${word}`}</span>}</span>
+
+<style>
+  .verdict {
+    white-space: nowrap;
+  }
+  [data-verdict='same'] {
+    color: var(--sl-color-gray-3);
+  }
+  [data-verdict='worse'] .sign {
+    color: var(--dale-fail);
+  }
+  [data-verdict='better'] .sign {
+    color: var(--sl-color-green);
+  }
+  :global([data-theme='dark']) [data-verdict='worse'] .sign {
+    color: color-mix(in oklab, var(--dale-fail), white 30%);
+  }
+  :global([data-theme='light']) [data-verdict='better'] .sign {
+    color: var(--sl-color-green-high);
+  }
+</style>

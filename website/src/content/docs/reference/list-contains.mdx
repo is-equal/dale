@@ -1,7 +1,6 @@
 ---
 title: "list … contains"
 description: "Checks whether a list has an item, and answers yes or no."
-example: "words/list-contains.dale"
 forms:
   - 'if list LIST contains ITEM {'
   - 'NAME = list LIST contains ITEM'
@@ -22,16 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task tag {
-  param name: text
-  all = run git tag
-  tags = text all lines
-  if list tags contains name {
-    fail "The tag ${name} already exists"
-  }
-  run git tag ${name}
-}
+```dale file="words/list-contains/basic-example.dale"
 ```
 
 - **1** Defines the task `tag`.
@@ -74,15 +64,13 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-if tags contains name {
+```dale fragment file="wrong/words/list-contains/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-if list tags contains name {
+```dale fragment file="pieces/words/list-contains/most-common-mistake.dale"
 ```
 
 </Column>
@@ -102,15 +90,7 @@ The word `list` goes before the name, as in every action of a list.
 
 <LineByLine>
 
-```dale
-task build-web {
-  all = run git diff --name-only HEAD~1
-  changed = text all lines
-  if list changed contains "package-lock.json" {
-    run npm ci
-  }
-  run npm run build
-}
+```dale file="words/list-contains/together-other-words.dale"
 ```
 
 - **1** Defines the task `build-web`.

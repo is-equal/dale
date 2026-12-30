@@ -1,17 +1,21 @@
 ---
-import Search from 'virtual:starlight/components/Search'
+import Search from './Search.astro'
 import RepositoryLink from '~/components/RepositoryLink.astro'
 import SectionLinks from '~/components/SectionLinks.astro'
 import SiteSettings from '~/components/SiteSettings.astro'
+import { newsOf, release, whatIsNew } from '~/release.mjs'
 
 const { locale } = Astro.locals.starlightRoute
+const folder = locale ? `/${locale}/` : '/'
+const news = whatIsNew[(locale ?? 'root') as keyof typeof whatIsNew]
 ---
 
 {/* On a phone, the bar has only the logo, the search and the menu button of the page. Sidebar.astro has the rest. */}
 <div class="bar">
-  <a class="title" href={locale ? `/${locale}/` : '/'}>
+  <a class="title" href={folder}>
     <img src="/logo.svg" alt="dale" width="94" height="40" />
   </a>
+  <a class="release" href={`${folder}${newsOf(release)}/`} aria-label={`dale ${release}, ${news}`}>{release}</a>
   <SectionLinks class="hidden gap-1 md:flex" />
   <div class="tools">
     <Search />
@@ -36,6 +40,21 @@ const { locale } = Astro.locals.starlightRoute
     display: block;
     width: auto;
     height: calc(var(--spacing) * 9);
+  }
+  .release {
+    margin-inline-start: calc(var(--spacing) * -1);
+    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2);
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: var(--dale-radius);
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .release:hover {
+    border-color: var(--dale-line);
+    color: var(--sl-color-white);
   }
   .tools {
     display: flex;

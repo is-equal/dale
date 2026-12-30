@@ -1,7 +1,6 @@
 ---
 title: "folder create"
 description: "Creates a folder. If the folder already exists, nothing happens."
-example: "words/folder-create.dale"
 forms:
   - 'folder "PATH" create'
 rules:
@@ -9,7 +8,7 @@ rules:
   - 'If a file already has that name, it is an error.'
   - 'You do not need to ask first with `folder exists`.'
   - 'Use it for an empty folder, or before a program that needs the folder. `file write`, `file append`, `copy to`, `move to` and `stdout file` create the missing folders themselves.'
-  - 'The path starts from the project folder.'
+  - 'The path starts from the project folder, or from the folder of the `in` around it.'
 aliases: ["mkdir", "mkdir -p", "md", "makedirs", "mkdirSync", "new folder", "create directory"]
 ---
 
@@ -21,10 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task prepare {
-  folder "dist" create
-}
+```dale file="words/folder-create/basic-example.dale"
 ```
 
 - **1** Defines the task `prepare`.
@@ -63,15 +59,13 @@ There is already a file with the name `dist`. dale did not change it. Delete the
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-run mkdir dist
+```dale fragment file="pieces/words/folder-create/most-common-run-mkdir-dist.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-folder "dist" create
+```dale fragment file="pieces/words/folder-create/most-common-folder-dist-create.dale"
 ```
 
 </Column>
@@ -87,11 +81,7 @@ On macOS and Linux, it works the first time. The second time, the folder already
 
 <LineByLine>
 
-```dale
-task report {
-  folder "reports" create
-  run ./report --out reports/today.html
-}
+```dale file="words/folder-create/everyday-use.dale"
 ```
 
 - **1** Defines the task `report`.
@@ -106,12 +96,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
 <LineByLine>
 
-```dale
-task empty {
-  folder "dist" delete
-  folder "dist" create
-  run npm run build
-}
+```dale file="words/folder-create/together-other-words.dale"
 ```
 
 - **1** Defines the task `empty`.
@@ -127,12 +112,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`folder 
 
 <LineByLine>
 
-```dale
-task start-app {
-  param name: text
-  folder "apps/${name}/src" create
-  file "apps/${name}/README.md" write "# ${name}\n"
-}
+```dale file="words/folder-create/folder-inside-another.dale"
 ```
 
 - **1** Defines the task `start-app`.

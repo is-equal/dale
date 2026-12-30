@@ -18,12 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task update-site {
-  run ./build.sh
-  folder "site" delete
-  folder "dist" move to "site"
-}
+```dale file="words/folder-move/basic-example.dale"
 ```
 
 - **1** Define la tarea `update-site`.
@@ -63,15 +58,13 @@ tasks.dale:4:3  error: dist does not exist
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-folder "dist" rename to "site"
+```dale fragment file="wrong/words/folder-move/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-folder "dist" move to "site"
+```dale fragment file="pieces/words/folder-move/most-common-mistake.dale"
 ```
 
 </Column>
@@ -91,12 +84,7 @@ Cambiar el nombre y cambiar de lugar son la misma acción: `move`.
 
 <LineByLine>
 
-```dale
-task archive {
-  day = now "file"
-  folder "reports" move to "archive/${day}"
-  folder "reports" create
-}
+```dale file="words/folder-move/everyday-use.dale"
 ```
 
 - **1** Define la tarea `archive`.
@@ -112,12 +100,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`${name}`](/es/reference/value/
 
 <LineByLine>
 
-```dale
-task rename {
-  param from: text
-  param name: text
-  folder "apps/${from}" move to "apps/${name}"
-}
+```dale file="words/folder-move/together-other-words.dale"
 ```
 
 - **1** Define la tarea `rename`.
@@ -133,16 +116,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task safe-update {
-  run ./build.sh
-  has_dist = folder "dist" exists
-  if not has_dist {
-    fail "build.sh did not create the folder dist"
-  }
-  folder "site" delete
-  folder "dist" move to "site"
-}
+```dale file="words/folder-move/keep-old-folder-until.dale"
 ```
 
 - **1** Define la tarea `safe-update`.

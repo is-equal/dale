@@ -19,10 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task clean {
-  folder "dist" delete
-}
+```dale file="words/folder-delete/basic-example.dale"
 ```
 
 - **1** Define la tarea `clean`.
@@ -61,15 +58,13 @@ Aquí la tarea tiene un parámetro, `month`, y borra `"backups/${month}"`. El va
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-folder "" delete
+```dale fragment file="wrong/words/folder-delete/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-folder "dist" delete
+```dale fragment file="pieces/words/folder-delete/most-common-mistake.dale"
 ```
 
 </Column>
@@ -89,11 +84,7 @@ Una ruta vacía nunca se borra, ni con `confirm`.
 
 <LineByLine>
 
-```dale
-task fresh {
-  folder "node_modules" delete
-  run npm ci
-}
+```dale file="words/folder-delete/everyday-use.dale"
 ```
 
 - **1** Define la tarea `fresh`.
@@ -108,13 +99,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
 <LineByLine>
 
-```dale
-task clean-all {
-  confirm "Deletes the build files of both apps"
-  for app in ["site", "admin"] {
-    folder "web/${app}/dist" delete
-  }
-}
+```dale file="words/folder-delete/together-other-words.dale"
 ```
 
 - **1** Define la tarea `clean-all`.
@@ -130,11 +115,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`${name}`](/es/reference/value/
 
 <LineByLine>
 
-```dale
-task clean-cache {
-  cache = run npm config get cache
-  folder cache delete
-}
+```dale file="words/folder-delete/outside-project.dale"
 ```
 
 - **1** Define la tarea `clean-cache`.

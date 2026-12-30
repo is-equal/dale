@@ -1,7 +1,6 @@
 ---
 title: "skip"
 description: "Goes to the next item of a `for`, without the remaining steps of this one."
-example: "words/skip.dale"
 forms:
   - skip
 rules:
@@ -20,17 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test-all {
-  apps = folder "web" list
-  for app in apps {
-    has_package = file "${app}/package.json" exists
-    if not has_package {
-      skip
-    }
-    in app run npm test
-  }
-}
+```dale file="words/skip/basic-example.dale"
 ```
 
 - **1** Defines the task `test-all`.
@@ -78,22 +67,13 @@ The tests of one app failed, and the task stopped there. `skip` does not hide a 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-has_docs = folder "docs" exists
-if not has_docs {
-  skip
-}
-run npm run docs
+```dale fragment file="wrong/words/skip/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-has_docs = folder "docs" exists
-if has_docs {
-  run npm run docs
-}
+```dale fragment file="pieces/words/skip/most-common-mistake.dale"
 ```
 
 </Column>
@@ -113,18 +93,7 @@ Outside a `for`, put the steps inside the `if`.
 
 <LineByLine>
 
-```dale
-task push-all {
-  for app in ["site", "admin"] {
-    run docker build --tag registry.example/${app} web/${app} {
-      on error {
-        print "${app} did not build"
-        skip
-      }
-    }
-    run docker push registry.example/${app}
-  }
-}
+```dale file="words/skip/together-other-words.dale"
 ```
 
 - **1** Defines the task `push-all`.

@@ -1,7 +1,6 @@
 ---
 title: "json { }"
 description: "Builds a JSON from values, with the quotes in the right places."
-example: "words/json-new.dale"
 forms:
   - |-
     NAME = json {
@@ -28,17 +27,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task notify {
-  param message: text
-  payload = json {
-    text = message
-    username = "deploy"
-  }
-  run curl --fail --json @- https://chat.example/hooks/deploy {
-    stdin payload
-  }
-}
+```dale file="words/json-new/basic-example.dale"
 ```
 
 - **1** Defines the task `notify`.
@@ -60,19 +49,13 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-payload = json {
-  text: message
-}
+```dale fragment file="wrong/words/json-new/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-payload = json {
-  text = message
-}
+```dale fragment file="pieces/words/json-new/most-common-mistake.dale"
 ```
 
 </Column>
@@ -90,16 +73,7 @@ Inside the block, each field is written as any other value: a name, `=` and the 
 
 ## One object inside another
 
-```dale fragment
-payload = json {
-  title = title
-  draft = yes
-  labels = ["fix", "site"]
-  "app.version" = 3
-  base {
-    ref = "main"
-  }
-}
+```dale fragment file="pieces/words/json-new/object-inside-another.dale"
 ```
 
 A name with a dot goes in quotes. Each value keeps its type:
@@ -119,22 +93,7 @@ For a decimal or a negative number, use the type `json`: `rate: json = "1.5"`.
 
 <LineByLine>
 
-```dale
-task open-ticket {
-  env API_TOKEN: secret
-  payload = json {
-    token = API_TOKEN
-    title = "The disk is full"
-  }
-  run curl --fail --json @- https://api.example/tickets {
-    stdin payload
-    on error {
-      fail "The API refused the ticket"
-    }
-    id = json @output get "number"
-    print "Opened ${id}"
-  }
-}
+```dale file="words/json-new/send-read-answer.dale"
 ```
 
 - **1** Defines the task `open-ticket`.
@@ -159,21 +118,7 @@ In this example: [`secret`](/reference/secret/), [`stdin`](/reference/stdin/), [
 
 Create the list empty, and add one object each time:
 
-```dale
-task report {
-  services = []
-  for app in ["site", "admin"] {
-    service = json {
-      name = app
-      port = 80
-    }
-    list services add service
-  }
-  payload = json {
-    services = services
-  }
-  print payload
-}
+```dale file="words/json-new/list-objects.dale"
 ```
 
 ```terminal
@@ -185,11 +130,7 @@ report   done
 
 ## A text that is already JSON
 
-```dale fragment
-config: json = file "config.json" read
-payload = json {
-  config = config
-}
+```dale fragment file="pieces/words/json-new/text-already-json.dale"
 ```
 
 Without the type `json`, the content of the file would go in as one long text. If the text is not JSON, the task stops in that line. Comments are an error here.

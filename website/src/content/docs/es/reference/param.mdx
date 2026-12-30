@@ -22,11 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task greet {
-  param name: text
-  print "Hello, ${name}"
-}
+```dale file="words/param/basic-example.dale"
 ```
 
 - **1** Define la tarea `greet`.
@@ -67,15 +63,13 @@ Faltó indicar `name`. No se ejecutó nada.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-$ dale greet name=Ana
+```dale fragment file="calls/words/param/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-$ dale greet --name=Ana
+```dale fragment file="calls/words/param/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -109,11 +103,7 @@ dale revisa el valor antes del primer paso. Después, un parámetro nunca cambia
 
 <LineByLine>
 
-```dale
-task logs {
-  param service: api or web
-  run docker compose logs ${service}
-}
+```dale file="words/param/everyday-use.dale"
 ```
 
 - **1** Define la tarea `logs`.
@@ -132,12 +122,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`a or b`](/es/reference/choice/
 
 <LineByLine>
 
-```dale
-task report {
-  param format: html or json = html
-  param days: number = 7
-  run ./report --format ${format} --days ${days}
-}
+```dale file="words/param/together-other-words.dale"
 ```
 
 - **1** Define la tarea `report`.

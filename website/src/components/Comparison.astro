@@ -22,7 +22,7 @@ const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof (typeof t
     label: row.label[locale],
     cells: row.cells.map(({ answer, href, text }) => ({
       tone: answer,
-      answer: answers[answer as keyof typeof answers][locale],
+      answer: answers[answer][locale],
       href,
       text: text[locale],
     })),

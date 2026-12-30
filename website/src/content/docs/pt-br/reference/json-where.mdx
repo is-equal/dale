@@ -18,12 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task failed {
-  runs = run gh run list --json name,conclusion
-  names = json runs get "[].name" where "conclusion" is "failure"
-  print names
-}
+```dale file="words/json-where/basic-example.dale"
 ```
 
 - **1** Define a tarefa `failed`.
@@ -53,15 +48,13 @@ task failed {
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-url = json release get "url" where "name" is "a"
+```dale fragment file="wrong/words/json-where/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-urls = json release get "assets[].url" where "name" is "a"
+```dale fragment file="pieces/words/json-where/most-common-mistake.dale"
 ```
 
 </Column>
@@ -91,14 +84,7 @@ tasks.dale:1:53  error: false is not a value
 
 <LineByLine>
 
-```dale
-task download {
-  release = run gh release view --json assets
-  urls = json release get "assets[].url" where "name" is "tool.tar.gz"
-  for url in urls {
-    run curl --fail --location --remote-name ${url}
-  }
-}
+```dale file="words/json-where/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `download`.
@@ -115,8 +101,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Números e versões
 
-```dale fragment
-names = json release get "assets[].name" where "size" > 1000000
+```dale fragment file="pieces/words/json-where/numbers-versions.dale"
 ```
 
 Com [`<` e `>`](/pt-br/reference/compare/), o valor à direita é um número ou uma versão. A dale lê o campo no mesmo tipo. Se não consegue, como com um `"big"` no lugar de um número, a tarefa para.
@@ -125,33 +110,14 @@ Com [`<` e `>`](/pt-br/reference/compare/), o valor à direita é um número ou 
 
 Termine o caminho em `[]` para ficar com os objetos e leia os campos que quiser num `for`:
 
-```dale
-task failed-pods {
-  data = run kubectl get pods --output json
-  pods = json data get "items[]" where "status.phase" is "Failed"
-  for pod in pods {
-    name = json pod get "metadata.name"
-    reason = json pod get "status.reason" default "no reason"
-    print "${name}: ${reason}"
-  }
-}
+```dale file="words/json-where/whole-object.dale"
 ```
 
 ## Uma pergunta mais difícil
 
 O `where` não procura um pedaço de um texto e não aceita um padrão nem dois `[]`. Para isso, use um `if` no `for`:
 
-```dale
-task linux-files {
-  release = run gh release view --json assets
-  names = json release get "assets[].name"
-  for name in names {
-    for_linux = text name contains "linux"
-    if for_linux {
-      print name
-    }
-  }
-}
+```dale file="words/json-where/harder-question.dale"
 ```
 
 ## Não confunda

@@ -20,12 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task code {
-  source = file "app.toml" read
-  code = text source extract /code = ([0-9]+)/
-  print "Code ${code}"
-}
+```dale file="words/text-extract/basic-example.dale"
 ```
 
 - **1** Define la tarea `code`.
@@ -67,15 +62,13 @@ El archivo no tiene una línea con este formato, así que `code` se queda sin va
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-code = text source extract "code = ([0-9]+)"
+```dale fragment file="wrong/words/text-extract/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-code = text source extract /code = ([0-9]+)/
+```dale fragment file="pieces/words/text-extract/most-common-mistake.dale"
 ```
 
 </Column>
@@ -135,12 +128,7 @@ Un patrón que repite mucho, como `/a.{900}z/`, puede tardar varios segundos en 
 
 <LineByLine>
 
-```dale
-task image {
-  answer = run go version
-  go = text answer extract /go([0-9.]+)/
-  run docker build --build-arg GO_VERSION=${go} .
-}
+```dale file="words/text-extract/everyday-use.dale"
 ```
 
 - **1** Define la tarea `image`.
@@ -156,10 +144,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## Tomar todos
 
-```dale fragment
-log = run git log --format=%s
-issues = text log extract /#([0-9]+)/g
-print issues
+```dale fragment file="pieces/words/text-extract/take-every-match.dale"
 ```
 
 Con `g`, el resultado es una [lista](/es/reference/list-value/), con un elemento por cada lugar que coincide. Si nada coincide, la lista queda vacía, y eso no es un error.
@@ -168,14 +153,7 @@ Con `g`, el resultado es una [lista](/es/reference/list-value/), con un elemento
 
 <LineByLine>
 
-```dale
-task check {
-  source = file "app.toml" read
-  name = text source extract /name = "([^"]+)"/
-  if name is not "my-app" {
-    fail "This is another app"
-  }
-}
+```dale file="words/text-extract/together-other-words.dale"
 ```
 
 - **1** Define la tarea `check`.
@@ -198,12 +176,7 @@ Cuando no encontrar nada es normal, porque aquí eso detiene la tarea. Pregunta 
 
 <LaterWords of="text-find" />
 
-```dale fragment
-found = text source find /code = [0-9]+/
-if found is not [] {
-  code = text source extract /code = ([0-9]+)/
-  print "Code ${code}"
-}
+```dale fragment file="pieces/words/text-extract/not-use.dale"
 ```
 
 Para JSON, como `package.json`, usa [`json … get`](/es/reference/json-get/). Lee el campo por su nombre.

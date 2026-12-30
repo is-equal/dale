@@ -1,7 +1,6 @@
 ---
 title: "name: number ="
 description: "Reads a text as a whole number, so that you can calculate with it."
-example: "words/number-value.dale"
 forms:
   - "NAME: number = run COMMAND"
   - "NAME: number = file \"PATH\" read"
@@ -28,12 +27,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task release {
-  last: number = run ./last-build.sh
-  next = last + 1
-  run docker build --tag my-app:${next} .
-}
+```dale file="words/number-value/basic-example.dale"
 ```
 
 - **1** Defines the task `release`.
@@ -74,17 +68,13 @@ The script wrote `v41`, with a letter, so the task stopped before the build. The
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-last = run ./last-build.sh
-next = last + 1
+```dale fragment file="wrong/words/number-value/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-last: number = run ./last-build.sh
-next = last + 1
+```dale fragment file="pieces/words/number-value/most-common-mistake.dale"
 ```
 
 </Column>
@@ -102,8 +92,7 @@ Without `: number`, the output of `run` is a text. dale sees this before it runs
 
 ## A number with decimals
 
-```dale fragment
-load: number = file "load.txt" read
+```dale fragment file="pieces/words/number-value/number-decimals-load-number-file.dale"
 ```
 
 ```terminal
@@ -113,21 +102,14 @@ tasks.dale:1:16  error: load is not a whole number
 
 dale does not drop the `.7` on its own, because nothing should disappear without notice. To drop it on purpose, use [`text floor`](/reference/text-floor/), which already gives a number:
 
-```dale fragment
-load = file "load.txt" read
-whole = text load floor
+```dale fragment file="pieces/words/number-value/number-decimals-load-file-load.dale"
 ```
 
 ## In everyday use
 
 <LineByLine>
 
-```dale
-task image {
-  commits: number = run git rev-list --count HEAD
-  build = commits + 1000
-  run docker build --tag my-app:${build} .
-}
+```dale file="words/number-value/everyday-use.dale"
 ```
 
 - **1** Defines the task `image`.
@@ -145,13 +127,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`+ - * /
 
 <LineByLine>
 
-```dale
-task next-tag {
-  tag = run git describe --tags --abbrev=0
-  last: number = text tag extract /v([0-9]+)/
-  next = last + 1
-  run git tag v${next}
-}
+```dale file="words/number-value/together-other-words.dale"
 ```
 
 - **1** Defines the task `next-tag`.

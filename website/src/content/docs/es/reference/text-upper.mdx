@@ -16,12 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task token {
-  param service: api or web
-  name = text service upper
-  print "Look for TOKEN_${name}"
-}
+```dale file="words/text-upper/basic-example.dale"
 ```
 
 - **1** Define la tarea `token`.
@@ -63,15 +58,13 @@ El valor no está en la lista, así que no se ejecutó nada.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-text service upper
+```dale fragment file="wrong/words/text-upper/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-name = text service upper
+```dale fragment file="pieces/words/text-upper/most-common-mistake.dale"
 ```
 
 </Column>
@@ -91,13 +84,7 @@ tasks.dale:1:1  error: the result of text upper is not used
 
 <LineByLine>
 
-```dale
-task titles {
-  for app in ["site", "admin"] {
-    title = text app upper
-    print title
-  }
-}
+```dale file="words/text-upper/everyday-use.dale"
 ```
 
 - **1** Define la tarea `titles`.
@@ -113,12 +100,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`for … in`](/es/reference/for
 
 <LineByLine>
 
-```dale
-task branch {
-  current = run git branch --show-current
-  name = text current upper
-  print "Branch ${name}"
-}
+```dale file="words/text-upper/together-other-words.dale"
 ```
 
 - **1** Define la tarea `branch`.

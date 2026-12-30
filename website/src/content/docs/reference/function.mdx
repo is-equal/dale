@@ -1,7 +1,6 @@
 ---
 title: "function"
 description: "Groups steps that tasks can reuse and call with `run`."
-example: "words/function.dale"
 forms:
   - |-
     function NAME {
@@ -14,12 +13,13 @@ rules:
   - "Only `run` and `check` call it. It does not run from the terminal."
   - "If a program has the same name, `run` always calls the function, and `dale --check` gives a warning."
   - "A function cannot call itself, not even through another function."
-  - "It starts in the project root, even when the call is inside `in`."
+  - "It runs in the folder of its call: inside `in \"web\"`, all its steps start in `web`."
   - "It does not see the values of the task. Pass them as parameters."
-  - "If it gives no value back, it needs no `return`."
+  - "If it gives no value back, it needs no `return`. A `return` ends only the function, and the task goes on."
+  - "An `on exit` in it runs as soon as the function ends, and not at the end of the task."
   - "The name uses lower-case letters, numbers, `-` and `_`, and starts with a letter."
   - "If a step of it fails, the function ends there. An `on error` in the call covers every step."
-  - "It has no `needs` and no `confirm`. The call can ignore the value that it gives back."
+  - "It has no `needs`. The call can ignore the value that it gives back."
 aliases: ["def", "method", "subroutine", "helper", "macro", "reuse code", "private task"]
 ---
 
@@ -31,16 +31,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-function commit {
-  id = run git rev-parse --short HEAD
-  return id
-}
-
-task show {
-  id = run commit
-  print id
-}
+```dale file="words/function/basic-example.dale"
 ```
 
 - **1** Defines the function `commit`, which only tasks call.
@@ -88,15 +79,13 @@ The first line comes from git. The error points at the command in `commit`, and 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-$ dale commit
+```dale fragment file="calls/words/function/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-$ dale show
+```dale fragment file="calls/words/function/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -113,14 +102,7 @@ A function does not run from the terminal. A task has to call it.
 
 <LineByLine>
 
-```dale
-function compose {
-  run docker compose --file compose.test.yaml ${@args...}
-}
-
-task start {
-  run compose -- up --detach
-}
+```dale file="words/function/everyday-use.dale"
 ```
 
 - **1** Defines the function `compose`, which only tasks call.
@@ -138,19 +120,7 @@ In this example: [`task`](/reference/task/), [`@args`](/reference/args/), [`run`
 
 <LineByLine>
 
-```dale
-function migrate {
-  run npm run migrate
-  run npm run seed
-}
-
-task setup {
-  run migrate {
-    on error {
-      fail "The database is not ready"
-    }
-  }
-}
+```dale file="words/function/steps-fails.dale"
 ```
 
 - **1** Defines the function `migrate`, which only tasks call.
@@ -180,15 +150,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`on erro
 
 <LineByLine>
 
-```dale
-function kubectl {
-  tool = "kubectl"
-  run ${tool} --context production ${@args...}
-}
-
-task publish {
-  run kubectl -- apply --filename k8s/app.yaml
-}
+```dale file="words/function/name-program.dale"
 ```
 
 - **1** Defines the function `kubectl`, which only tasks call.
@@ -227,18 +189,7 @@ In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`run`](
 
 <LineByLine>
 
-```dale
-function image-name {
-  param target: staging or production
-  app_version = run git describe --tags
-  return "registry.example/my-app:${target}-${app_version}"
-}
-
-task push {
-  param target: staging or production
-  image = run image-name target=${target}
-  run docker push ${image}
-}
+```dale file="words/function/together-other-words.dale"
 ```
 
 - **1** Defines the function `image-name`, which only tasks call.
@@ -253,6 +204,8 @@ task push {
 </LineByLine>
 
 The function does not see the `target` of `push`: the task has to pass it. It sees only its own parameters and values, and the values at the top of the file.
+
+The same goes for [`@args`](/reference/args/): in a function, it has only what comes after `--` in the call. If you move a step with `${@args...}` into a function, call it with `run e2e -- ${@args...}`. An `on exit` that the task needs [stays in the task](/reference/on-exit/#in-a-function).
 
 The name follows the same rule as the name of a task: lower-case letters, numbers, `-` and `_`, starting with a letter. A parameter and a value have no `-`: see [names](/reference/rules/#names). A slash is not valid: `run tools/build` calls a program in the folder `tools`.
 

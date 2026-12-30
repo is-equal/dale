@@ -1,7 +1,6 @@
 ---
 title: "Use the version from package.json"
 description: "I want the image to have the version that is already in package.json."
-example: "recipes/package-version.dale"
 aliases: ["JSON", "jq", "npm version", "read a field", "image tag"]
 ---
 
@@ -13,13 +12,7 @@ You need: `docker` signed in to your image server. Here, its address is `registr
 
 <LineByLine>
 
-```dale
-task publish {
-  help "Pushes the image with the version from package.json"
-  app_version = json file "package.json" get "version"
-  run docker tag my-app registry.example/my-app:${app_version}
-  run docker push registry.example/my-app:${app_version}
-}
+```dale file="recipes/package-version/example.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -36,9 +29,7 @@ The image `my-app` must already be built. To change the version in the file, see
 
 Is the version in a file that is not JSON, such as `pyproject.toml` or `Cargo.toml`? Put these two lines in place of line 3. They use [`file read`](/reference/file-read/) and [`text extract`](/reference/text-extract/):
 
-```dale fragment
-content = file "pyproject.toml" read
-app_version = text content extract /^version = "([^"]+)"/m
+```dale fragment file="pieces/recipes/package-version/example.dale"
 ```
 
 <Columns>

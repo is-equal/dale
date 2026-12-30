@@ -19,10 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test {
-  run npm test
-}
+```dale file="words/task/basic-example.dale"
 ```
 
 - **1** Define la tarea `test`.
@@ -60,18 +57,13 @@ El programa `npm` falló, y la tarea se detuvo ahí. El motivo está en lo que e
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-task test
-  run npm test
+```dale fragment file="wrong/words/task/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-task test {
-  run npm test
-}
+```dale fragment file="pieces/words/task/most-common-mistake.dale"
 ```
 
 </Column>
@@ -98,11 +90,7 @@ Para elegir algo en cada llamada, como en `dale build --target=staging`, agrega 
 
 <LineByLine>
 
-```dale
-task build-image {
-  help "Builds the image"
-  run docker build --tag my-app .
-}
+```dale file="words/task/which-names-are-valid.dale"
 ```
 
 - **1** Define la tarea `build-image`.
@@ -119,15 +107,7 @@ En este ejemplo: [`help`](/es/reference/help/), [`run`](/es/reference/run/).
 
 <LineByLine>
 
-```dale
-task release {
-  needs test
-  run ./release.sh
-}
-
-task test {
-  run npm test
-}
+```dale file="words/task/together-other-words.dale"
 ```
 
 - **1** Define la tarea `release`.

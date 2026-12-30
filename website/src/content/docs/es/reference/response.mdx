@@ -21,19 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  release = json file "package.json" get "version"
-  answer = request GET "https://registry.npmjs.org/my-app/${release}"
-  code = response answer status
-  if code is 404 {
-    run npm publish
-  } else if code is 200 {
-    print "${release} is already on npm"
-  } else {
-    fail "npm answered ${code}"
-  }
-}
+```dale file="words/response/basic-example.dale"
 ```
 
 - **1** Define la tarea `publish`.
@@ -82,18 +70,13 @@ En este ejemplo: [`json … get`](/es/reference/json-get/), [`request`](/es/refe
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-answer = request GET "https://dl.k8s.io/release/stable.txt"
-print "Latest: ${answer}"
+```dale fragment file="wrong/words/response/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-answer = request GET "https://dl.k8s.io/release/stable.txt"
-latest = response answer text
-print "Latest: ${latest}"
+```dale fragment file="pieces/words/response/most-common-mistake.dale"
 ```
 
 </Column>
@@ -113,25 +96,7 @@ Una respuesta tiene un código, encabezados y un cuerpo, así que no es un texto
 
 <LineByLine>
 
-```dale
-task mark-deploy {
-  env GRAFANA_TOKEN: secret
-  answer = request POST "https://grafana.example.com/api/annotations" {
-    header {
-      Authorization = "Bearer ${GRAFANA_TOKEN}"
-    }
-    body json {
-      text = "New deploy"
-      tags = ["deploy", "production"]
-    }
-  }
-  if response answer status is not 200 {
-    fail "Grafana did not accept the annotation"
-  }
-  annotation = response answer json
-  id = json annotation get "id"
-  print "Annotation ${id}"
-}
+```dale file="words/response/read-field-json.dale"
 ```
 
 - **1** Define la tarea `mark-deploy`.
@@ -158,21 +123,7 @@ En este ejemplo: [`secret`](/es/reference/secret/), [`request`](/es/reference/re
 
 <LineByLine>
 
-```dale
-task monthly-report {
-  env API_TOKEN: secret
-  answer = request POST "https://api.example.com/reports" {
-    header {
-      Authorization = "Bearer ${API_TOKEN}"
-    }
-    body json {
-      month = "2026-11"
-    }
-  }
-  address = response answer header "Location"
-  left = response answer header "X-RateLimit-Remaining" default "unknown"
-  print "The report will be in ${address}. Requests left: ${left}"
-}
+```dale file="words/response/read-header.dale"
 ```
 
 - **1** Define la tarea `monthly-report`.
@@ -196,8 +147,7 @@ En este ejemplo: [`secret`](/es/reference/secret/), [`request`](/es/reference/re
 
 dale no sabe que una respuesta tiene una contraseña o un token. Dale al valor el tipo `secret`, para que la pantalla nunca lo muestre:
 
-```dale fragment
-token: secret = response answer text
+```dale fragment file="pieces/words/response/answer-secret.dale"
 ```
 
 ## No confundas

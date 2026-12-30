@@ -1,0 +1,9 @@
+{
+  // The types of the .mjs files. They are not in tsconfig.json, because checkJs also reads the scripts with is:inline of the
+  // components, whose names come from another script.
+  "extends": "./tsconfig.json",
+  "include": [".astro/types.d.ts", "*.mjs", "src/**/*.mjs", "scripts/**/*.mjs"],
+  // The tests give wrong data on purpose.
+  "exclude": ["scripts/**/*.test.mjs"],
+  "compilerOptions": { "checkJs": true }
+}

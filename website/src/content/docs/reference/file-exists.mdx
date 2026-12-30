@@ -1,7 +1,6 @@
 ---
 title: "file exists"
 description: "Checks whether a file exists and answers yes or no."
-example: "words/file-exists.dale"
 forms:
   - 'if file "PATH" exists {'
   - 'NAME = file "PATH" exists'
@@ -10,7 +9,7 @@ rules:
   - 'A folder with that name does not count. For a folder, use `folder exists`.'
   - 'An empty file counts. To find out if it is empty, use `file size`.'
   - 'If the system does not let dale look, the task stops, because the answer "no" could be wrong.'
-  - 'The path starts from the project folder. An empty path is an error.'
+  - 'The path starts from the project folder, or from the folder of the `in` around it. An empty path is an error.'
   - 'The path has no pattern. `dale --check` gives a warning for a `*`, and `folder glob` finds several files.'
 aliases: ["test -f", "[ -f ]", "-e", "existsSync", "isfile", "stat", "missing file", "wildcard"]
 ---
@@ -24,13 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task notes {
-  if file "notes.txt" exists {
-    notes = file "notes.txt" read
-    print notes
-  }
-}
+```dale file="words/file-exists/basic-example.dale"
 ```
 
 - **1** Defines the task `notes`.
@@ -72,19 +65,13 @@ The name of the task is wrong. dale shows the closest one.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-if file notes.txt exists {
-  print "Found"
-}
+```dale fragment file="wrong/words/file-exists/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-if file "notes.txt" exists {
-  print "Found"
-}
+```dale fragment file="pieces/words/file-exists/most-common-mistake.dale"
 ```
 
 </Column>
@@ -105,13 +92,7 @@ Without quotes, dale looks for a value with that name. Put the path in quotes.
 
 <LineByLine>
 
-```dale
-task setup {
-  if not file ".env" exists {
-    fail "Copy .env.example to .env"
-  }
-  run npm ci
-}
+```dale file="words/file-exists/everyday-use.dale"
 ```
 
 - **1** Defines the task `setup`.
@@ -129,14 +110,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 <LineByLine>
 
-```dale
-task note {
-  if file "notes.txt" exists {
-    file "notes.txt" append "One more\n"
-  } else {
-    file "notes.txt" write "First\n"
-  }
-}
+```dale file="words/file-exists/together-other-words.dale"
 ```
 
 - **1** Defines the task `note`.
@@ -153,12 +127,7 @@ In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`else`](/r
 
 <LineByLine>
 
-```dale
-task start {
-  local = "config.local.json"
-  config = local if file local exists else "config.json"
-  run ./serve --config ${config}
-}
+```dale file="words/file-exists/choose-between-two-files.dale"
 ```
 
 - **1** Defines the task `start`.

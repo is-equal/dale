@@ -17,17 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test-all {
-  apps = folder "web" list
-  for app in apps {
-    has_package = file "${app}/package.json" exists
-    if not has_package {
-      skip
-    }
-    in app run npm test
-  }
-}
+```dale file="words/skip/basic-example.dale"
 ```
 
 - **1** Define a tarefa `test-all`.
@@ -75,22 +65,13 @@ Os testes de um aplicativo falharam, e a tarefa parou ali. O `skip` não esconde
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-has_docs = folder "docs" exists
-if not has_docs {
-  skip
-}
-run npm run docs
+```dale fragment file="wrong/words/skip/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-has_docs = folder "docs" exists
-if has_docs {
-  run npm run docs
-}
+```dale fragment file="pieces/words/skip/most-common-mistake.dale"
 ```
 
 </Column>
@@ -110,18 +91,7 @@ Fora de um `for`, ponha os passos dentro do `if`.
 
 <LineByLine>
 
-```dale
-task push-all {
-  for app in ["site", "admin"] {
-    run docker build --tag registry.example/${app} web/${app} {
-      on error {
-        print "${app} did not build"
-        skip
-      }
-    }
-    run docker push registry.example/${app}
-  }
-}
+```dale file="words/skip/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `push-all`.

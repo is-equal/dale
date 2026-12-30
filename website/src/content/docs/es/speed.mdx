@@ -4,91 +4,51 @@ description: "El tiempo y la memoria de dale al lado de make, just, Task, Bash y
 aliases: ["benchmark", "rendimiento", "performance", "velocidad", "memoria"]
 ---
 
-dale empieza en unos 3 ms. Para ejecutar una tarea pequeña, make y Bash son unos 2 ms más rápidos. En el trabajo pesado, dale tardó casi lo mismo que `make -j4` y `make -j8`, y eligió por sí solo cuántas tareas se ejecutan al mismo tiempo.
+import Bench from '~/components/Bench.astro'
+import Versions from '~/components/versions/Versions.astro'
 
-| Situación | El más rápido | dale |
-| --- | --- | ---: |
-| Inicio | dale y make, 3.3 ms | 3.3 ms |
-| Una tarea pequeña | Bash, 4.3 ms | 6.7 ms |
-| Listar 100 tareas | Bash, 2.9 ms | 4.2 ms |
-| 100 mil líneas de salida | Bash, 18.7 ms | 21.3 ms |
-| 8 esperas al mismo tiempo | make, 1030 ms | 1038 ms |
-| 8 esperas, la primera vez | make, 1030 ms | 2049 ms |
-| Seis pasos pesados al mismo tiempo | dale, 71.2 s | 71.2 s |
+<Bench part="intro" />
+
+<Bench part="summary" />
 
 ## Tareas pequeñas
 
 El tiempo está en milisegundos, y menos es mejor. Cada número es la mediana: la mitad de las ejecuciones fue más rápida y la otra mitad, más lenta. Un guion quiere decir que la herramienta no tiene un comando para eso, o que no lo medimos.
 
-| Medida | dale | make | just | Task | Bash | zx |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Inicio, con `--help` | 3.3 | 3.3 | 4.7 | 21.9 | - | - |
-| Una tarea que no hace nada | 6.7 | 4.7 | 10.2 | 24.5 | 4.3 | 74.1 |
-| Listar 100 tareas | 4.2 | - | 5.4 | 24.2 | 2.9 | 66.6 |
-| Ejecutar 1 de 100 tareas | 7.3 | 4.8 | 10.4 | 24.8 | 4.4 | 74.1 |
-| 8 esperas de 1 segundo al mismo tiempo | 1038 | 1030 | 1045 | 1072 | 1032 | 1131 |
-| 100 mil líneas de salida | 21.3 | 18.9 | 24.6 | 38.6 | 18.7 | 88.1 |
+<Bench part="small" />
 
 El repositorio de zx [se archivó el 2026-12-21](https://github.com/google/zx) y es de solo lectura.
 
 ## Dónde pierde dale
 
-- **Una tarea pequeña:** make y Bash tardan menos. Antes del programa, dale revisa la tarea y abre un segundo proceso, que termina los programas si alguien mata a dale.
-- **Las primeras ejecuciones en paralelo:** dale todavía no sabe cuánta memoria usa cada tarea, así que puede no empezar todas juntas. En ese caso, las 8 esperas tardaron 2.0 segundos. Después de tres ejecuciones, tardaron el 1.0 segundo de la tabla.
-- **La lista de tareas:** Bash tarda menos.
-- **Mucha salida:** make y Bash tardan menos.
-- **Memoria:** make, Bash y just usan menos.
-- **Tamaño del programa:** make, Bash y just son más pequeños.
+Cada medida en la que otra herramienta tuvo un número menor que el de dale:
+
+<Bench part="loses" />
 
 ## Peso
 
 La memoria es la de la herramienta mientras se ejecuta un programa, sin contar el programa.
 
-| Medida | dale | make | just | Task | Bash | zx |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Memoria | 9.0 MB | 1.5 MB | 2.9 MB | 18.7 MB | 1.5 MB | 31.2 MB |
-| Tamaño del programa | 6.5 MB | 0.1 MB | 5.7 MB | 55.1 MB | 2.0 MB | 148.6 MB |
+<Bench part="weight" />
 
-Mientras espera, dale usa cerca de 0.1% de un núcleo, y las otras no usan casi nada. El tamaño de zx incluye Node.
+<Bench part="cpu" />
 
 ## Trabajo pesado al mismo tiempo
 
-Seis pasos del proyecto de dale se ejecutaron juntos: dos builds, una revisión del código, las pruebas, las pruebas que buscan condiciones de carrera y el build de este sitio web. `make -j4` ejecuta hasta cuatro, `make -j8` ejecuta los seis, y ese número lo eliges tú. dale ya tenía el historial de tres ejecuciones.
+<Bench part="heavyStory" />
 
-| Medida | dale | `make -j4` | `make -j8` |
-| --- | ---: | ---: | ---: |
-| Tiempo | 71.2 s | 73.8 s | 74.1 s |
-| Ronda más rápida y más lenta | 68.6 a 71.8 s | 73.2 a 74.2 s | 73.5 a 75.6 s |
-| Mayor uso de memoria | 2227 MB | 2113 MB | 2209 MB |
-| Rondas que escribieron en el swap | 0 / 20 | 0 / 20 | 0 / 20 |
+<Bench part="heavy" />
 
-dale terminó cerca de 3 segundos antes que los otros y usó 5% más memoria que `make -j4`. La computadora tenía más de 9 GB libres, así que todo cabía. Swap es el disco que el sistema usa cuando la memoria se acaba, y ninguna ronda escribió en él. No medimos una computadora con poca memoria libre. Con otro proyecto u otra computadora, la diferencia puede cambiar, y make puede ser el más rápido.
+<Bench part="heavyResult" />
 
-## En Linux
+## Entre las versiones
 
-También medimos las tareas pequeñas y el peso en Linux, en un contenedor en una máquina virtual de la misma Mac. En Linux, make, Bash y just son más rápidos que dale en todas las tareas pequeñas que tienen, y dale es más rápido que Task y zx en todas, menos en las primeras 8 esperas.
+Elige dos versiones para comparar. En todas las medidas, menos es mejor. Una diferencia menor que 1% aparece como igual. Una de pocos por ciento puede venir de la computadora, y no de dale. Un guion quiere decir que la versión no tiene esa medida.
 
-| Medida | dale | make | just | Task | Bash | zx |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Inicio, con `--help` | 1.1 | 0.3 | 0.6 | 13.9 | - | - |
-| Una tarea que no hace nada | 3.8 | 0.8 | 1.1 | 14.6 | 0.8 | 57.0 |
-| Listar 100 tareas | 1.9 | - | 1.3 | 15.5 | 0.7 | 53.6 |
-| Ejecutar 1 de 100 tareas | 4.3 | 1.0 | 1.5 | 15.1 | 1.0 | 57.5 |
-| 8 esperas de 1 segundo al mismo tiempo | 1022 | 1009 | 1011 | 1049 | 1010 | 1105 |
-| 100 mil líneas de salida | 4.5 | 1.4 | 1.8 | 15.4 | 1.5 | 58.4 |
-| Memoria | 4.6 MB | 0.3 MB | 0.3 MB | 9.6 MB | 0.3 MB | 24.5 MB |
-| Tamaño del programa | 6.6 MB | 0.3 MB | 6.3 MB | 53.2 MB | 1.4 MB | 154.7 MB |
-
-Los tiempos están en milisegundos. La primera vez, las 8 esperas tardaron 3.0 segundos con dale, porque esta máquina tiene menos memoria, y dale reserva cerca de 1 GB para cada tarea que todavía no conoce. Mientras espera, dale usa cerca de 0.4% de un núcleo. Linux cuenta la memoria de otra forma, así que no la compares con la memoria en macOS. No medimos el trabajo pesado en Linux.
+<Versions />
 
 ## Cómo medimos
 
-- **Computadora:** MacBook Pro 13 con Apple M1, 4 núcleos rápidos y 4 eficientes, 16 GB, macOS 27.2.1, el 2026-12-24. Estaba conectada a la corriente y sin otro trabajo pesado, pero el sistema hacía el suyo. La carga al empezar era 2.8 en las tareas pequeñas y 0.9 en el trabajo pesado.
-- **Versiones:** dale 0.1.0, hecho con Go 1.27.5 desde el commit `e639a7c`, antes del lanzamiento, GNU Make 3.81, just 1.60.0, Task 3.55.0, Bash 3.2.57 y zx 8.8.5 con Node 26.15.1. make y Bash son los que vienen con macOS.
-- **Mismo trabajo:** cada herramienta llama al mismo programa, por su ruta completa, en su forma habitual.
-- **Repetición:** 60 ejecuciones de cada tarea pequeña, o 30 de las 8 esperas. El orden de las herramientas cambió en cada ronda. El trabajo pesado se ejecutó 20 veces con cada herramienta.
-- **Ronda que no cuenta:** en 1 de las 60 rondas del trabajo pesado, con dale, una prueba de nuestro proyecto falló. Esa ronda tardó 113.9 segundos y no cuenta en los tiempos ni en la memoria. La prueba no aceptaba que un programa tardara en empezar en una computadora ocupada.
+<Bench part="method" />
 
-- **Linux:** Debian 13 con kernel 7.2.7, 4 núcleos y 5.4 GB, el 2026-12-25. Tiene GNU Make 4.4.1 y Bash 5.2.37, y las mismas versiones de las otras herramientas. Este dale 0.1.0 salió del commit `e2b5cdc`, también antes del lanzamiento. La Mac estaba conectada a la corriente y no tenía otro trabajo pesado.
-
-Estos son los números de una sola computadora, y no medimos en Windows. Los scripts están en la carpeta `bench/` de este proyecto, y su `README.md` dice cómo ejecutarlos.
+Estos son los números de una sola computadora, y no medimos en Windows. Los scripts están en la carpeta `bench/scripts/` de este proyecto, y `bench/README.md` dice cómo ejecutarlos.

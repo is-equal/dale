@@ -1,7 +1,6 @@
 ---
 title: "\"\"\"text\"\"\""
 description: "Writes a text with several lines, or with many quotes inside."
-example: "words/long-text.dale"
 forms:
   - |-
     NAME = """
@@ -11,7 +10,7 @@ forms:
 rules:
   - 'It opens and closes with three double quotes. It goes wherever a text goes.'
   - '`${name}` becomes the value, as in `"text"`.'
-  - 'A quote inside needs no `\`.'
+  - 'A quote inside needs no `\`. A `$` that is only text does, as in `\$name` and `\$5`.'
   - 'The spaces that all the lines have at the start do not count, so the text can follow the indentation of the task. Start all of its lines with the same ones, tabs or spaces: a mix is an error, or stays in the text.'
   - 'The line break after the first quotes and the one before the last quotes do not count.'
 aliases: ["heredoc", "<<EOF", "multiline string", "block text", "template literal", "raw string", "triple quotes"]
@@ -25,17 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task notes {
-  param app_version: text
-  notes = """
-  Version ${app_version}
-
-  - The app starts faster
-  - "Save" works on a phone
-  """
-  run gh release create ${app_version} --notes ${notes}
-}
+```dale file="words/long-text/basic-example.dale"
 ```
 
 - **1** Defines the task `notes`.
@@ -48,7 +37,7 @@ task notes {
 
 </LineByLine>
 
-In the release, the lines have no space at the start. dale takes away the two spaces that all of them have:
+In the release, the lines have no space at the start. dale takes away the two spaces that all of them have. The empty line stays, and [`text … lines`](/reference/text-lines/) makes an item of it too:
 
 ```text
 Version v1.4.0
@@ -99,19 +88,13 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`${n
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-message = "First line
-Second line"
+```dale fragment file="wrong/words/long-text/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-message = """
-First line
-Second line
-"""
+```dale fragment file="pieces/words/long-text/most-common-mistake.dale"
 ```
 
 </Column>
@@ -132,10 +115,7 @@ A text with one quote on each side stays on its line. That way, a forgotten quot
 
 <LineByLine>
 
-```dale
-task count-users {
-  run psql my-app --command """SELECT count(*) FROM "user";"""
-}
+```dale file="words/long-text/many-quotes-line.dale"
 ```
 
 - **1** Defines the task `count-users`.
@@ -144,6 +124,28 @@ task count-users {
 </LineByLine>
 
 With one quote on each side, you would write `\"user\"`.
+
+## A `$` that is only text
+
+A shell script has `$` signs of its own. Put a `\` before each one, and dale leaves it for the shell:
+
+```dale fragment file="pieces/words/long-text/only-text.dale"
+```
+
+dale puts the value in place of `${port}`. The shell gets `$!` and `$USER`.
+
+Without the `\`, a `$` is an error if one of these comes right after it. This way, a forgotten `{ }` is not lost in silence:
+
+| After the `$` | You write | The text has |
+|---|---|---|
+| a letter, a number or `_` | `\$server`, `\$5` | `$server`, `$5` |
+| `(` or `{` | `\$(date)`, `\$((1 + 1))`, `\${name}` | `$(date)`, `$((1 + 1))`, `${name}` |
+| `!`, `?`, `@`, `#`, `*` or `$` | `\$!`, `\$?` | `$!`, `$?` |
+| anything else, or nothing | `cost$`, `5 $ off` | the same |
+
+- The rule is the same in `"text"` and in `"""text"""`.
+- In a command, a `\$` works only inside quotes: `run ./pay.sh "\$5"`.
+- A long script is easier to read in a file of its own. [`stdin file`](/reference/stdin/#a-file) sends it as it is, without any `\`.
 
 ## Easily confused with
 

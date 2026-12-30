@@ -2,7 +2,7 @@
 title: "on error"
 description: "Diz o que fazer quando um comando falha: parar, desfazer algo ou seguir."
 rules:
-  - 'Fica dentro das chaves de um `run` ou de um `check`.'
+  - 'Fica dentro das chaves de um `run` ou de um `check`. `run ls on error { … }` é um erro.'
   - 'Num `run`, ele vem antes dos passos, que só rodam se o comando deu certo. `stdin` e `timeout` podem vir antes ou depois dele.'
   - 'Sem `fail` nele, a tarefa segue.'
   - 'Dentro dele, `@exit_code` é o código de saída do comando, e `@output` é a saída padrão dele.'
@@ -11,7 +11,7 @@ rules:
   - 'Um `on error` vazio é erro. Um que só tem `print` gera um aviso no `dale --check`, e a linha de resultado conta a falha como ignorada.'
   - 'Um nome só existe depois do bloco se o `on error` e os outros passos o criam, com o mesmo tipo.'
   - 'Também roda quando o `timeout` do comando acaba. Num `run`, o `@exit_code` então é 124.'
-  - '`NAME = run …` não aceita `on error`.'
+  - 'Em `NAME = run …`, cada caminho dele dá um valor ao nome, ou termina com `fail` ou `return`.'
 aliases: ["tratar erro", "ignorar erro", "tratamento de erros", "try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e"]
 ---
 
@@ -24,14 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task infra {
-  run terraform validate {
-    on error {
-      fail "Fix the infra files first"
-    }
-  }
-}
+```dale file="words/on-error/basic-example.dale"
 ```
 
 - **1** Define a tarefa `infra`.
@@ -73,22 +66,13 @@ A primeira linha é do terraform. Depois vem a sua mensagem, e `Cause:` diz qual
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-run terraform validate
-on error {
-  fail "Fix it"
-}
+```dale fragment file="wrong/words/on-error/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-run terraform validate {
-  on error {
-    fail "Fix it"
-  }
-}
+```dale fragment file="pieces/words/on-error/most-common-mistake.dale"
 ```
 
 </Column>
@@ -108,15 +92,7 @@ tasks.dale:2:1  error: on error is outside a command
 
 <LineByLine>
 
-```dale
-task deploy {
-  run ./deploy.sh {
-    on error {
-      run ./rollback.sh
-      fail "Rolled back to the previous version"
-    }
-  }
-}
+```dale file="words/on-error/undo-before-stopping.dale"
 ```
 
 - **1** Define a tarefa `deploy`.
@@ -137,15 +113,7 @@ Isto publica mesmo quando os testes falham:
 
 <LineByLine>
 
-```dale
-task publish {
-  run npm test {
-    on error {
-      print "The tests failed"
-    }
-  }
-  run npm publish
-}
+```dale file="words/on-error/if-forget-fail.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -171,25 +139,13 @@ tasks.dale:3:5  warning: this on error only prints, so the task goes on
   Cause: only fail stops the task
 ```
 
-Não é um erro, porque às vezes o certo é seguir, como quando uma notificação não foi enviada. Se o bloco tem outro passo, como um `run` ou um valor novo, ele cuidou da falha: não há aviso, e a linha de resultado diz só `done`. Só com um [`return`](/pt-br/reference/return/), também não há aviso, mas a linha de resultado conta a falha como ignorada.
+Não é um erro, porque às vezes o certo é seguir, como quando uma notificação não foi enviada. Se o bloco tem outro passo, como um `run` ou um valor novo, ele cuidou da falha: não há aviso, e a linha de resultado diz `done, 1 failure handled: npm test (exit code 1)`. Só com um [`return`](/pt-br/reference/return/), também não há aviso, mas a linha de resultado conta a falha como ignorada.
 
 ## Uma mensagem para vários comandos
 
 <LineByLine>
 
-```dale
-function ship {
-  run ./build.sh
-  run ./upload.sh
-}
-
-task ship-site {
-  run ship {
-    on error {
-      fail "The new version is not live"
-    }
-  }
-}
+```dale file="words/on-error/message-several-commands.dale"
 ```
 
 - **1** Define a função `ship`, que só as tarefas chamam.
@@ -210,16 +166,7 @@ Neste exemplo: [`function`](/pt-br/reference/function/), [`task`](/pt-br/referen
 
 <LineByLine>
 
-```dale
-task show-version {
-  run git describe --tags {
-    on error {
-      app_version = "dev"
-    }
-    app_version = @output
-  }
-  print "Version ${app_version}"
-}
+```dale file="words/on-error/value-fails.dale"
 ```
 
 - **1** Define a tarefa `show-version`.
@@ -231,9 +178,27 @@ task show-version {
 
 </LineByLine>
 
-`app_version = run git …` não aceita `on error`, então uma falha interrompe a tarefa. No bloco, os dois lados criam `app_version`, e ele existe depois. Se só um lado cria o valor, usá-lo depois é erro.
+No bloco, os dois lados criam `app_version`, e ele existe depois. Se só um lado cria o valor, usá-lo depois é erro.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`@output`](/pt-br/reference/output/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
+
+### Em menos linhas
+
+A partir da versão 0.1.2, `NAME = run …` também aceita `on error`, e a mesma tarefa fica menor:
+
+```dale fragment file="pieces/words/on-error/fewer-lines.dale"
+```
+
+Se o git funciona, `app_version` tem a saída dele. Se o git falha, o bloco dá o valor. Um bloco que pode terminar sem um valor é erro, porque `app_version` ficaria sem nenhum:
+
+```terminal
+tasks.dale:3:5  error: app_version can have no value here
+
+      on error {
+      ^^^^^^^^
+  Cause: if git describe --tags fails, this on error can end without a new value for app_version
+  Next: give app_version a value in each way through it, or end with fail or return
+```
 
 ## Guardar o que o comando escreveu
 
@@ -241,15 +206,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task types {
-  run npx tsc --noEmit {
-    on error {
-      file "types.log" write @output
-      fail "The errors are in types.log"
-    }
-  }
-}
+```dale file="words/on-error/keep-command-wrote.dale"
 ```
 
 - **1** Define a tarefa `types`.
@@ -260,7 +217,7 @@ task types {
 
 </LineByLine>
 
-`@output` é a saída padrão do comando até ele falhar. Quando o `on error` usa `@output`, a dale não a mostra na tela. Se ele só pergunta sobre ela, como em `if @output is ""`, a saída ainda aparece. A saída de erro continua aparecendo.
+`@output` é a saída padrão do comando até ele falhar. Depois de um `timeout`, ele é um texto vazio, e a dale mostra o que o programa escreveu. Quando o `on error` usa `@output`, a dale não a mostra na tela. Se ele só pergunta sobre ela, como em `if @output is ""`, a saída ainda aparece. A saída de erro continua aparecendo.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`file write`](/pt-br/reference/file-write/), [`@output`](/pt-br/reference/output/), [`fail`](/pt-br/reference/fail/).
 
@@ -272,18 +229,7 @@ O primeiro jeito é perguntar antes de chamar, com [`program … exists`](/pt-br
 
 <LineByLine>
 
-```dale
-task lint {
-  run shellcheck deploy.sh {
-    on error {
-      if @exit_code is not 127 {
-        fail "shellcheck found a problem in deploy.sh"
-      }
-      print "Install shellcheck to check the script"
-    }
-  }
-  run npx eslint src
-}
+```dale file="words/on-error/program-may-be-missing.dale"
 ```
 
 - **1** Define a tarefa `lint`.
@@ -314,15 +260,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task start {
-  run docker image inspect my-app:latest {
-    on error {
-      run docker pull my-app:latest
-    }
-  }
-  run docker compose up --detach
-}
+```dale file="words/on-error/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `start`.

@@ -1,7 +1,6 @@
 ---
 title: "text trim"
 description: "Removes the spaces and line breaks at the start and at the end of a text."
-example: "words/text-trim.dale"
 forms:
   - "NAME = text VALUE trim"
 rules:
@@ -20,12 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task greet {
-  param name: text
-  clean = text name trim
-  print "Hello, ${clean}!"
-}
+```dale file="words/text-trim/basic-example.dale"
 ```
 
 - **1** Defines the task `greet`.
@@ -67,17 +61,13 @@ Here the file has `param name: list of text`. To trim each item of a list, use `
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-text name trim
-print "Hello, ${name}!"
+```dale fragment file="wrong/words/text-trim/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-clean = text name trim
-print "Hello, ${clean}!"
+```dale fragment file="pieces/words/text-trim/most-common-mistake.dale"
 ```
 
 </Column>
@@ -97,15 +87,7 @@ tasks.dale:1:1  error: the result of text trim is not used
 
 <LineByLine>
 
-```dale
-task deploy {
-  env APPS: text
-  parts = text APPS split ","
-  for part in parts {
-    app = text part trim
-    run ./deploy.sh ${app}
-  }
-}
+```dale file="words/text-trim/everyday-use.dale"
 ```
 
 - **1** Defines the task `deploy`.
@@ -125,15 +107,7 @@ In this example: [`task`](/reference/task/), [`env NAME: type`](/reference/env-i
 
 <LineByLine>
 
-```dale
-task commit {
-  param message: text
-  clean = text message trim
-  if clean is "" {
-    fail "Write a message"
-  }
-  run git commit --message ${clean}
-}
+```dale file="words/text-trim/together-other-words.dale"
 ```
 
 - **1** Defines the task `commit`.

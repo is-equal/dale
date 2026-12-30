@@ -17,10 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task images {
-  quiet run docker pull postgres:17
-}
+```dale file="words/quiet/basic-example.dale"
 ```
 
 - **1** Define a tarefa `images`.
@@ -61,15 +58,13 @@ A primeira linha é do docker. `quiet` a mostra porque o programa falhou.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-run quiet docker pull postgres:17
+```dale fragment file="wrong/words/quiet/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-quiet run docker pull postgres:17
+```dale fragment file="pieces/words/quiet/most-common-mistake.dale"
 ```
 
 </Column>
@@ -80,7 +75,7 @@ tasks.dale:1:5  error: quiet is not a program
 
   run quiet docker pull postgres:17
       ^^^^^
-  Cause: quiet comes before run, and run comes before a program
+  Cause: quiet comes before run, as in quiet run npm test
 ```
 
 `quiet` vem antes de `run`, na mesma linha.
@@ -89,10 +84,7 @@ tasks.dale:1:5  error: quiet is not a program
 
 <LineByLine>
 
-```dale
-task install {
-  in "web" quiet run npm ci
-}
+```dale file="words/quiet/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `install`.
@@ -111,15 +103,13 @@ Não esconda um comando que pergunta algo, porque ninguém vê a pergunta:
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-quiet run npm login
+```dale fragment file="pieces/words/quiet/command-asks-quiet-run-npm.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-run npm login
+```dale fragment file="pieces/words/quiet/command-asks-run-npm-login.dale"
 ```
 
 </Column>
@@ -133,14 +123,7 @@ Uma pergunta da própria dale é diferente. O `quiet` não a esconde, como quand
 
 <LineByLine>
 
-```dale
-task build {
-  quiet run docker build --tag my-app . {
-    on error {
-      fail "The image did not build"
-    }
-  }
-}
+```dale file="words/quiet/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `build`.

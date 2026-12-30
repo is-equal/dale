@@ -1,7 +1,6 @@
 ---
 title: "needs … param=value"
 description: "Passes a value to the task that has to run before this one."
-example: "words/needs-with-values.dale"
 forms:
   - needs TASK PARAM=VALUE
   - needs TASK PARAM=${NAME}
@@ -20,17 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production
-  needs build target=${target}
-  run docker push registry.example/my-app:${target}
-}
-
-task build {
-  param target: staging or production
-  run docker build --tag registry.example/my-app:${target} .
-}
+```dale file="words/needs-value/basic-example.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -68,10 +57,10 @@ tasks.dale:9:3  error: docker failed with exit code 1
   Cause: target is staging
 
 build target=staging     failed
-publish target=staging   skipped
+publish target=staging   failed   because build failed
 ```
 
-`build` failed, so `publish` did not even start.
+`build` failed, so `publish` failed too, and did not even start.
 
 </Column>
 </Columns>
@@ -81,26 +70,13 @@ publish target=staging   skipped
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-task publish {
-  needs build app_version=${app_version}
-  app_version = run git describe
-}
+```dale fragment file="wrong/words/needs-value/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-function build {
-  param app_version: text
-  run docker build --tag my-app:${app_version} .
-}
-
-task publish {
-  app_version = run git describe
-  run build app_version=${app_version}
-}
+```dale fragment file="pieces/words/needs-value/most-common-mistake.dale"
 ```
 
 </Column>
@@ -126,17 +102,7 @@ If the parameter of the other task is required, pass it a value. If it has a [de
 
 If both tasks have a parameter with the same name and you leave it out, `dale --check` gives a warning. Here, `dale publish --target=production` would build the image of `staging`:
 
-```dale fragment
-task publish {
-  param target: staging or production
-  needs build
-  run docker push registry.example/my-app:${target}
-}
-
-task build {
-  param target: staging or production = staging
-  run docker build --tag registry.example/my-app:${target} .
-}
+```dale fragment file="pieces/words/needs-value/which-values-can-pass.dale"
 ```
 
 ```terminal
@@ -145,24 +111,17 @@ tasks.dale:3:9  warning: publish does not pass target to build
   did you mean: needs build target=${target}
 ```
 
-The task still runs, with the default. Either of the two lines takes the warning away.
+The task still runs, with the default. Either of the two lines takes the warning away. A `run` that calls a function gives the same warning.
 
-Every possible value has to be valid in the other task. If `publish` accepts `local` and `build` does not, `target=${target}` is an error before anything runs, whatever the person chose.
+The other task has to accept the value. If `publish` accepts `local` and `build` does not, `dale publish --target=local` is an error before anything runs. The other choices work, so `dale --check` gives a warning that names `local`.
+
+Without `${ }`, a word is only text: `image=image` passes the word `image`, and not the value `image`. `dale --check` gives a warning for it if the task has a `param` or an `env` with the name `image`, but not for a value that a line of the task makes, because `needs` runs first. For the text, use quotes: `image="image"`.
 
 ## In everyday use
 
 <LineByLine>
 
-```dale
-task check-admin {
-  needs lint app=admin
-  in "web/admin" run npm test
-}
-
-task lint {
-  param app: site or admin
-  in "web/${app}" run npm run lint
-}
+```dale file="words/needs-value/everyday-use.dale"
 ```
 
 - **1** Defines the task `check-admin`.
@@ -180,18 +139,7 @@ In this example: [`task`](/reference/task/), [`needs`](/reference/needs/), [`par
 
 <LineByLine>
 
-```dale
-task check {
-  needs parallel {
-    lint app=site
-    lint app=admin
-  }
-}
-
-task lint {
-  param app: site or admin
-  in "web/${app}" run npm run lint
-}
+```dale file="words/needs-value/together-other-words.dale"
 ```
 
 - **1** Defines the task `check`.

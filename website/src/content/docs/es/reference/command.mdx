@@ -8,11 +8,7 @@ import FeatureVersion from '~/components/FeatureVersion.astro'
 
 ## Ejecutar una tarea
 
-```dale fragment
-task build {
-  param target: staging or production = staging
-  run docker build --tag my-app:${target} .
-}
+```dale fragment file="pieces/words/command/run-task.dale"
 ```
 
 Escribe el nombre de la tarea y, después, sus parámetros:
@@ -170,13 +166,17 @@ Una equivocación en el archivo o un programa que falta es un error, y el comand
 - un programa con ruta, como `./my-app`, que un paso anterior puede crear, o después de un paso que puede terminar la tarea;
 - un programa que solo se llama con [`on error`](/es/reference/on-error/#un-programa-que-puede-faltar), porque la tarea dice qué hacer sin él;
 - un archivo de [`stdin file`](/es/reference/stdin/#un-archivo) que no existe o que dale no puede leer, porque otra tarea puede crearlo. Si un paso anterior puede crearlo, o si la tarea pregunta por él con [`file … exists`](/es/reference/file-exists/), no hay advertencia;
+- la carpeta de un [`in`](/es/reference/in/) que no existe, si la línea seguro corre y ningún paso anterior puede crear la carpeta;
+- un [`file … exists`](/es/reference/file-exists/) sobre una carpeta, o un [`folder … exists`](/es/reference/folder-exists/#el-error-más-común) sobre un archivo, porque la respuesta siempre es no. Si un paso anterior puede cambiar la ruta, no hay advertencia;
+- un [`confirm`](/es/reference/confirm/#cuándo-llega-la-pregunta) que solo pregunta después de las tareas de `needs`, por un `print` o un valor que está arriba. Si hay un paso entre los dos, o si la pregunta usa un valor de abajo de `needs`, no hay advertencia;
 - un parámetro, un valor del principio del archivo o el nombre de un [`for`](/es/reference/for/) que nadie usa, porque no cambia nada de lo que se ejecuta;
 - un `on error` que [solo tiene `print`](/es/reference/on-error/#si-olvidas-fail), porque puede esconder una falla;
 - un programa que es una de las opciones de un valor, como en [`run ${tool}`](/es/reference/run/#un-programa-que-la-persona-elige);
 - un valor con el nombre de una opción, como `production`, porque en `target is production` tiene prioridad la opción;
 - una función con el [nombre de un programa](/es/reference/function/#con-el-nombre-de-un-programa), porque `run` siempre llama a la función;
 - `run test` sin argumentos, cuando `test` también es una tarea, porque `run` inicia el programa, y no la tarea. Entre comillas, como en `run "test"`, no hay advertencia;
-- una función que llamas dentro de un [`in`](/es/reference/in/) y que no elige una carpeta, porque sus pasos empiezan en la carpeta del proyecto;
+- un valor por defecto que es un nombre, como en `param ci: yes or no = CI`, cuando el texto que el archivo escribe para ese nombre no sirve, como `env CI: text = ""`. Sin otro valor, cada llamada se detiene. Un valor fijo de arriba del archivo que no sirve es un error;
+- una ruta dentro de un [`in`](/es/reference/in/) que solo existe desde la carpeta del proyecto, porque antes de la 0.1.2 partía de ahí. Si un paso anterior puede crear la ruta, no hay advertencia;
 - un `text` con nombre de secreto, como `GH_TOKEN`, porque solo el tipo [`secret`](/es/reference/secret/#el-error-más-común) oculta el valor;
 - una palabra de un comando que es solo el nombre de un valor de dale, como en `run echo @root`, porque ahí es texto;
 - un nombre que dale no conoce en una pregunta sobre [`@system_name`](/es/reference/system-name/), porque aparecen sistemas nuevos;
@@ -209,6 +209,12 @@ Si el texto de esas tareas tiene advertencias, dale dice cuántas en una línea,
 ```
 
 La línea no cuenta lo que depende de la computadora, como un programa que falta dentro de un `if`.
+
+Un error en el texto del archivo impide todas las tareas, con una excepción. Si a una tarea solo le falta algo, las otras siguen funcionando. Ejemplos son una tarea sin pasos, un paso después de un `return` y un valor que nadie usa. El error solo impide `dale --check` y las tareas que necesitan esa. Cualquier otra tarea se ejecuta, después de esta línea:
+
+```text
+1 problem outside the tasks of this call. To see it, run "dale --check"
+```
 
 ### `--fmt`
 
@@ -245,36 +251,7 @@ Nothing was run.
 
 Un valor que dale ya conoce aparece listo, como `staging`. Un valor que solo da la ejecución conserva su nombre, como `${app_version}`:
 
-```dale fragment
-task ship {
-  param target: staging or production
-  env API_TOKEN: secret
-  needs parallel {
-    test
-    lint
-  }
-  app_version = run git describe --tags
-  run push tag=${app_version}
-  if target is production {
-    run ./announce.sh --token ${API_TOKEN}
-  }
-  if app_version is not "" {
-    run git tag ${target}-${app_version}
-  }
-}
-
-task test {
-  run npm test
-}
-
-task lint {
-  run npm run lint
-}
-
-function push {
-  param tag: text
-  run docker push my-app:${tag}
-}
+```dale fragment file="pieces/words/command/dry-run.dale"
 ```
 
 ```terminal
@@ -299,25 +276,18 @@ Nothing was run.
 - Las tareas debajo de `At the same time` (al mismo tiempo) vienen de [`needs parallel`](/es/reference/needs-parallel/). Una que espera a otra lo dice, como en `website, after 3`. Con poca memoria libre, dale todavía puede empezar una más tarde.
 - Un [`secret`](/es/reference/secret/) muestra solo su nombre, también dentro de un texto más largo. Si la variable de un secreto falta o está vacía, el plan aparece igual, y una línea debajo dice qué necesita la ejecución real: `The real run needs a secret that is missing or empty: API_TOKEN`. Cualquier otra variable que falta es un error.
 - Una tarea con [`confirm`](/es/reference/confirm/) muestra su pregunta, al lado de la tarea si dale pregunta antes que todo, o en su línea. `may ask` quiere decir que solo la ejecución sabe si la pregunta llega.
-- Un [`if`](/es/reference/if/) con la respuesta conocida muestra solo los pasos que se van a ejecutar. Si la respuesta depende de la ejecución, muestra la pregunta.
+- Un [`if`](/es/reference/if/) con la respuesta conocida muestra solo los pasos que se van a ejecutar. Si la respuesta depende de la ejecución, muestra la pregunta. Una línea dentro de él que da un valor también aparece, si una línea de abajo muestra el nombre de ese valor, como en `${mode}`. Si el valor va a un [`secret`](/es/reference/secret/), la línea muestra `***` en su lugar.
 - Un [`for`](/es/reference/for/) muestra su lista, y sus pasos una vez.
-- `continues if it fails` marca un comando cuyo [`on error`](/es/reference/on-error/) no tiene nada que mostrar, como uno que solo tiene `print`.
+- `fails because build fails` marca una tarea que necesita una tarea que seguro falla, porque la ejecución también le da el estado `failed`.
+- `continues if it fails` marca un comando cuya falla no detiene la tarea, porque su [`on error`](/es/reference/on-error/) sigue adelante. Los pasos del bloque están debajo.
+- `replaces the one from outside` marca un [`env NAME = value`](/es/reference/env-define/) cuando tu terminal o pipeline ya tiene otro valor para esa variable. El valor anterior no aparece. También marca un [`NAME = value`](/es/reference/env-input/#cambiarla-en-una-sola-tarea) que cambia en una tarea una variable que el principio del archivo recibe. Un `env NAME = value` al principio del archivo no está en el plan, así que no lleva la marca.
 - Lo que no cambia nada, como [`print`](/es/reference/print/), no aparece.
 
 ### `--confirm`
 
 Responde que sí a [`confirm`](/es/reference/confirm/) donde no hay una persona, como en un pipeline. Aprueba la llamada entera: la tarea, las tareas que necesita y [borrar algo fuera del proyecto](/es/reference/folder-delete/#fuera-del-proyecto). Si el `confirm` va [dentro de un `if`](/es/reference/confirm/#preguntar-solo-en-production) y dale no tiene que preguntar, ignora la opción.
 
-```dale fragment
-task release {
-  needs publish
-  run ./announce.sh
-}
-
-task publish {
-  confirm "Updates the live site"
-  run docker push registry.example/my-app:latest
-}
+```dale fragment file="pieces/words/command/confirm.dale"
 ```
 
 ```terminal
@@ -400,7 +370,7 @@ dale no esconde nada: lo que escribe un programa aparece enseguida. Hay cuatro e
 - Con [`value = run …`](/es/reference/run/#guardar-la-salida) u [`@output`](/es/reference/output/), la tarea guarda la salida estándar, y dale la muestra si el programa falla. La salida de error del programa sigue en la pantalla.
 - Con [`stdout file`](/es/reference/stdout-file/), la salida estándar va a un archivo.
 - Con [`quiet`](/es/reference/quiet/), la salida solo aparece si el programa falla.
-- Con [`check`](/es/reference/check/), solo aparece la salida del último intento.
+- Con [`check`](/es/reference/check/), la salida de los intentos no aparece. Si se acaba el tiempo, dale muestra la del último.
 
 Cuando la salida pasa por dale, un [`secret`](/es/reference/secret/#en-la-salida-de-un-programa) en ella se convierte en `***`. Un `run` común escribe directamente en la terminal o en el log, y ahí dale no oculta nada.
 
@@ -414,12 +384,14 @@ version   done   0.1s
 
 ### Cuando no se puede escribir la salida
 
-Si dale no puede escribir en la salida estándar, como en un disco lleno, la tarea se detiene, su [`on exit`](/es/reference/on-exit/) se ejecuta, y dale termina con 1. Así, el próximo paso de un pipeline no usa un archivo incompleto:
+Si una escritura en la salida estándar falla, como en un disco lleno, la tarea se detiene, su [`on exit`](/es/reference/on-exit/) se ejecuta, y dale termina con 1. Así, el próximo paso de un pipeline no usa un archivo incompleto:
 
 ```text
 error: the standard output cannot be written
   Cause: no space left on device
 ```
+
+Una salida estándar que ya está cerrada cuando dale empieza no se ve. El sistema le da a dale una salida vacía en su lugar, así que el texto se pierde y no aparece ningún error.
 
 Si el programa que lee la salida termina antes, como en `dale build | head -1`, dale también detiene la tarea y ejecuta su `on exit`. No muestra un error y termina con 141, como hacen los programas de Unix, para que un script sepa que algunos pasos no se ejecutaron. Si todos los pasos ya habían terminado, el código es 0. Si una tarea había fallado, es el código de esa tarea. `dale --help | head -1` sigue terminando con 0.
 
@@ -467,14 +439,14 @@ dale puede leer mal la memoria libre, como en algunos contenedores. `DALE_RESOUR
 $ DALE_RESOURCES=off dale check
 ```
 
-Entonces dale ejecuta como máximo una tarea por núcleo del procesador. Es una variable de entorno de dale, y no una palabra del archivo. `off` es su único valor, y un [`lock`](/es/reference/lock/) sigue valiendo.
+Entonces dale ejecuta como máximo una tarea por núcleo del procesador. Es una variable de entorno de dale, y no una palabra del archivo. `off` es su único valor. No desactiva un [`lock`](/es/reference/lock/).
 
 ## Detener con Ctrl-C
 
 Los programas también reciben Ctrl-C. Lo que dale hace después depende del programa:
 
 - **Puede usar el teclado,** como en un `run` simple. dale espera a que termine, porque en algunos programas Ctrl-C solo borra la línea. Para forzar el final, presiona Ctrl-C tres veces seguidas, rápido.
-- **No puede,** como en `quiet`, `needs parallel` y `spawn`. dale espera 5 segundos y después termina el programa.
+- **No puede,** como en `quiet`, `needs parallel` y [`spawn`](/es/reference/spawn/). dale espera 5 segundos y después termina el programa.
 
 Las tres veces cuentan si cada una llega hasta 2 segundos después de la anterior. Si el propio dale sigue en marcha 3 segundos después, termina a la fuerza, restaura la terminal y sale con 130.
 
@@ -511,10 +483,11 @@ El código de salida es el número que `dale` devuelve a quien lo llamó.
 |---|---|
 | 0 | Todo salió bien. |
 | el código del programa | Un programa falló y detuvo la tarea. Si npm termina con 7, dale también termina con 7. |
+| 126 | Un archivo existía pero el sistema no lo inició, en medio de la tarea: sin el permiso de ejecución, una carpeta como `./src`, un binario de otra CPU, o un script cuya primera línea nombra un programa que falta. |
 | 127 | Faltó un programa en medio de la tarea, como dentro de un `if`. |
 | 1 | Un [`fail`](/es/reference/fail/) detuvo la tarea, también dentro de `on error`. O una persona no respondió que sí a un [`confirm`](/es/reference/confirm/), se acabó el `timeout` de un [`check`](/es/reference/check/) o de un [`run`](/es/reference/run/#un-límite-de-tiempo), o `dale --fmt --check` encontró un archivo fuera del formato. dale también sale con él si [no puede escribir la salida](#cuando-no-se-puede-escribir-la-salida), o si no puede detener un programa. |
 | 2 | El error es de dale, como un parámetro equivocado, un archivo que falta, un error en el archivo `.dale` o un programa que falta antes del primer paso. Un [`confirm`](/es/reference/confirm/) sin terminal y sin `--confirm` también sale con él, porque no hay una persona que responda. `dale --check` también sale con él, y `dale` sin tarea y sin terminal también. |
-| 130 | Una persona presionó Ctrl-C. |
+| 130 | Una persona presionó Ctrl-C. Un script que llamó a dale, como `dale test; dale deploy`, también se detiene. |
 | 141 | El programa que lee la salida, como `head`, [terminó antes que la tarea](#cuando-no-se-puede-escribir-la-salida). |
 | 143, 129 o 131 | En macOS y Linux, una señal detuvo dale. 143 es `SIGTERM`, como cuando se cancela un pipeline. 129 es `SIGHUP`, como cuando se cierra la terminal. 131 es `SIGQUIT`, que la terminal envía con Ctrl-\\. |
 
@@ -533,13 +506,7 @@ El paso del pipeline falla cuando el código de salida no es 0, así que no tien
 
 Guarda las contraseñas y los tokens en los secretos del pipeline, y deja que el pipeline los pase como variables de entorno. La tarea dice cuáles necesita:
 
-```dale fragment
-task release {
-  env GH_TOKEN: secret
-  app_version = run git describe --tags
-  confirm "Publishes ${app_version}"
-  run gh release create ${app_version} --generate-notes
-}
+```dale fragment file="pieces/words/command/pipeline-ci.dale"
 ```
 
 Si `GH_TOKEN` falta o está vacía, dale se detiene antes del primer paso. Los programas de la tarea también reciben la variable, así que `gh` encuentra el token por su cuenta. No escribas un secreto en una línea de `run`, porque otros programas de la computadora pueden verlo. El log del pipeline guarda lo que escribe un `run` común, y [ahí dale no oculta nada](/es/reference/secret/#en-la-salida-de-un-programa).

@@ -19,15 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task build {
-  param fresh: yes or no = no
-  pieces = ["build", "--tag", "my-app"]
-  if fresh {
-    list pieces add "--no-cache"
-  }
-  run docker ${pieces...} .
-}
+```dale file="words/add/basic-example.dale"
 ```
 
 - **1** Define a tarefa `build`.
@@ -73,17 +65,13 @@ O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o mot
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-pieces = ["build"]
-pieces = pieces + "--no-cache"
+```dale fragment file="wrong/words/add/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-pieces = ["build"]
-list pieces add "--no-cache"
+```dale fragment file="pieces/words/add/most-common-mistake.dale"
 ```
 
 </Column>
@@ -103,15 +91,7 @@ O `+` é só para [contas](/pt-br/reference/math/). Para pôr mais um item, use 
 
 <LineByLine>
 
-```dale
-task lint {
-  param strict: yes or no = no
-  pieces = ["src"]
-  if strict {
-    list pieces add "--max-warnings=0"
-  }
-  run npx eslint ${pieces...}
-}
+```dale file="words/add/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `lint`.
@@ -133,21 +113,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task check-apps {
-  failed = []
-  for app in ["site", "admin"] {
-    run ./check.sh ${app} {
-      on error {
-        list failed add app
-      }
-    }
-  }
-  if failed is not [] {
-    names = list failed join ", "
-    fail "Failed: ${names}"
-  }
-}
+```dale file="words/add/start-empty-list.dale"
 ```
 
 - **1** Define a tarefa `check-apps`.
@@ -179,15 +145,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference
 
 <LineByLine>
 
-```dale
-task labels {
-  param names: list of text
-  pieces = ["build", "."]
-  for name in names {
-    list pieces add "--label=${name}"
-  }
-  run docker ${pieces...}
-}
+```dale file="words/add/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `labels`.

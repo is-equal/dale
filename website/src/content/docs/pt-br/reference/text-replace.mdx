@@ -19,13 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task bump {
-  param app_version: text
-  config = file "compose.yaml" read
-  updated = text config replace /image: web:.*/ with "image: web:${app_version}"
-  file "compose.yaml" write "${updated}\n"
-}
+```dale file="words/text-replace/basic-example.dale"
 ```
 
 - **1** Define a tarefa `bump`.
@@ -67,17 +61,13 @@ O arquivo não tem nenhuma linha com esse formato. Nada foi escrito.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-config = file "app.toml" read
-text config replace "v1" with "v2"
+```dale fragment file="wrong/words/text-replace/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-config = file "app.toml" read
-updated = text config replace "v1" with "v2"
+```dale fragment file="pieces/words/text-replace/most-common-mistake.dale"
 ```
 
 </Column>
@@ -97,12 +87,7 @@ tasks.dale:2:1  error: the result of text replace is not used
 
 <LineByLine>
 
-```dale
-task page {
-  html = file "index.html" read
-  updated = text html replace "http://localhost:8080" with "https://app.example"
-  file "dist/index.html" write "${updated}\n"
-}
+```dale file="words/text-replace/replace-exact-text.dale"
 ```
 
 - **1** Define a tarefa `page`.
@@ -122,15 +107,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/
 
 <LineByLine>
 
-```dale
-task close-notes {
-  notes = file "notes.txt" read
-  has_todo = text notes contains "TODO"
-  if has_todo {
-    updated = text notes replace "TODO" with "DONE"
-    file "notes.txt" write "${updated}\n"
-  }
-}
+```dale file="words/text-replace/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `close-notes`.

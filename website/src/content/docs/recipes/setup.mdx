@@ -1,7 +1,6 @@
 ---
 title: "Set up the project after cloning"
 description: "I want a new person to run one command and start working."
-example: "recipes/setup.dale"
 aliases: ["bootstrap", "install", "onboarding", "first run", ".env.example"]
 ---
 
@@ -13,21 +12,7 @@ You need: `npm`, and `docker` with Compose.
 
 <LineByLine>
 
-```dale
-task setup {
-  help "Prepares the project after cloning"
-  has_env = file ".env" exists
-  if not has_env {
-    file ".env.example" copy to ".env"
-    print "Created .env. Fill in your values"
-  }
-  run npm ci
-  if program docker exists {
-    run docker compose pull
-  } else {
-    print "Install Docker to start the database"
-  }
-}
+```dale file="recipes/setup/example.dale"
 ```
 
 - **1** Defines the task `setup`.

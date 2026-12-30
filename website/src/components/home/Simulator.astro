@@ -553,7 +553,7 @@ const placeOf = (task: (typeof tasks)[number]) => {
       return this.step >= lastStep(this.case)
     }
 
-    say(text: string, values: object) {
+    say(text: string, values: Record<string, number>) {
       return fill(text, values, this.texts.language)
     }
 

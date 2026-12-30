@@ -19,11 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task stamp {
-  time = now "utc"
-  file "built.txt" write time
-}
+```dale file="words/file-write/basic-example.dale"
 ```
 
 - **1** Define la tarea `stamp`.
@@ -63,15 +59,13 @@ Aquí la tarea escribe en `"logs/built.txt"`, y ya existe un archivo con el nomb
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-file write "built.txt" time
+```dale fragment file="wrong/words/file-write/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-file "built.txt" write time
+```dale fragment file="pieces/words/file-write/most-common-mistake.dale"
 ```
 
 </Column>
@@ -91,11 +85,7 @@ La ruta va justo después de `file`. Luego va la acción y, al final, el texto.
 
 <LineByLine>
 
-```dale
-task version {
-  param value: text
-  file "version.txt" write value
-}
+```dale file="words/file-write/everyday-use.dale"
 ```
 
 - **1** Define la tarea `version`.
@@ -110,11 +100,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 <LineByLine>
 
-```dale
-task commit-file {
-  id = run git rev-parse HEAD
-  file "dist/commit.txt" write "${id}\n"
-}
+```dale file="words/file-write/together-other-words.dale"
 ```
 
 - **1** Define la tarea `commit-file`.
@@ -143,20 +129,14 @@ dale crea todas las carpetas de la ruta que faltan y escribe una línea, con la 
 
 Pon `\n` donde termina cada línea:
 
-```dale fragment
-file ".env.local" write "PORT=8080\nLOG_LEVEL=debug\n"
+```dale fragment file="pieces/words/file-write/several-lines.dale"
 ```
 
 Si las líneas vienen de una lista, une antes los elementos:
 
 <LineByLine>
 
-```dale
-task app-list {
-  apps = folder "apps" list
-  lines = list apps join "\n"
-  file "apps.txt" write "${lines}\n"
-}
+```dale file="words/file-write/several-lines.dale"
 ```
 
 - **1** Define la tarea `app-list`.

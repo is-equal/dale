@@ -1,7 +1,6 @@
 ---
 title: "text extract"
 description: "Takes only the piece that you need out of a text, with a pattern."
-example: "words/text-extract.dale"
 forms:
   - 'NAME = text VALUE extract /version = ([0-9.]+)/'
   - 'NAME = text VALUE extract /PATTERN/g'
@@ -24,12 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task code {
-  source = file "app.toml" read
-  code = text source extract /code = ([0-9]+)/
-  print "Code ${code}"
-}
+```dale file="words/text-extract/basic-example.dale"
 ```
 
 - **1** Defines the task `code`.
@@ -71,15 +65,13 @@ The file has no line with this format, so `code` has no value.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-code = text source extract "code = ([0-9]+)"
+```dale fragment file="wrong/words/text-extract/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-code = text source extract /code = ([0-9]+)/
+```dale fragment file="pieces/words/text-extract/most-common-mistake.dale"
 ```
 
 </Column>
@@ -139,12 +131,7 @@ A pattern that repeats a lot, such as `/a.{900}z/`, can take several seconds in 
 
 <LineByLine>
 
-```dale
-task image {
-  answer = run go version
-  go = text answer extract /go([0-9.]+)/
-  run docker build --build-arg GO_VERSION=${go} .
-}
+```dale file="words/text-extract/everyday-use.dale"
 ```
 
 - **1** Defines the task `image`.
@@ -160,10 +147,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 ## Take every match
 
-```dale fragment
-log = run git log --format=%s
-issues = text log extract /#([0-9]+)/g
-print issues
+```dale fragment file="pieces/words/text-extract/take-every-match.dale"
 ```
 
 With `g`, the result is a [list](/reference/list-value/), with one item for each place that matches. If nothing matches, the list is empty, and that is not an error.
@@ -172,14 +156,7 @@ With `g`, the result is a [list](/reference/list-value/), with one item for each
 
 <LineByLine>
 
-```dale
-task check {
-  source = file "app.toml" read
-  name = text source extract /name = "([^"]+)"/
-  if name is not "my-app" {
-    fail "This is another app"
-  }
-}
+```dale file="words/text-extract/together-other-words.dale"
 ```
 
 - **1** Defines the task `check`.
@@ -202,12 +179,7 @@ When finding nothing is normal, because here it stops the task. Ask first with [
 
 <LaterWords of="text-find" />
 
-```dale fragment
-found = text source find /code = [0-9]+/
-if found is not [] {
-  code = text source extract /code = ([0-9]+)/
-  print "Code ${code}"
-}
+```dale fragment file="pieces/words/text-extract/not-use.dale"
 ```
 
 For JSON, such as `package.json`, use [`json … get`](/reference/json-get/). It reads the field by its name.

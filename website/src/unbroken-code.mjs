@@ -7,6 +7,7 @@ const skippedOrCode = /<!--[\s\S]*?-->|<(script|style|pre|textarea)\b[\s\S]*?<\/
  * Keeps the code of a sentence in one piece, because a browser breaks a line after a hyphen. A short code
  * stays on one line, except in a wide table on a phone. In every code, each word with a hyphen stays whole.
  * content.css has the looks.
+ * @param {string} html
  */
 export function withUnbrokenCode(html) {
   return html.replace(skippedOrCode, (match, _, direction = '', code) => {
@@ -16,6 +17,7 @@ export function withUnbrokenCode(html) {
   })
 }
 
+/** @param {string} html */
 function lengthOf(html) {
   return html.replace(/&[#\w]+;/g, '.').length
 }

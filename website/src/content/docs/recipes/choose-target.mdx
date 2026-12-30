@@ -1,7 +1,6 @@
 ---
 title: "Choose where to publish"
 description: "I want to publish to the test site or to the real one without getting the name wrong."
-example: "recipes/choose-where.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,13 +11,7 @@ You need: `docker`, signed in to your image server. Here, its address is `regist
 
 <LineByLine>
 
-```dale
-task publish {
-  help "Sends the image"
-  param target: staging or production = staging
-  run docker tag my-app registry.example/my-app:${target}
-  run docker push registry.example/my-app:${target}
-}
+```dale file="recipes/choose-target/example.dale"
 ```
 
 - **1** Defines the task `publish`.

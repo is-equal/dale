@@ -19,13 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task start {
-  param watch: yes or no = no
-  if watch {
-    print "Watching files"
-  }
-}
+```dale file="words/if/basic-example.dale"
 ```
 
 - **1** Define a tarefa `start`.
@@ -72,19 +66,13 @@ Aqui, a linha 3 é `if run git status --porcelain is "" {`. Dê antes um nome à
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-if ${watch} {
-  print "Watching"
-}
+```dale fragment file="wrong/words/if/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-if watch {
-  print "Watching"
-}
+```dale fragment file="pieces/words/if/most-common-mistake.dale"
 ```
 
 </Column>
@@ -104,13 +92,7 @@ No `if`, o nome vai sozinho, sem `${ }`.
 
 <LineByLine>
 
-```dale
-task build {
-  param minify: yes or no = no
-  if minify {
-    run npm run build -- --minify
-  }
-}
+```dale file="words/if/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `build`.
@@ -126,14 +108,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production
-  if target is production {
-    run ./notify.sh
-  }
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/if/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -173,14 +148,7 @@ Para os passos da resposta não, use [`else`](/pt-br/reference/else/).
 
 <LineByLine>
 
-```dale
-task release {
-  env GITHUB_REF: text
-  run npm run build
-  if GITHUB_REF is "main" {
-    run npm publish
-  }
-}
+```dale file="words/if/value-skips-step.dale"
 ```
 
 - **1** Define a tarefa `release`.
@@ -209,13 +177,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`env NAME: type`](/pt-br/refer
 
 Se a linha tem mais de 80 colunas ou mais de duas ações, o `dale --check` dá um aviso. A tarefa roda mesmo assim.
 
-```dale fragment
-task check {
-  param mode: text = "dev"
-  if file ".env" exists and program npm exists and not text mode contains "ci" {
-    run npm test
-  }
-}
+```dale fragment file="pieces/words/if/long-condition-task-check.dale"
 ```
 
 ```terminal
@@ -226,27 +188,14 @@ tasks.dale:3:3  warning: this condition is hard to read
 
 Um nome também diz o que a pergunta significa:
 
-```dale fragment
-in_pipeline = text mode contains "ci"
-if file ".env" exists and program npm exists and not in_pipeline {
+```dale fragment file="pieces/words/if/long-condition-pipeline-text-mode.dale"
 ```
 
 ## Um programa de outro sistema
 
 <LineByLine>
 
-```dale
-task preview {
-  if @system is macos {
-    run open http://localhost:8080
-  }
-  if @system is linux {
-    run xdg-open http://localhost:8080
-  }
-  if @system is windows {
-    run cmd /c start http://localhost:8080
-  }
-}
+```dale file="words/if/program-another-system.dale"
 ```
 
 - **1** Define a tarefa `preview`.

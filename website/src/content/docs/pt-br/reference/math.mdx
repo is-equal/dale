@@ -19,13 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task plan {
-  param tests: number
-  param machines: number
-  each = tests / machines
-  print "${each} tests on each machine"
-}
+```dale file="words/math/basic-example.dale"
 ```
 
 - **1** Define a tarefa `plan`.
@@ -68,15 +62,13 @@ tasks.dale:4:18  error: machines is 0
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-before = port-1
+```dale fragment file="wrong/words/math/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-before = port - 1
+```dale fragment file="pieces/words/math/most-common-mistake.dale"
 ```
 
 </Column>
@@ -99,12 +91,7 @@ O outro erro comum é uma conta com um texto. O que um programa escreve é um te
 
 <LineByLine>
 
-```dale
-task start {
-  param port: number = 8080
-  admin_port = port + 1
-  run docker run --publish ${port}:8080 --publish ${admin_port}:8081 my-app
-}
+```dale file="words/math/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `start`.
@@ -122,15 +109,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task test {
-  cores: number = run node --print "os.availableParallelism()"
-  half = cores / 2
-  if half is 0 {
-    half = 1
-  }
-  run npx jest --maxWorkers=${half}
-}
+```dale file="words/math/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `test`.
@@ -146,10 +125,7 @@ Os testes usam metade dos processadores, e o computador fica livre para você. C
 
 Uma conta com mais de um sinal leva uma linha por sinal:
 
-```dale fragment
-size = file "dist/app.zip" size
-kb = size / 1024
-mb = kb / 1024
+```dale fragment file="pieces/words/math/together-other-size-file-dist.dale"
 ```
 
 `file … size` e `now "seconds"` já dão um número.
@@ -158,9 +134,7 @@ Para contar, dê o resultado ao mesmo nome, como em `failures = failures + 1`. V
 
 Uma linha de `env` não aceita uma conta. Faça a conta na linha anterior:
 
-```dale fragment
-next = port + 1
-env DASHBOARD_PORT = "${next}"
+```dale fragment file="pieces/words/math/together-other-next-port-1.dale"
 ```
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`name: number =`](/pt-br/reference/number-value/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`=`](/pt-br/reference/equals/), [`${name}`](/pt-br/reference/value/).

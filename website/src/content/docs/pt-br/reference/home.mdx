@@ -17,10 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task reset {
-  folder "${@home}/.my-app" delete
-}
+```dale file="words/home/basic-example.dale"
 ```
 
 - **1** Define a tarefa `reset`.
@@ -64,15 +61,13 @@ Isso é raro. Pode acontecer num contêiner, com um usuário que o sistema não 
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-folder "~/.my-app" delete
+```dale fragment file="wrong/words/home/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-folder "${@home}/.my-app" delete
+```dale fragment file="pieces/words/home/most-common-mistake.dale"
 ```
 
 </Column>
@@ -92,12 +87,7 @@ Num argumento do `run` que começa com `~/`, o `dale --check` só avisa, porque 
 
 <LineByLine>
 
-```dale
-task install {
-  run go build -o dist/my-app .
-  folder "${@home}/bin" create
-  run cp dist/my-app ${@home}/bin/my-app
-}
+```dale file="words/home/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `install`.
@@ -113,15 +103,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-config = "${@home}/.config/my-app/config.toml"
-
-task start {
-  if not file config exists {
-    fail "Create ${config} first"
-  }
-  run ./my-app --config ${config}
-}
+```dale file="words/home/together-other-words.dale"
 ```
 
 - **1** Todas as tarefas podem usar `config`, o caminho de um arquivo na sua pasta pessoal.

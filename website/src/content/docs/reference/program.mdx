@@ -1,14 +1,13 @@
 ---
 title: "program … exists"
 description: "Checks whether a program is installed, or gives its full path."
-example: "words/program.dale"
 forms:
   - if program NAME exists {
   - NAME = program NAME exists
   - 'NAME = program NAME path # version 0.2'
   - 'NAME = program NAME path default nil # version 0.3'
 rules:
-  - 'Write the name without quotes, as after `run`. For a value, write `${name}`.'
+  - 'Write the name as after `run`. Quotes also work, and change nothing. For a value, write `${name}`.'
   - '`exists` can go inside an `if`, and gives yes or no.'
   - '`path` gives the full path as a text. A missing program stops the task.'
   - 'It looks only for programs, never for a `function` of the project.'
@@ -27,15 +26,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task lint {
-  if program shellcheck exists {
-    run shellcheck deploy.sh
-  } else {
-    print "Install shellcheck to check the script"
-  }
-  run npx eslint src
-}
+```dale file="words/program/basic-example.dale"
 ```
 
 - **1** Defines the task `lint`.
@@ -80,29 +71,23 @@ The task already says what to do without `shellcheck`. So dale does not look for
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-if program "docker" exists {
-  run docker compose pull
-}
+```dale fragment file="wrong/words/program/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-if program docker exists {
-  run docker compose pull
-}
+```dale fragment file="pieces/words/program/most-common-mistake.dale"
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:12  error: the name of a program has no quotes
+tasks.dale:1:4  error: exists needs program before docker
 
-  if program "docker" exists {
-             ^^^^^^^^
+  if docker exists {
+     ^^^^^^^^^^^^^
   did you mean: program docker exists
 ```
 
@@ -110,20 +95,7 @@ tasks.dale:1:12  error: the name of a program has no quotes
 
 <LineByLine>
 
-```dale
-function container-tool {
-  for tool in ["docker", "podman"] {
-    if program ${tool} exists {
-      return tool
-    }
-  }
-  fail "Install Docker or Podman"
-}
-
-task build {
-  tool = run container-tool
-  run ${tool} build --tag my-app .
-}
+```dale file="words/program/first-installed.dale"
 ```
 
 - **1** Defines the function `container-tool`, which only tasks call.
@@ -145,12 +117,7 @@ This form is planned for version <FeatureVersion of="/reference/program/" />.
 
 <LineByLine>
 
-```dale
-task versions {
-  where = program node path
-  print "Using ${where}"
-  run node --version
-}
+```dale file="words/program/full-path.dale"
 ```
 
 - **1** Defines the task `versions`.
@@ -172,11 +139,7 @@ If the program is missing, the task stops at that line, with `node is not instal
 
 <LaterWords of="nil" />
 
-```dale fragment
-where = program node path default nil
-if where is nil {
-  print "Node is not installed"
-}
+```dale fragment file="pieces/words/program/full-path.dale"
 ```
 
 In this example: [`task`](/reference/task/), [`print`](/reference/print/), [`run`](/reference/run/), [`=`](/reference/equals/), [`${name}`](/reference/value/).

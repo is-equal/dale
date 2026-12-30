@@ -22,8 +22,7 @@ O que começa com `@` vem da dale. Você só usa, e nenhum parâmetro ou valor s
 
 Num texto ou num comando, o nome vai dentro de `${ }`. Nos outros lugares, ele vai sozinho, como em `if @system is macos {`:
 
-```dale fragment
-print "This is ${@system} on ${@system_arch}"
+```dale fragment file="pieces/built-in-values/example.dale"
 ```
 
 O `@` tem dois motivos. Quem lê o arquivo sabe, sem cores, o que vem da dale. E um valor novo de uma versão futura nunca toma um nome do seu arquivo, então `root = "x"` está certo.
@@ -35,8 +34,8 @@ Isto é o que acontece se você tenta criar um:
 ```terminal
 tasks.dale:2:3  error: @system cannot be the name of a value
 
-  @system = "linux"
-  ^^^^^^^
+    @system = "linux"
+    ^^^^^^^
   Cause: dale gives @system the system of the computer
   did you mean: system
 ```

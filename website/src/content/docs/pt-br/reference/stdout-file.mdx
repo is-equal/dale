@@ -6,7 +6,7 @@ rules:
   - 'Aceita qualquer tamanho e qualquer conteúdo, como um backup, uma imagem ou um zip.'
   - 'Se o arquivo existe, o novo fica no lugar dele. Se o programa falha, o arquivo antigo continua como estava.'
   - 'A saída de erro do programa continua na tela.'
-  - 'O caminho parte da raiz do projeto.'
+  - 'O caminho parte da raiz do projeto, ou da pasta do `in` em volta.'
   - 'Se falta uma pasta do caminho, a dale cria antes de o programa começar e escreve uma linha que diz isso. A pasta fica se o programa falha.'
   - 'Não combina com `NAME =`, `@output` nem `quiet`, e não vale em `check`, em `spawn` nem no `run` de uma função.'
 aliases: [">", "redirecionar", "salvar saída", "gravar saída", "saída para arquivo", "redirect", "tee", "pg_dump", "binário"]
@@ -20,12 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task backup {
-  run docker compose exec -T db pg_dump --username app my-app {
-    stdout file "backup.sql"
-  }
-}
+```dale file="words/stdout-file/basic-example.dale"
 ```
 
 - **1** Define a tarefa `backup`.
@@ -65,17 +60,13 @@ A primeira linha é do docker. Se já havia um `backup.sql`, ele continua como e
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-run pg_dump my-app > backup.sql
+```dale fragment file="wrong/words/stdout-file/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-run pg_dump my-app {
-  stdout file "backup.sql"
-}
+```dale fragment file="pieces/words/stdout-file/most-common-mistake.dale"
 ```
 
 </Column>
@@ -98,21 +89,14 @@ tasks.dale:1:20  error: > is not part of the language
 
 Um texto fica na memória, e precisa ser texto. Uma imagem guardada com `NAME = run` ficaria corrompida. Se a saída é curta e você quer usá-la ou mudá-la antes, guarde num nome:
 
-```dale fragment
-commit = run git rev-parse HEAD
-file "version.txt" write commit
+```dale fragment file="pieces/words/stdout-file/text-output-program.dale"
 ```
 
 ## No dia a dia
 
 <LineByLine>
 
-```dale
-task screenshot {
-  run adb exec-out screencap -p {
-    stdout file "screen.png"
-  }
-}
+```dale file="words/stdout-file/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `screenshot`.
@@ -127,17 +111,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 <LineByLine>
 
-```dale
-task save-database {
-  day = now "file"
-  run docker compose exec -T db pg_dump --username app my-app {
-    stdout file "backups/${day}.sql"
-    timeout 10m
-    on error {
-      fail "There is no new backup"
-    }
-  }
-}
+```dale file="words/stdout-file/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `save-database`.

@@ -1,7 +1,6 @@
 ---
 title: "env NAME exists"
 description: "Checks whether an environment variable is defined, even when it is empty."
-example: "words/env-exists.dale"
 forms:
   - if env NAME exists {
   - NAME = env NAME exists
@@ -21,13 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test {
-  if env CI exists {
-    run npx playwright install --with-deps
-  }
-  run npx playwright test
-}
+```dale file="words/env-exists/basic-example.dale"
 ```
 
 - **1** Defines the task `test`.
@@ -68,19 +61,13 @@ test   done   9s
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-if CI exists {
-  print "In the pipeline"
-}
+```dale fragment file="wrong/words/env-exists/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-if env CI exists {
-  print "In the pipeline"
-}
+```dale fragment file="pieces/words/env-exists/most-common-mistake.dale"
 ```
 
 </Column>

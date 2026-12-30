@@ -1,7 +1,6 @@
 ---
 title: "folder exists"
 description: "Checks whether a folder exists and answers yes or no."
-example: "words/folder-exists.dale"
 forms:
   - 'if folder "PATH" exists {'
   - 'NAME = folder "PATH" exists'
@@ -10,7 +9,7 @@ rules:
   - 'A file with that name does not count. For a file, use `file exists`.'
   - 'Use it before `folder list` and `folder glob`, because a missing folder is an error for both.'
   - 'If the system does not let dale look, the task stops, because the answer "no" could be wrong.'
-  - 'The path starts from the project folder. An empty path is an error.'
+  - 'The path starts from the project folder, or from the folder of the `in` around it. An empty path is an error.'
   - 'The path has no pattern. `dale --check` gives a warning for a `*`, and `folder glob` finds several folders.'
 aliases: ["test -d", "[ -d ]", "isdir", "existsSync", "directory exists", "missing folder"]
 ---
@@ -24,12 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task setup {
-  if not folder "node_modules" exists {
-    run npm ci
-  }
-}
+```dale file="words/folder-exists/basic-example.dale"
 ```
 
 - **1** Defines the task `setup`.
@@ -70,37 +64,25 @@ The name of the task is wrong. dale shows the closest one.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-if file "dist" exists {
-  print "Found"
-}
+```dale fragment file="pieces/words/folder-exists/most-common-if-file-dist.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-if folder "dist" exists {
-  print "Found"
-}
+```dale fragment file="pieces/words/folder-exists/most-common-if-folder-dist.dale"
 ```
 
 </Column>
 </Columns>
 
-There is no error here, so it is hard to notice. `dist` is a folder, and `file … exists` counts only files. The answer is always no.
+This gives no error. `dist` is a folder, and `file … exists` counts only files, so the answer is always no. If the folder is already there, [`dale --check`](/reference/command/#--check) gives a warning.
 
 ## In everyday use
 
 <LineByLine>
 
-```dale
-task publish {
-  if not folder "dist" exists {
-    fail "Run dale build first"
-  }
-  run ./upload dist
-}
+```dale file="words/folder-exists/everyday-use.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -118,15 +100,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 <LineByLine>
 
-```dale
-task backups {
-  if folder "backups" exists {
-    files = folder "backups" list
-    print files
-  } else {
-    print "No backups yet"
-  }
-}
+```dale file="words/folder-exists/together-other-words.dale"
 ```
 
 - **1** Defines the task `backups`.

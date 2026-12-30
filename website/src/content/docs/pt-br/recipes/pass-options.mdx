@@ -11,11 +11,7 @@ Você precisa de: `npm`, com o Playwright instalado na pasta `web`.
 
 <LineByLine>
 
-```dale
-task e2e {
-  help "Runs the browser tests"
-  in "web" run npx playwright test ${@args...}
-}
+```dale file="recipes/pass-options/example.dale"
 ```
 
 - **1** Define a tarefa `e2e`.

@@ -1,7 +1,6 @@
 ---
 title: "folder copy"
 description: "Copies a folder and everything in it to a new path."
-example: "words/folder-copy.dale"
 forms:
   - 'folder "PATH" copy to "NEW_PATH"'
 rules:
@@ -21,11 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task build {
-  folder "dist" delete
-  folder "public" copy to "dist"
-}
+```dale file="words/folder-copy/basic-example.dale"
 ```
 
 - **1** Defines the task `build`.
@@ -64,15 +59,13 @@ The folder to copy does not exist. Line 2 already ran, so there is no `dist` now
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-file "public" copy to "dist"
+```dale fragment file="wrong/words/folder-copy/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-folder "public" copy to "dist"
+```dale fragment file="pieces/words/folder-copy/most-common-mistake.dale"
 ```
 
 </Column>
@@ -92,11 +85,7 @@ For folders, the line starts with `folder`.
 
 <LineByLine>
 
-```dale
-task backup {
-  day = now "file"
-  folder "uploads" copy to "backups/${day}"
-}
+```dale file="words/folder-copy/everyday-use.dale"
 ```
 
 - **1** Defines the task `backup`.
@@ -111,11 +100,7 @@ In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=
 
 <LineByLine>
 
-```dale
-task start-project {
-  param name: text
-  folder "template" copy to "apps/${name}"
-}
+```dale file="words/folder-copy/together-other-words.dale"
 ```
 
 - **1** Defines the task `start-project`.

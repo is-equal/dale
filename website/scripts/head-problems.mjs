@@ -5,9 +5,17 @@ const required = ['description', 'og:title', 'og:description', 'og:url', 'og:typ
 // Each page has one of these for each other language, or for each tool that builds it.
 const repeatable = ['og:locale:alternate', 'generator']
 
-/** Examines what a search engine and a link preview read of each page. pages: path in dist to its HTML. */
+/** @typedef {{ path: string, lang?: string, title: string, metas: Map<string, (string | undefined)[]> }} Head */
+
+/**
+ * Examines what a search engine and a link preview read of each page. pages: path in dist to its HTML.
+ * @param {Map<string, string>} pages
+ * @param {{ site: string, base: string, locales: Record<string, { lang: string }> }} website
+ */
 export function headProblems(pages, { site, base, locales }) {
+  /** @param {string} path */
   const localeOf = (path) => Object.keys(locales).find((locale) => path.startsWith(`${locale}/`)) ?? 'root'
+  /** @param {string} path */
   const isHome = (path) => path === 'index.html' || path === `${localeOf(path)}/index.html`
   const heads = [...pages].map(([path, html]) => ({ path, ...readHead(html) }))
   const problems = heads.flatMap(({ path, lang, title, metas }) => {
@@ -35,9 +43,10 @@ export function headProblems(pages, { site, base, locales }) {
       ...(/^[a-z]{2}_[A-Z]{2}$/.test(locale) ? [] : [`og:locale is "${locale}", without the form language_TERRITORY`]),
     ].map((text) => `${path}: head: ${text}`)
   })
+  /** @param {(head: Head) => string | undefined} field */
   const repeated = (field) => {
     const groups = Object.groupBy(heads.filter((head) => field(head)), (head) => `${localeOf(head.path)} ${field(head)}`)
-    return Object.values(groups).filter((group) => group.length > 1).map((group) => group.map(({ path }) => path).join(', '))
+    return Object.values(groups).flatMap((group = []) => (group.length > 1 ? [group.map(({ path }) => path).join(', ')] : []))
   }
   return [
     ...problems,
@@ -46,10 +55,12 @@ export function headProblems(pages, { site, base, locales }) {
   ]
 }
 
+/** @type {(html: string) => Omit<Head, 'path'>} */
 function readHead(html) {
   const [head] = html.split('</head>')
+  /** @param {string} name */
   const tagsOf = (name) => [...head.matchAll(new RegExp(`<${name}\\b((?:"[^"]*"|'[^']*'|[^"'>])*)>`, 'g'))].map(([, text]) => attributesOf(text))
-  const metas = Map.groupBy(tagsOf('meta').filter(({ name, property }) => name ?? property), ({ name, property }) => name ?? property)
+  const metas = Map.groupBy(tagsOf('meta').filter(({ name, property }) => name ?? property), ({ name, property }) => name ?? property ?? '')
   return {
     lang: tagsOf('html')[0]?.lang,
     title: decode(head.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? ''),

@@ -1,7 +1,6 @@
 ---
 title: "version … latest"
 description: "Finds the largest version in a list, such as the tags of git."
-example: "words/version-latest.dale"
 forms:
   - 'NAME = version LIST latest'
   - 'NAME = version LIST latest default 0.0.0'
@@ -21,13 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task last-tag {
-  all = run git tag --list "v*"
-  tags: list of version = text all lines
-  last = version tags latest
-  print last
-}
+```dale file="words/version-latest/basic-example.dale"
 ```
 
 - **1** Defines the task `last-tag`.
@@ -49,17 +42,13 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`version
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-tags = text all lines
-last = version tags latest
+```dale fragment file="wrong/words/version-latest/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-tags: list of version = text all lines
-last = version tags latest
+```dale fragment file="pieces/words/version-latest/most-common-mistake.dale"
 ```
 
 </Column>
@@ -87,9 +76,7 @@ The task stops and says which one. The first item is 0. To leave such tags out, 
 
 ## Test versions and an empty list
 
-```dale fragment
-last = version tags latest default v0.0.0
-newest = version tags latest with prerelease
+```dale fragment file="pieces/words/version-latest/test-versions-empty-list.dale"
 ```
 
 `latest` skips test versions, such as `v2.0.0-rc.1`, so that you do not publish one by accident. `with prerelease` includes them. `default` is for a project that has no version yet.

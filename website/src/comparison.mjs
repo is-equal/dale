@@ -1,15 +1,32 @@
 // The facts of the comparison table, in the three languages. Each fact has the page that proves it. A fact
 // about another tool without a page comes from our own runs, and compare.mdx says how we did them.
 // When you change a fact, open its page again and change the date and the versions in each compare.mdx.
+
+/**
+ * @typedef {import('./address.mjs').Texts} Texts
+ * @typedef {keyof typeof answers} Answer
+ * @typedef {{ answer: Answer, href?: string, text: Texts }} Cell
+ * @typedef {(page: string) => string} AddressOf
+ */
+
+/** @type {AddressOf} */
 const bash = (page) => `https://www.gnu.org/software/bash/manual/html_node/${page}.html`
+/** @type {AddressOf} */
 const make = (page) => `https://www.gnu.org/software/make/manual/html_node/${page}.html`
+/** @type {AddressOf} */
 const just = (page) => `https://just.systems/man/en/${page}.html`
+/** @type {AddressOf} */
 const task = (page) => `https://taskfile.dev/docs/${page}`
+/** @type {AddressOf} */
 const zx = (page) => `https://google.github.io/zx/${page}`
 
+/** @type {(text: string) => Texts} */
 const same = (text) => ({ root: text, 'pt-br': text, es: text })
+/** @type {(answer: Answer, href: string | undefined, root: string, pt: string, es: string) => Cell} */
 const cell = (answer, href, root, pt, es) => ({ answer, href, text: { root, 'pt-br': pt, es } })
+/** @type {(number: string, href: string) => Cell} */
 const version = (number, href) => cell('yes', href, `Version ${number}.`, `Versão ${number}.`, `Versión ${number}.`)
+/** @type {(id: string, root: string, pt: string, es: string, cells: Cell[]) => { id: string, label: Texts, cells: Cell[] }} */
 const row = (id, root, pt, es, cells) => ({ id, label: { root, 'pt-br': pt, es }, cells })
 
 export const answers = {
@@ -168,4 +185,8 @@ export const rows = [
 ]
 
 /** The rows of the short table, in its order. */
-export const shortRows = ['parallel', 'check', 'confirm', 'cache', 'today'].map((id) => rows.find((row) => row.id === id))
+export const shortRows = ['parallel', 'check', 'confirm', 'cache', 'today'].map((id) => {
+  const found = rows.find((row) => row.id === id)
+  if (!found) throw new Error(`comparison: no row has the id "${id}"`)
+  return found
+})

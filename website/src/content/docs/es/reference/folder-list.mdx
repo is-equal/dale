@@ -17,12 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task backups {
-  for backup in folder "backups" list {
-    print backup
-  }
-}
+```dale file="words/folder-list/basic-example.dale"
 ```
 
 - **1** Define la tarea `backups`.
@@ -66,15 +61,13 @@ La carpeta no existe, así que no hay nada que listar.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-folder "backups" list
+```dale fragment file="wrong/words/folder-list/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-backups = folder "backups" list
+```dale fragment file="pieces/words/folder-list/most-common-mistake.dale"
 ```
 
 </Column>
@@ -94,12 +87,7 @@ La lista es un valor. Ponle un nombre.
 
 <LineByLine>
 
-```dale
-task build {
-  for app in folder "apps" list {
-    in app run npm run build
-  }
-}
+```dale file="words/folder-list/everyday-use.dale"
 ```
 
 - **1** Define la tarea `build`.
@@ -114,14 +102,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 <LineByLine>
 
-```dale
-task publish {
-  items = folder "dist" list
-  if items is [] {
-    fail "Run the build first"
-  }
-  run ./publish.sh
-}
+```dale file="words/folder-list/together-other-words.dale"
 ```
 
 - **1** Define la tarea `publish`.
@@ -140,14 +121,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 <LineByLine>
 
-```dale
-task test-apps {
-  for item in folder "apps" list {
-    if folder item exists {
-      in item run npm test
-    }
-  }
-}
+```dale file="words/folder-list/only-folders.dale"
 ```
 
 - **1** Define la tarea `test-apps`.

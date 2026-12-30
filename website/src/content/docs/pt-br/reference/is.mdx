@@ -6,7 +6,7 @@ rules:
   - 'Para saber se um texto está vazio, compare com `""`.'
   - "Vale num `if`, inclusive na forma de uma linha."
   - "`==` e `!=` são um erro."
-  - '`target is "production"`, com aspas numa opção, é um erro que mostra a forma certa.'
+  - 'Aspas numa opção, como em `target is "production"`, também funcionam, e nada muda.'
 aliases: ["igual a", "texto vazio", "equals", "-eq", "-ne", "==="]
 ---
 
@@ -18,13 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production
-  if target is production {
-    print "The live site will change"
-  }
-}
+```dale file="words/is/basic-example.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -66,19 +60,13 @@ Faltou informar `target`. Nada rodou.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-if target == production {
-  print "Careful"
-}
+```dale fragment file="wrong/words/is/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-if target is production {
-  print "Careful"
-}
+```dale fragment file="pieces/words/is/most-common-mistake.dale"
 ```
 
 </Column>
@@ -110,11 +98,7 @@ A dale olha o lado esquerdo para saber o que é o lado direito:
 
 Uma opção que o parâmetro não tem é um erro. Assim, uma letra trocada nunca vira um "não" sem aviso:
 
-```dale fragment
-param target: staging or production
-if target is prodution {
-  print "This is the live site"
-}
+```dale fragment file="pieces/words/is/goes-after.dale"
 ```
 
 ```terminal
@@ -132,13 +116,7 @@ A dale acha esse erro antes de rodar qualquer coisa.
 
 <LineByLine>
 
-```dale
-task clean-tree {
-  changes = run git status --porcelain
-  if changes is not "" {
-    fail "There are changes to commit"
-  }
-}
+```dale file="words/is/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `clean-tree`.
@@ -154,15 +132,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production
-  branch = run git branch --show-current
-  if target is production and branch is not "main" {
-    fail "Publish only from main"
-  }
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/is/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `publish`.

@@ -6,7 +6,6 @@ rules:
   - "Esta tarea solo empieza cuando todas las otras salen bien."
   - "Si una falla, las otras igual se ejecutan hasta el final, y todas las fallas aparecen juntas."
   - "dale decide cuántas se ejecutan al mismo tiempo, según la memoria y la CPU libres."
-  - "Las tareas con el mismo `lock` se ejecutan una después de la otra."
   - "Ningún programa de esas tareas recibe lo que escribes."
 aliases: ["paralelo", "en paralelo", "simultáneo", "concurrencia", "concurrently", "make -j", "npm-run-all", "Promise.all"]
 ---
@@ -19,21 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task check {
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  run npx eslint src
-}
-
-task test {
-  run npm test
-}
+```dale file="words/needs-parallel/basic-example.dale"
 ```
 
 - **1** Define la tarea `check`.
@@ -86,17 +71,17 @@ tasks.dale:13:3  error: npm failed with exit code 1
 
 lint    failed
 test    failed
-check   skipped
+check   failed   because lint failed
 ```
 
-`lint` falló, y `test` igual se ejecutó hasta el final, así que una llamada muestra las dos fallas. `check` ni siquiera empezó.
+`lint` falló, y `test` igual se ejecutó hasta el final, así que una llamada muestra las dos fallas. `check` ni siquiera empezó. También falló, y nombra `lint`, la primera tarea del bloque que falló.
 
 </Column>
 </Columns>
 
 ## Cuando fallan tareas
 
-Una falla solo impide las tareas que necesitan la que falló. Las otras del bloque se ejecutan hasta el final, también las que todavía no empezaron, con todo lo que necesitan.
+Una falla solo impide las tareas que necesitan la que falló. Esas tareas también fallan, porque su trabajo no se hizo. Las otras del bloque se ejecutan hasta el final, también las que todavía no empezaron, con todo lo que necesitan.
 
 El texto simple, como el de una pipeline, dice enseguida qué tarea falló, si otras siguen en marcha. Al final, dale muestra las fallas una después de la otra, en el orden del archivo. Cada una trae la salida del programa junto al error, porque más arriba las líneas de varias tareas se mezclan. Si la salida es larga, ahí quedan solo las últimas 50 líneas, y está entera más arriba. Una tarea sin salida trae solo su nombre, como en `From lint`.
 
@@ -109,18 +94,13 @@ Ctrl-C sigue deteniendo todo.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-needs lint, test
+```dale fragment file="wrong/words/needs-parallel/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-needs parallel {
-  lint
-  test
-}
+```dale fragment file="pieces/words/needs-parallel/most-common-mistake.dale"
 ```
 
 </Column>
@@ -131,7 +111,7 @@ tasks.dale:1:11  error: needs has no comma
 
   needs lint, test
             ^
-  Cause: write one needs per line, or use needs parallel { }
+  Cause: write one task in each line, also inside needs parallel { }
 ```
 
 Cada línea de `needs` pide una tarea. En `needs parallel`, escribe una tarea por línea.
@@ -151,10 +131,12 @@ Los números entre paréntesis son la parte de la memoria libre que dale no le d
 
 - **Los otros programas cuentan.** Docker o un navegador deja menos memoria libre. Un dale en otra terminal también.
 - **dale no sabe cuánto va a usar un `docker build`.** El build se ejecuta en el servicio de Docker, y dale solo mide el comando que lo llama. Si dos builds pesados no caben juntos, ponlos en un [`needs`](/es/reference/needs/) sin `parallel`.
+- **Las tareas con el mismo [`lock`](/es/reference/lock/) se ejecutan una después de la otra.**
 - **La primera vez puede ser más lenta.** dale todavía no conoce la tarea. Con memoria libre de sobra, las nuevas empiezan juntas. Con menos, empiezan poco a poco. Un pipeline no tiene historial, así que siempre empieza así.
 - **Siempre se ejecuta una tarea,** aunque haya poca memoria libre.
 - **Una tarea ligera no espera memoria.** dale deja que algunas se ejecuten al lado de una pesada, cuando ya las conoce de las últimas veces.
 - **dale solo espera antes de empezar.** Nunca detiene ni pausa una tarea en ejecución, porque puede ser un deploy. Si una tarea usa mucho más que las últimas veces, la computadora igual puede ponerse lenta.
+- **Las tareas que nunca terminan pueden dejar a otra esperando para siempre.** Con cinco servidores en el bloque y 4 núcleos libres, cuatro empiezan, y el quinto muestra `waiting for cpu: needs 0.6 of 4 cores, 4 are taken` (espera CPU: necesita 0,6 de 4 núcleos, 4 están ocupados). Llama a la tarea del quinto servidor en otra terminal, donde empieza enseguida. Para iniciar muchos servidores en una sola tarea, usa [`spawn`](/es/reference/spawn/).
 
 El historial se queda en tu computadora, en la carpeta de caché. Guarda el tiempo, la memoria y la CPU de cada tarea. Nunca guarda la salida, ni lo que escribiste en un parámetro `text`, `number` o `secret`.
 
@@ -166,22 +148,7 @@ Si dale espera sin motivo, puedes [desactivar este control](/es/reference/comman
 
 <LineByLine>
 
-```dale
-task check-web {
-  help "Checks every web app"
-  needs parallel {
-    check-site
-    check-admin
-  }
-}
-
-task check-site {
-  in "web/site" run npm test
-}
-
-task check-admin {
-  in "web/admin" run npm test
-}
+```dale file="words/needs-parallel/everyday-use.dale"
 ```
 
 - **1** Define la tarea `check-web`.
@@ -204,18 +171,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [
 
 <LineByLine>
 
-```dale
-task check {
-  needs parallel {
-    test app=api
-    test app=web
-  }
-}
-
-task test {
-  param app: api or web
-  in app run ./test.sh
-}
+```dale file="words/needs-parallel/together-other-words.dale"
 ```
 
 - **1** Define la tarea `check`.

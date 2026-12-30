@@ -15,17 +15,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - **O `exists` para quando não tem permissão para olhar.** Antes, [`file … exists`](/pt-br/reference/file-exists/#sem-permissão-para-olhar) e [`folder … exists`](/pt-br/reference/folder-exists/) respondiam que não, mesmo para um arquivo que existe. Um caminho vazio também é erro.
 - **O `file … read` lê até 16 MB.** Um arquivo maior vai para um programa com [`stdin file`](/pt-br/reference/stdin/#um-arquivo):
 
-  ```dale fragment
-  # Before
-  dump = file "backup.sql" read
-  run psql {
-    stdin dump
-  }
-
-  # After
-  run psql {
-    stdin file "backup.sql"
-  }
+  ```dale fragment file="pieces/blog/dale-0-1-1/breaks-dump-file-backup.dale"
   ```
 
 - **Uma saída que a dale não consegue gravar é uma falha.** Num disco cheio, `dale version > version.txt` dava um arquivo vazio e o código de saída 0. Agora a tarefa para, nenhum outro passo começa, e a dale [sai com 1](/pt-br/reference/command/#quando-não-dá-para-gravar-a-saída).
@@ -40,22 +30,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 
 - **Uma pergunta pode vir depois das tarefas do `needs`.** A 0.1.0 rodava as linhas acima de um [`confirm`](/pt-br/reference/confirm/#quando-a-pergunta-vem) antes de tudo. Agora a dale roda uma tarefa na ordem em que você escreve. Para perguntar antes do build, escreva o `needs` abaixo da pergunta:
 
-  ```dale fragment
-  # Asked before the build in 0.1.0, and asks after it now
-  task publish {
-    needs build
-    app_version = run git describe --tags
-    confirm "Publishes ${app_version}"
-    run ./publish.sh
-  }
-
-  # Asks before the build
-  task publish {
-    app_version = run git describe --tags
-    confirm "Publishes ${app_version}"
-    needs build
-    run ./publish.sh
-  }
+  ```dale fragment file="pieces/blog/dale-0-1-1/breaks-task-publish.dale"
   ```
 
   O mesmo acontece entre tarefas. Se `release` precisa de `lint` e depois de `publish`, a pergunta de `publish` vem depois do `lint`. Uma pergunta que só tem `needs` e valores conhecidos acima dela continua vindo antes de tudo.

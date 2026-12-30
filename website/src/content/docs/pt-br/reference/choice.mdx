@@ -2,7 +2,7 @@
 title: "a or b"
 description: "Limita um parâmetro aos valores que você lista, como staging ou production."
 rules:
-  - "Escreva os valores sem aspas, inclusive no `if` e no valor padrão."
+  - "Escreva os valores sem aspas, inclusive no `if` e no valor padrão. Com aspas também funciona, e nada muda."
   - "Para três valores ou mais, repita `or`."
   - "A dale recusa qualquer outro valor antes do primeiro passo."
   - "Uma opção pode ser uma palavra da dale, como `run` ou `now`. O arquivo não consegue escrever `nil` como opção, nem `not` logo depois de `is`."
@@ -17,11 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/choice/basic-example.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -61,15 +57,13 @@ A dale não escolhe um valor sozinha. Nada rodou.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-$ dale publish --target=stagin
+```dale fragment file="calls/words/choice/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-$ dale publish --target=staging
+```dale fragment file="calls/words/choice/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -87,11 +81,7 @@ error: "stagin" is not a value of param --target
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or demo or production = staging
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/choice/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `publish`.
@@ -106,14 +96,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task open {
-  param target: staging or production
-  if target is production {
-    print "This is the live site"
-  }
-  run open https://${target}.my-app.example
-}
+```dale file="words/choice/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `open`.
@@ -130,11 +113,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 A dale também conhece as opções dentro da tarefa. Se um `if` pergunta por uma que não existe, é um erro antes de rodar qualquer coisa:
 
-```dale fragment
-param target: staging or production
-if target is prod {
-  print "This is the live site"
-}
+```dale fragment file="pieces/words/choice/wrong-option-file.dale"
 ```
 
 ```terminal
@@ -149,6 +128,24 @@ tasks.dale:2:14  error: target is never prod
 Uma variável do topo do arquivo segue a mesma regra. Com `env MODE: dev or prod`, a linha `MODE = target` é um erro, porque nenhuma opção de `target` existe em `MODE`. Se há uma opção em comum, a dale confere o valor nessa linha.
 
 As opções também podem ser programas, como em `param tool: docker or podman`. Veja [um programa que a pessoa escolhe](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe).
+
+## Acrescentar uma opção
+
+Para acrescentar `demo`, escreva essa opção no `param` de cada tarefa e função por onde o valor passa. Se você esquece uma, o `dale --check` dá um aviso onde um `param` passa `demo` para ela. A chamada só é um erro quando alguém escolhe `demo`.
+
+Depois olhe cada `else`, porque ele pega a opção nova em silêncio: `host = "shop.example" if target is production else "staging.shop.example"` manda `demo` para staging. Pergunte por cada opção pelo nome, e pare no `else`:
+
+```dale fragment file="pieces/words/choice/add-option.dale"
+```
+
+## Opções com números
+
+A partir da versão 0.1.2, uma opção pode ter números e pontos:
+
+```dale fragment file="pieces/words/choice/options-numbers.dale"
+```
+
+Uma opção é uma palavra, e a dale guarda exatamente o que você escreve. Por isso `3.10` não é `3.1`, e uma opção não é maior que outra.
 
 ## Não confunda
 

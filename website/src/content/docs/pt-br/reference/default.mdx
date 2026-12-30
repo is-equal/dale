@@ -17,11 +17,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task pack {
-  param format: zip or tar = zip
-  print "Format: ${format}"
-}
+```dale file="words/default/basic-example.dale"
 ```
 
 - **1** Define a tarefa `pack`.
@@ -63,15 +59,13 @@ O valor padrão só vale quando a pessoa não informa nenhum. Com um valor errad
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-param format = zip
+```dale fragment file="wrong/words/default/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-param format: zip or tar = zip
+```dale fragment file="pieces/words/default/most-common-mistake.dale"
 ```
 
 </Column>
@@ -91,11 +85,7 @@ Primeiro o tipo, com dois-pontos, e depois o valor padrão. Sem o tipo, a dale n
 
 <LineByLine>
 
-```dale
-task serve {
-  param port: text = "8080"
-  run npx http-server --port ${port}
-}
+```dale file="words/default/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `serve`.
@@ -110,11 +100,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task open {
-  env BROWSER: text = "firefox"
-  run open -a ${BROWSER} http://localhost:8080
-}
+```dale file="words/default/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `open`.
@@ -141,11 +127,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`text`](/pt-br/reference/text/
 
 Não existe uma palavra para "opcional". Use o texto vazio e pergunte se a pessoa informou algo:
 
-```dale fragment
-param note: text = ""
-if note is not "" {
-  run ./notify.sh ${note}
-}
+```dale fragment file="pieces/words/default/optional-value.dale"
 ```
 
 Numa variável de ambiente, o valor padrão também vale [quando a variável está vazia](/pt-br/reference/env-input/#uma-variável-que-pode-faltar).

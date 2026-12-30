@@ -18,11 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task set-version {
-  param release: version
-  json file "package.json" set "version" to release
-}
+```dale file="words/json-set/basic-example.dale"
 ```
 
 - **1** Define la tarea `set-version`.
@@ -38,15 +34,13 @@ Solo cambia ese valor. Los espacios, el orden y los comentarios quedan, así que
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-json file "deploy.json" set "replicas" to "3"
+```dale fragment file="wrong/words/json-set/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-json file "deploy.json" set "replicas" to 3
+```dale fragment file="pieces/words/json-set/most-common-mistake.dale"
 ```
 
 </Column>
@@ -68,12 +62,7 @@ Una versión entra como texto, `yes` como `true`, y `nil` como `null`.
 
 <LineByLine>
 
-```dale
-task local-config {
-  json file "config.json" set "server.port" to 3000
-  json file "config.json" add "http://localhost:3000" to "origins"
-  json file "config.json" remove "proxy"
-}
+```dale file="words/json-set/add-remove.dale"
 ```
 
 - **1** Define la tarea `local-config`.
@@ -87,11 +76,7 @@ task local-config {
 
 `set` solo crea el último nombre de la ruta. Si `config.json` no tiene `server`, entonces `set "server.port"` se detiene con `config.json has no "server"`. Crea antes el objeto, con [`json { }`](/es/reference/json-new/):
 
-```dale fragment
-server = json {
-  port = 3000
-}
-json file "config.json" set "server" to server
+```dale fragment file="pieces/words/json-set/inside-object-does-not.dale"
 ```
 
 ## La respuesta de un programa
@@ -100,16 +85,7 @@ Sin `file`, el cambio se hace en el valor, y ningún archivo cambia:
 
 <LineByLine>
 
-```dale
-task set-image {
-  param image: text
-  app = run kubectl get deployment my-app --output json
-  json app set "spec.template.spec.containers[0].image" to image
-  json app remove "status"
-  run kubectl apply --filename - {
-    stdin app
-  }
-}
+```dale file="words/json-set/answer-program.dale"
 ```
 
 - **1** Define la tarea `set-image`.
@@ -128,13 +104,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 La ruta acepta un campo a la vez. Recorre los nombres con [`json … keys`](/es/reference/json-keys/):
 
-```dale
-task latest-packages {
-  names = json file "package.json" keys "dependencies"
-  for name in names {
-    json file "package.json" set "dependencies.${name}" to "latest"
-  }
-}
+```dale file="words/json-set/several-fields-once.dale"
 ```
 
 ## No confundas

@@ -4,7 +4,7 @@ description: "Escreve um texto de várias linhas, ou com muitas aspas dentro."
 rules:
   - 'Abre e fecha com três aspas duplas. Vai em qualquer lugar em que um texto vai.'
   - '`${name}` vira o valor, como em `"text"`.'
-  - 'Uma aspa dentro não precisa de `\`.'
+  - 'Uma aspa dentro não precisa de `\`. Um `$` que é só texto precisa, como em `\$name` e `\$5`.'
   - 'Os espaços que todas as linhas têm no começo não contam. Assim, o texto acompanha o recuo da tarefa. Comece todas as linhas dele do mesmo jeito, com tabs ou com espaços: uma mistura é um erro, ou fica no texto.'
   - 'A quebra de linha depois das primeiras aspas e a de antes das últimas não contam.'
 aliases: ["texto de várias linhas", "multilinha", "três aspas", "heredoc", "<<EOF", "multiline string", "raw string"]
@@ -18,17 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task notes {
-  param app_version: text
-  notes = """
-  Version ${app_version}
-
-  - The app starts faster
-  - "Save" works on a phone
-  """
-  run gh release create ${app_version} --notes ${notes}
-}
+```dale file="words/long-text/basic-example.dale"
 ```
 
 - **1** Define a tarefa `notes`.
@@ -41,7 +31,7 @@ task notes {
 
 </LineByLine>
 
-No GitHub, as linhas não têm espaço no começo. A dale tira os dois espaços que todas elas têm:
+No GitHub, as linhas não têm espaço no começo. A dale tira os dois espaços que todas elas têm. A linha vazia fica, e o [`text … lines`](/pt-br/reference/text-lines/) também faz dela um item:
 
 ```text
 Version v1.4.0
@@ -83,19 +73,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-message = "First line
-Second line"
+```dale fragment file="wrong/words/long-text/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-message = """
-First line
-Second line
-"""
+```dale fragment file="pieces/words/long-text/most-common-mistake.dale"
 ```
 
 </Column>
@@ -116,10 +100,7 @@ Um texto com uma aspa de cada lado fica numa linha só. Assim, uma aspa esquecid
 
 <LineByLine>
 
-```dale
-task count-users {
-  run psql my-app --command """SELECT count(*) FROM "user";"""
-}
+```dale file="words/long-text/many-quotes-line.dale"
 ```
 
 - **1** Define a tarefa `count-users`.
@@ -128,6 +109,28 @@ task count-users {
 </LineByLine>
 
 Com uma aspa de cada lado, você escreveria `\"user\"`.
+
+## Um `$` que é só texto
+
+Um script de shell tem os `$` dele. Ponha uma `\` antes de cada um, e a dale o deixa para o shell:
+
+```dale fragment file="pieces/words/long-text/only-text.dale"
+```
+
+A dale põe o valor no lugar de `${port}`. O shell recebe `$!` e `$USER`.
+
+Sem a `\`, um `$` é um erro se vem logo depois dele uma destas coisas. Assim, um `{ }` esquecido não passa em silêncio:
+
+| Depois do `$` | Você escreve | O texto tem |
+|---|---|---|
+| uma letra, um número ou `_` | `\$server`, `\$5` | `$server`, `$5` |
+| `(` ou `{` | `\$(date)`, `\$((1 + 1))`, `\${name}` | `$(date)`, `$((1 + 1))`, `${name}` |
+| `!`, `?`, `@`, `#`, `*` ou `$` | `\$!`, `\$?` | `$!`, `$?` |
+| qualquer outra coisa, ou nada | `cost$`, `5 $ off` | o mesmo |
+
+- A regra é a mesma em `"text"` e em `"""text"""`.
+- Num comando, um `\$` só funciona entre aspas: `run ./pay.sh "\$5"`.
+- Um script longo é mais fácil de ler num arquivo próprio. O [`stdin file`](/pt-br/reference/stdin/#um-arquivo) o envia como está, sem nenhuma `\`.
 
 ## Não confunda
 

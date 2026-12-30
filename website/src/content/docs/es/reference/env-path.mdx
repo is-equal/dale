@@ -8,7 +8,7 @@ rules:
   - 'Al principio del archivo, vale para todas las tareas.'
   - 'En una tarea, vale desde esa línea, también en las funciones que la tarea llama.'
   - 'En una `function`, termina junto con la función.'
-  - 'Cada línea tiene una carpeta. Una carpeta relativa parte de la carpeta del proyecto.'
+  - 'Cada línea tiene una carpeta. Una carpeta relativa parte de la carpeta del proyecto, o de la carpeta del `in` que hay alrededor.'
   - 'Un valor vacío es un error, también dentro del texto.'
 aliases: ["$PATH", "agregar al PATH", "comando no encontrado", "export PATH", "node_modules/.bin", "command not found", "GITHUB_PATH", "append"]
 ---
@@ -22,12 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-env PATH prepend "node_modules/.bin"
-
-task lint {
-  run eslint src
-}
+```dale file="words/env-path/basic-example.dale"
 ```
 
 - **1** Todas las tareas buscan los programas primero en la carpeta `"node_modules/.bin"`.
@@ -71,15 +66,13 @@ dale también busca en la carpeta nueva cuando revisa los programas antes del pr
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-env PATH = "node_modules/.bin"
+```dale fragment file="wrong/words/env-path/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-env PATH prepend "node_modules/.bin"
+```dale fragment file="pieces/words/env-path/most-common-mistake.dale"
 ```
 
 </Column>
@@ -99,22 +92,7 @@ Con `=`, no se encontraría ningún otro programa, ni siquiera `git`.
 
 <LineByLine>
 
-```dale
-env JAVA_HOME: text = ""
-
-function java-home {
-  if JAVA_HOME is not "" {
-    return JAVA_HOME
-  }
-  java = run /usr/libexec/java_home
-  return java
-}
-
-task release {
-  JAVA_HOME = run java-home
-  env PATH prepend "${JAVA_HOME}/bin"
-  run ./gradlew assembleRelease
-}
+```dale file="words/env-path/everyday-use.dale"
 ```
 
 - **1** Lee la variable de entorno `JAVA_HOME`: un texto. Vacío por defecto. Existe en todas las tareas.
@@ -150,9 +128,7 @@ tasks.dale:13:21  error: JAVA_HOME is empty
 
 Escribe una línea para cada una. Con dos `prepend`, dale busca primero en el último:
 
-```dale fragment
-env PATH prepend "node_modules/.bin"
-env PATH prepend "tools"
+```dale fragment file="pieces/words/env-path/several-folders.dale"
 ```
 
 Aquí, un programa en `tools` tiene prioridad sobre otro con el mismo nombre en `node_modules/.bin`. dale escribe el separador de cada sistema, que es `:` en macOS y Linux y `;` en Windows. Un `:` o `;` que une dos carpetas en el texto es un error.
@@ -163,14 +139,7 @@ Aquí, un programa en `tools` tiene prioridad sobre otro con el mismo nombre en 
 
 <LineByLine>
 
-```dale
-task build {
-  env PATH remove "/opt/old-tools"
-  if not env PATH contains "/opt/tools" {
-    env PATH append "/opt/tools"
-  }
-  run make-app
-}
+```dale file="words/env-path/remove-folder-ask.dale"
 ```
 
 - **1** Define la tarea `build`.

@@ -5,7 +5,7 @@ rules:
   - "El texto va entre comillas. Sin comillas, es el nombre de un valor."
   - "Para poner un valor dentro del texto, usa `${name}`."
   - "Una lista muestra un elemento por línea, sin nada delante. Una lista vacía no muestra nada."
-  - "De un `secret`, solo aparece el nombre, como `${TOKEN}`."
+  - "De un `secret`, solo aparece el nombre, como `${TOKEN}`. En un valor sin la marca que tiene el secreto adentro, como la salida de un programa, aparece `***` en su lugar."
   - "El texto va a la salida estándar. Los mensajes de dale van a la salida de error."
 aliases: ["imprimir", "escribir en pantalla", "mostrar mensaje", "printf", "console.log", "puts", "stdout"]
 ---
@@ -19,10 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task hello {
-  print "The app is ready"
-}
+```dale file="words/print/basic-example.dale"
 ```
 
 - **1** Define la tarea `hello`.
@@ -62,15 +59,13 @@ El nombre de la tarea está mal. dale muestra el más parecido.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-print The app is ready
+```dale fragment file="wrong/words/print/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-print "The app is ready"
+```dale fragment file="pieces/words/print/most-common-mistake.dale"
 ```
 
 </Column>
@@ -90,11 +85,7 @@ Un texto va entre comillas.
 
 <LineByLine>
 
-```dale
-task build {
-  run npm run build
-  print "Open dist/index.html"
-}
+```dale file="words/print/everyday-use.dale"
 ```
 
 - **1** Define la tarea `build`.
@@ -111,11 +102,7 @@ Para más de una línea, usa un `print` para cada una, o `\n` dentro del texto: 
 
 <LineByLine>
 
-```dale
-task sources {
-  files = folder "src" glob "*.ts"
-  print files
-}
+```dale file="words/print/show-list.dale"
 ```
 
 - **1** Define la tarea `sources`.
@@ -138,8 +125,7 @@ Para mostrar los elementos en una sola línea, únelos en el mismo `print`:
 
 <LaterWords of="list-join" />
 
-```dale fragment
-print list files join ", "
+```dale fragment file="pieces/words/print/show-list.dale"
 ```
 
 En este ejemplo: [`task`](/es/reference/task/), [`=`](/es/reference/equals/), [`folder glob`](/es/reference/folder-glob/), [`list … join`](/es/reference/list-join/).
@@ -148,11 +134,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`=`](/es/reference/equals/), [`
 
 <LineByLine>
 
-```dale
-task version {
-  app_version = file "version.txt" read
-  print "Version ${app_version}"
-}
+```dale file="words/print/together-other-words.dale"
 ```
 
 - **1** Define la tarea `version`.

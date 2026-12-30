@@ -1,6 +1,11 @@
 const maxColumns = 80
 
-/** The dale lines with a tab or over 80 columns, as "file:line: problem". */
+/** @typedef {{ code: string, index: number }} Line */
+
+/**
+ * The dale lines with a tab or over 80 columns, as "file:line: problem".
+ * @type {(path: string, text: string) => string[]}
+ */
 export function formatProblems(path, text) {
   const lines = text.split('\n').map((code, index) => ({ code, index }))
   const daleLines = path.endsWith('.dale') ? lines : daleLinesOfPage(lines)
@@ -9,6 +14,7 @@ export function formatProblems(path, text) {
   )
 }
 
+/** @param {string} code */
 function problemsOf(code) {
   const problems = []
   if (code.includes('\t')) problems.push('has a tab. Use two spaces.')
@@ -18,6 +24,7 @@ function problemsOf(code) {
   return problems
 }
 
+/** @param {Line[]} lines */
 function daleLinesOfPage(lines) {
   const end = lines.findIndex(({ code }, index) => index > 0 && code === '---')
   return [
@@ -26,8 +33,10 @@ function daleLinesOfPage(lines) {
   ]
 }
 
+/** @param {Line[]} lines */
 function fencedCode(lines) {
   const found = []
+  /** @type {{ indent: string, lang: string } | undefined} */
   let fence
   for (const line of lines) {
     const mark = line.code.match(/^( *)```(\w*)/)
@@ -39,7 +48,10 @@ function fencedCode(lines) {
   return found
 }
 
-// The forms of a word and the code of an exercise. Both start at column 5.
+/**
+ * The forms of a word and the code of an exercise. Both start at column 5.
+ * @param {Line[]} lines
+ */
 function frontmatterCode(lines) {
   const found = []
   let keyIndent = -1
@@ -58,6 +70,7 @@ function frontmatterCode(lines) {
   return found
 }
 
+/** @param {string} value */
 function withoutQuotes(value) {
   return value.replace(/^(['"])(.*)\1$/, '$2')
 }

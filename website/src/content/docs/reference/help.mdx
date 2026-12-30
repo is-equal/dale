@@ -1,7 +1,6 @@
 ---
 title: "help"
 description: "Describes a task in one sentence, for the list of tasks."
-example: "words/help.dale"
 forms:
   - |-
     task NAME {
@@ -9,7 +8,7 @@ forms:
       …
     }
 rules:
-  - "It is the first line of a task. After another step, it is an error."
+  - "It goes at the start of a task, before the first step. After a step, it is an error."
   - "It is optional, and the text goes in quotes."
   - "Use it only in a task. A function does not appear in the list."
 aliases: ["usage", "documentation", "docstring", "list tasks", "make help", "--list"]
@@ -24,11 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test {
-  help "Checks the code"
-  run npm test
-}
+```dale file="words/help/basic-example.dale"
 ```
 
 - **1** Defines the task `test`.
@@ -72,21 +67,13 @@ The program `npm` failed, and the task stopped there. The program's output says 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-task test {
-  run npm test
-  help "Checks the code"
-}
+```dale fragment file="wrong/words/help/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-task test {
-  help "Checks the code"
-  run npm test
-}
+```dale fragment file="pieces/words/help/most-common-mistake.dale"
 ```
 
 </Column>
@@ -97,10 +84,10 @@ tasks.dale:3:3  error: help comes after a step
 
     help "Checks the code"
     ^^^^
-  Cause: help is the first line of a task
+  Cause: help goes before the first step, with param and needs
 ```
 
-`help` is always the first line of the task.
+`help` goes before the first step. Above or below a `param` or a `needs`, it is the same.
 
 ## In everyday use
 
@@ -108,11 +95,7 @@ tasks.dale:3:3  error: help comes after a step
 
 <LineByLine>
 
-```dale
-task clean {
-  help "Deletes the files of the last build"
-  folder "dist" delete
-}
+```dale file="words/help/everyday-use.dale"
 ```
 
 - **1** Defines the task `clean`.
@@ -127,12 +110,7 @@ In this example: [`task`](/reference/task/), [`folder delete`](/reference/folder
 
 <LineByLine>
 
-```dale
-task publish {
-  help "Sends the image; target chooses which one"
-  param target: staging or production
-  run docker push registry.example/my-app:${target}
-}
+```dale file="words/help/together-other-words.dale"
 ```
 
 - **1** Defines the task `publish`.

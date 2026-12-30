@@ -5,7 +5,7 @@ rules:
   - 'Só existe dentro de `on exit` e de `on error`. Fora deles, é erro.'
   - 'No `on error`, é o código de saída daquele comando. Um programa que falta dá 127. Num `check`, é o código da última tentativa.'
   - 'Se o `timeout` de um `run` acabou, é 124 no `on error`, e 1 no `on exit`.'
-  - 'No `on exit`, 0 é sucesso, 1 é um `fail`, 2 é um erro da própria dale, 127 é um programa que faltou no meio da tarefa, e 130 é Ctrl-C. Os outros sinais estão nos códigos de saída do comando `dale`.'
+  - 'No `on exit`, 0 é sucesso, 1 é um `fail`, 2 é um erro da própria dale, 126 é um arquivo que existia e que o sistema não iniciou no meio da tarefa, 127 é um programa que faltou no meio da tarefa, e 130 é Ctrl-C. Os outros sinais estão nos códigos de saída do comando `dale`.'
   - 'Se a falha de um comando interrompeu a tarefa, é o código de saída dele.'
   - 'Se um sinal matou o programa, é 128 mais o número do sinal, como 137 para o sinal 9. No Windows, é o código que o programa devolveu.'
   - 'Só a dale cria os nomes com `@`, então nenhum parâmetro ou valor pode usá-lo.'
@@ -20,17 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test {
-  on exit {
-    if @exit_code is 0 {
-      print "All tests passed"
-    } else {
-      print "Ended with ${@exit_code}"
-    }
-  }
-  run npm test
-}
+```dale file="words/exit-code/basic-example.dale"
 ```
 
 - **1** Define a tarefa `test`.
@@ -78,23 +68,13 @@ O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-run npm test
-if @exit_code is 0 {
-  print "All tests passed"
-}
+```dale fragment file="wrong/words/exit-code/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-on exit {
-  if @exit_code is 0 {
-    print "All tests passed"
-  }
-}
-run npm test
+```dale fragment file="pieces/words/exit-code/most-common-mistake.dale"
 ```
 
 </Column>
@@ -114,30 +94,21 @@ O código só existe enquanto a tarefa está terminando, ou depois de um comando
 
 <LineByLine>
 
-```dale
-task demo {
-  on exit {
-    if @exit_code is not 0 {
-      run docker compose logs
-    }
-    run docker compose down
-  }
-  run docker compose up --detach
-  run ./demo.sh
-}
+```dale file="words/exit-code/only-something-fails.dale"
 ```
 
 - **1** Define a tarefa `demo`.
 - **2** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
-- **3** Se a tarefa não tiver dado certo:
-- **4** Chama `docker` para mostrar os logs dos programas.
-- **6** Chama `docker` para parar os programas e limpar.
-- **8** Chama `docker` para iniciar os programas.
-- **9** Chama `demo.sh`.
+- **3** Chama `docker` para parar os programas e limpar.
+- **5** Daqui em diante, quando a tarefa terminar, também faz isto, e faz primeiro:
+- **6** Se a tarefa não tiver dado certo:
+- **7** Chama `docker` para mostrar os logs dos programas.
+- **10** Chama `docker` para iniciar os programas.
+- **11** Chama `demo.sh`.
 
 </LineByLine>
 
-Os logs aparecem só se a tarefa não deu certo, e a limpeza roda sempre.
+Os logs aparecem só se a tarefa não deu certo. O último `on exit` roda primeiro, então os logs vêm antes do `docker compose down`. São [dois blocos](/pt-br/reference/on-exit/#um-para-cada-coisa-a-limpar) porque um passo que falha para o bloco dele: a limpeza roda mesmo se os logs falham.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`on exit`](/pt-br/reference/on-exit/).
 
@@ -145,17 +116,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task todos {
-  run grep -rn TODO src {
-    on error {
-      if @exit_code is not 1 {
-        fail "grep could not read the folder src"
-      }
-      print "There are no notes"
-    }
-  }
-}
+```dale file="words/exit-code/exit-code-command.dale"
 ```
 
 - **1** Define a tarefa `todos`.
@@ -185,15 +146,7 @@ Quando o [`timeout`](/pt-br/reference/run/#um-limite-de-tempo) de um `run` acaba
 
 <LineByLine>
 
-```dale
-task import {
-  on exit {
-    if @exit_code is not 0 {
-      file "import.log" append "ended with ${@exit_code}\n"
-    }
-  }
-  run ./import.sh
-}
+```dale file="words/exit-code/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `import`.

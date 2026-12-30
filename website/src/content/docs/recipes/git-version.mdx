@@ -1,7 +1,6 @@
 ---
 title: "Use the version from git"
 description: "I want the image to have the same name as the version."
-example: "recipes/git-version.dale"
 aliases: ["git describe", "git tag", "image tag", "docker tag", "commit"]
 ---
 
@@ -13,16 +12,7 @@ You need: `git`, and `docker` signed in to your image server. Here, its address 
 
 <LineByLine>
 
-```dale
-task publish {
-  run git describe --tags {
-    on error {
-      fail "Create a tag first: git tag v0.1.0"
-    }
-    run docker tag my-app registry.example/my-app:${@output}
-    run docker push registry.example/my-app:${@output}
-  }
-}
+```dale file="recipes/git-version/example.dale"
 ```
 
 - **1** Defines the task `publish`.

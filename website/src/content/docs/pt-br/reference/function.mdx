@@ -5,12 +5,13 @@ rules:
   - "Só `run` e `check` a chamam. Ela não roda pelo terminal."
   - "Se um programa tem o mesmo nome, o `run` sempre chama a função, e o `dale --check` dá um aviso."
   - "Uma função não pode chamar a si mesma, nem por meio de outra função."
-  - "Ela começa na raiz do projeto, mesmo quando a chamada está dentro de `in`."
+  - "Ela roda na pasta em que é chamada: dentro de `in \"web\"`, todos os passos dela partem de `web`."
   - "Ela não vê os valores da tarefa. Passe cada um como parâmetro."
-  - "Se ela não devolve um valor, não precisa de `return`."
+  - "Se ela não devolve um valor, não precisa de `return`. Um `return` termina só a função, e a tarefa segue."
+  - "Um `on exit` nela roda assim que a função termina, e não no fim da tarefa."
   - "O nome usa letras minúsculas, números, `-` e `_`, e começa por letra."
   - "Se um passo dela falha, a função termina ali. Um `on error` na chamada cuida de todos os passos."
-  - "Ela não tem `needs` nem `confirm`. Quem chama pode ignorar o valor que ela devolve."
+  - "Ela não tem `needs`. Quem chama pode ignorar o valor que ela devolve."
 aliases: ["método", "sub-rotina", "reaproveitar código", "tarefa interna", "def", "helper", "macro"]
 ---
 
@@ -22,16 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-function commit {
-  id = run git rev-parse --short HEAD
-  return id
-}
-
-task show {
-  id = run commit
-  print id
-}
+```dale file="words/function/basic-example.dale"
 ```
 
 - **1** Define a função `commit`, que só as tarefas chamam.
@@ -79,15 +71,13 @@ A primeira linha é do git. O erro aponta o comando dentro de `commit`, e `Cause
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-$ dale commit
+```dale fragment file="calls/words/function/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-$ dale show
+```dale fragment file="calls/words/function/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -104,14 +94,7 @@ Uma função não roda pelo terminal. Uma tarefa precisa chamá-la.
 
 <LineByLine>
 
-```dale
-function compose {
-  run docker compose --file compose.test.yaml ${@args...}
-}
-
-task start {
-  run compose -- up --detach
-}
+```dale file="words/function/everyday-use.dale"
 ```
 
 - **1** Define a função `compose`, que só as tarefas chamam.
@@ -129,19 +112,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`@args`](/pt-br/reference/args
 
 <LineByLine>
 
-```dale
-function migrate {
-  run npm run migrate
-  run npm run seed
-}
-
-task setup {
-  run migrate {
-    on error {
-      fail "The database is not ready"
-    }
-  }
-}
+```dale file="words/function/steps-fails.dale"
 ```
 
 - **1** Define a função `migrate`, que só as tarefas chamam.
@@ -171,15 +142,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-function kubectl {
-  tool = "kubectl"
-  run ${tool} --context production ${@args...}
-}
-
-task publish {
-  run kubectl -- apply --filename k8s/app.yaml
-}
+```dale file="words/function/name-program.dale"
 ```
 
 - **1** Define a função `kubectl`, que só as tarefas chamam.
@@ -218,18 +181,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/)
 
 <LineByLine>
 
-```dale
-function image-name {
-  param target: staging or production
-  app_version = run git describe --tags
-  return "registry.example/my-app:${target}-${app_version}"
-}
-
-task push {
-  param target: staging or production
-  image = run image-name target=${target}
-  run docker push ${image}
-}
+```dale file="words/function/together-other-words.dale"
 ```
 
 - **1** Define a função `image-name`, que só as tarefas chamam.
@@ -244,6 +196,8 @@ task push {
 </LineByLine>
 
 A função não vê o `target` de `push`: a tarefa precisa passá-lo. Ela só vê os próprios parâmetros e valores, e os valores do topo do arquivo.
+
+O mesmo vale para [`@args`](/pt-br/reference/args/): numa função, ele só tem o que vem depois de `--` na chamada. Se você leva um passo com `${@args...}` para uma função, chame-a com `run e2e -- ${@args...}`. Um `on exit` de que a tarefa precisa [fica na tarefa](/pt-br/reference/on-exit/#numa-função).
 
 O nome segue a mesma regra das tarefas: letras minúsculas, números, `-` e `_`, começando por letra. Um parâmetro e um valor não têm `-`: veja [nomes](/pt-br/reference/rules/#nomes). A barra não é válida: `run tools/build` chama um programa da pasta `tools`.
 

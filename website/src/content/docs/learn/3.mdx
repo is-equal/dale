@@ -11,11 +11,11 @@ exercise:
   hint: "The word `or` goes between one choice and the next."
   solution: "param target: staging or production"
   answers:
-    - match: 'param target:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
+    - match: 'param target:(?!.* "?([\w-]+)"? ?(?:or .*)?= ?"?\1"?$)(?: ("?)[\w-]+\2 or)+ ("?)[\w-]+\3 ?= ?("?)[\w-]+\4'
       explain: "The list is right, but the default value has to be one of its choices."
-    - match: 'param target:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?=.* "?staging\b)(?=.* "?production\b)(?: ("?)[\w-]+\1 or)+ ("?)[\w-]+\2(?: ?= ?("?)[\w-]+\3)?'
       right: true
-      output: "File      ok, 1 task"
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "The choices are separated by `or`, and there can be three or more. The = is for the default value."
     - match: "param target: .*, default .*"
       output: |-
@@ -24,19 +24,28 @@ exercise:
       explain: "The default value comes after an =."
     - match: "param target: staging, production"
       output: |-
-        tasks.dale:2:26  error: production is not expected here
+        tasks.dale:2:17  error: choices are separated by or
 
             param target: staging, production
-                                   ^^^^^^^^^^
-          Cause: choices are separated by or
-      explain: "dale read `staging` as the only choice and did not understand the rest."
-    - match: "param target: text.*"
-      output: "File      ok, 1 task"
+                          ^^^^^^^^^^^^^^^^^^^
+          did you mean: staging or production
+      explain: "Choices are separated by `or`, not by a comma."
+    - match: 'param target: text ?= ?staging'
+      output: |-
+        tasks.dale:2:24  error: a text needs quotes
+
+            param target: text = staging
+                                 ^^^^^^^
+          Cause: without quotes, staging is the name of a value
+          did you mean: "staging"
+      explain: "Without quotes, `staging` is the name of a value. A text as the default value goes in quotes."
+    - match: 'param target: text( ?= ?".*")?'
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "It is valid, but it accepts any text, including a wrong name. Try to allow only the two choices."
-    - match: 'param target:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?: ("?)[\w-]+\1 or)+ ("?)[\w-]+\2(?: ?= ?("?)[\w-]+\3)?'
       explain: "It is valid, but the site has two places, `staging` and `production`, and the list needs both."
     - match: 'param target: .*["''].*'
-      explain: "A choice has no quotes. Quotes are for text."
+      explain: "One pair of quotes around the whole list makes it a single text. Write each choice as a word."
     - match: 'param target: .*[|/].*'
       explain: "Other tools separate the choices with this sign. Here, a word does it: `or`."
     - match: 'param target: .*,.*'
@@ -51,7 +60,7 @@ exercise:
 
             param target = staging
                          ^
-          Cause: the choices or a type come before =
+          Cause: a type comes before =, like target: text
       explain: "The = only gives the default value. Before it, after a colon, the parameter says which values it accepts."
 ---
 
@@ -66,15 +75,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine new="5-8">
 
-```dale
-task test {
-  run npm test
-}
-
-task build {
-  param target: staging or production = staging
-  run docker build --tag my-app:${target} .
-}
+```dale file="learn/3/example.dale"
 ```
 
 - **1** Defines the task `test`.

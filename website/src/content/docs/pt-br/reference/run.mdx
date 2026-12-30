@@ -3,7 +3,7 @@ title: "run"
 description: "Chama um programa instalado no computador e, com um nome e `=` na frente, guarda a saída dele."
 rules:
   - "Se o programa falha, a tarefa para, a não ser que o bloco tenha `on error`."
-  - "Com `NAME =` na frente, o valor guarda só a saída padrão, e o bloco só aceita `timeout`."
+  - "Com `NAME =` na frente, o valor guarda só a saída padrão, e o bloco só aceita `timeout` e `on error`."
   - "Com `timeout`, a dale encerra um comando que demora demais. Sem ele, não há limite."
   - "No bloco, `stdin`, `stdout`, `timeout` e `on error` vêm em qualquer ordem, antes dos passos."
   - "Chama um programa direto, sem shell. `&&` e `|` são um erro."
@@ -22,11 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test {
-  run npm ci
-  run npm test
-}
+```dale file="words/run/basic-example.dale"
 ```
 
 - **1** Define a tarefa `test`.
@@ -84,16 +80,13 @@ Aqui a dale sai com 2. Se falta um programa no meio da tarefa, ela sai com 127, 
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-run npm ci && npm test
+```dale fragment file="wrong/words/run/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-run npm ci
-run npm test
+```dale fragment file="pieces/words/run/most-common-mistake.dale"
 ```
 
 </Column>
@@ -111,12 +104,7 @@ Cada `run` chama um programa. A segunda linha só roda se a primeira deu certo, 
 
 ## Espaços, scripts e linhas longas
 
-```dale fragment
-run git commit --message "Fix the cart"
-run ./deploy.sh ${target}
-run docker build \
-  --file web/Dockerfile \
-  --tag my-app .
+```dale fragment file="pieces/words/run/spaces-scripts-long-lines.dale"
 ```
 
 - Um espaço separa um argumento do outro. Para um argumento com espaço dentro, use aspas.
@@ -127,8 +115,7 @@ Para `>`, `*.ts` e os outros sinais do shell, veja [o que escrever no lugar dele
 
 ## Um shell dentro de um run
 
-```dale fragment
-run bash -c "npm ci && npm test"
+```dale fragment file="pieces/words/run/shell-inside-run.dale"
 ```
 
 ```terminal
@@ -148,11 +135,7 @@ Você ainda pode rodar um arquivo de script, como em `run bash ./deploy.sh`, e u
 
 <LineByLine>
 
-```dale
-task version {
-  app_version = run git describe --tags
-  print "Version ${app_version}"
-}
+```dale file="words/run/keep-output.dale"
 ```
 
 - **1** Define a tarefa `version`.
@@ -162,6 +145,8 @@ task version {
 </LineByLine>
 
 Com um nome e `=` antes de `run`, a saída não aparece na tela: ela vira o valor `app_version`. O valor é o texto da saída padrão, sem a última quebra de linha. Ele não diz se o programa deu certo. A saída de erro do programa continua na tela. Se o programa falha, a dale mostra a saída que guardou, e a tarefa é interrompida.
+
+Com uma [`function`](/pt-br/reference/function/), como em `image = run image-name`, o nome recebe só o valor do [`return`](/pt-br/reference/return/) dela. O que a função mostra, e o que os programas dela escrevem, continua aparecendo na tela.
 
 Para ler a saída como número, dê o tipo, como em [`last: number = run ./last-build.sh`](/pt-br/reference/number-value/). [`version`](/pt-br/reference/version/) e [`json`](/pt-br/reference/json-get/) funcionam do mesmo jeito. Se a saída é uma senha ou um token, o tipo é [`secret`](/pt-br/reference/secret/), porque a dale não descobre isso sozinha.
 
@@ -173,12 +158,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/va
 
 <LineByLine>
 
-```dale
-task test {
-  run npm test {
-    timeout 10m
-  }
-}
+```dale file="words/run/time-limit.dale"
 ```
 
 - **1** Define a tarefa `test`.
@@ -195,14 +175,11 @@ $ dale test
 tasks.dale:2:3  error: npm test ran out of time after 10m
 ```
 
-Um [`on error`](/pt-br/reference/on-error/) no mesmo bloco cuida disso, e nele o `@exit_code` é 124. O tempo que um programa passa esperando a resposta da pessoa também conta.
+Um [`on error`](/pt-br/reference/on-error/) no mesmo bloco cuida disso, e nele o [`@exit_code`](/pt-br/reference/exit-code/) é 124. O tempo que um programa passa esperando a resposta da pessoa também conta.
 
-Funciona do mesmo jeito com `quiet`, com `stdin` e com uma `function`, em que conta o tempo da função inteira, menos o [`on exit`](/pt-br/reference/on-exit/) dela, que o limite não encerra. Nela, ele também termina uma busca longa de [`folder … glob`](/pt-br/reference/folder-glob/) ou de [`text … extract`](/pt-br/reference/text-extract/). Depois de `NAME =`, é a única linha que o bloco aceita:
+Funciona do mesmo jeito com `quiet`, com `stdin` e com uma `function`, em que conta o tempo da função inteira, menos o [`on exit`](/pt-br/reference/on-exit/) dela, que o limite não encerra. Nela, ele também termina uma busca longa de [`folder … glob`](/pt-br/reference/folder-glob/) ou de [`text … extract`](/pt-br/reference/text-extract/). Depois de `NAME =`, o bloco aceita só esta linha e o [`on error`](/pt-br/reference/on-error/#em-menos-linhas):
 
-```dale fragment
-tags = run git ls-remote --tags origin {
-  timeout 30s
-}
+```dale fragment file="pieces/words/run/time-limit.dale"
 ```
 
 Um programa do [`spawn`](/pt-br/reference/spawn/) não aceita `timeout`, porque deve continuar rodando. Num [`check`](/pt-br/reference/check/), o `timeout` conta todas as tentativas juntas.
@@ -213,11 +190,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/).
 
 <LineByLine>
 
-```dale
-task build {
-  param tool: docker or podman = docker
-  run ${tool} build --tag my-app .
-}
+```dale file="words/run/program-person-chooses.dale"
 ```
 
 - **1** Define a tarefa `build`.
@@ -241,14 +214,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task test {
-  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
-  on exit {
-    run docker rm --force ${id}
-  }
-  run npm test
-}
+```dale file="words/run/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `test`.
@@ -259,7 +225,7 @@ task test {
 
 </LineByLine>
 
-`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, a dale [sempre chama a função](/pt-br/reference/function/#com-o-nome-de-um-programa). Um `run` com nome na frente não aceita `on error`: para tratar a falha e usar a saída, veja [`@output`](/pt-br/reference/output/).
+`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, a dale [sempre chama a função](/pt-br/reference/function/#com-o-nome-de-um-programa). Para tratar a falha de um `run` com nome na frente, veja [um valor para quando falha](/pt-br/reference/on-error/#um-valor-para-quando-falha).
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`on exit`](/pt-br/reference/on-exit/).
 

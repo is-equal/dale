@@ -10,21 +10,12 @@ import LaterWords from '~/components/LaterWords.astro'
 
 The file is called `tasks.dale`, and its folder is the main folder of the project. A task works from any folder inside it: see [where dale finds the project](/reference/root/#where-dale-finds-the-project). The order is always the same: [`include`](/reference/include/), then the values for the whole file, then the tasks and functions.
 
-```dale fragment
-registry = "registry.example"
-
-task push {
-  help "Sends the image"
-  param target: staging or production
-  needs image
-  confirm "Updates the live site"
-  run docker push ${registry}/my-app:${target}
-}
+```dale fragment file="pieces/words/rules/file.dale"
 ```
 
-A task has an order too: [`help`](/reference/help/), [`param`](/reference/param/), [`env NAME: type`](/reference/env-input/), [`needs`](/reference/needs/), and then the steps. The middle three go in any order. dale runs `needs`, [`confirm`](/reference/confirm/) and the steps in the order in which you write them. Above `needs` goes only a line that keeps a value, [checks something](/reference/needs/#check-something-first), prints or asks. A [`lock`](/reference/lock/) goes in the first line, after the name of the task. Leave out what you do not need.
+A task has an order too: [`help`](/reference/help/), [`param`](/reference/param/), [`env NAME: type`](/reference/env-input/), [`needs`](/reference/needs/), and then the steps. The first four go in any order. dale runs `needs`, [`confirm`](/reference/confirm/) and the steps in the order in which you write them. Above `needs` goes only a line that keeps a value, [checks something](/reference/needs/#check-something-first), prints or asks. A [`lock`](/reference/lock/) goes in the first line, after the name of the task. Leave out what you do not need.
 
-Each step has its own line. A block opens with `{` at the end of a line and closes with `}`. The indentation is only for people, with spaces or with tabs: it does not change the meaning.
+Each step has its own line. A block opens with `{` at the end of a line and closes with `}`. A block with only one step can also stay on one line, as in `if watch { print "on" }`. The items of a list can take several lines, and a comma can follow the last one. So can a question inside `( )`. The indentation is only for people, with spaces or with tabs: it does not change the meaning.
 
 ## Names
 
@@ -40,11 +31,7 @@ Every name that you create starts with a letter. The rest depends on what it nam
 
 This way, a value never looks like an environment variable, and `web-port` never looks like a subtraction. You call a task and a function like a command, so their names can have `-`.
 
-```dale fragment
-task build-image {
-  image_name = "my-app"
-  run docker build --tag ${image_name} .
-}
+```dale fragment file="pieces/words/rules/names.dale"
 ```
 
 - A capital letter or a `-` in the wrong place is an error, and dale gives the right name: `web_port` for `webPort`.
@@ -60,29 +47,14 @@ task build-image {
 
 A value at the top of the file exists in every task. A value or a parameter created in a task exists only in that task.
 
-```dale fragment
-registry = "registry.example"
-
-task push {
-  image = "my-app:latest"
-  run docker push ${registry}/${image}
-}
+```dale fragment file="pieces/words/rules/where-value-registry-registry-example.dale"
 ```
 
 No other task sees `image`. And no task can create another `registry`, because the name is already at the top.
 
 A value that the task created can change later. It keeps the same type, and a change inside an `if` or a `for` is still there after it:
 
-```dale fragment
-result = "ok"
-for app in ["site", "admin"] {
-  run ./check.sh ${app} {
-    on error {
-      result = "failed"
-    }
-  }
-}
-print "The check: ${result}"
+```dale fragment file="pieces/words/rules/where-value-result-ok.dale"
 ```
 
 Three things never change: a value that the top of the file creates, a parameter and the name in a `for`. An environment variable that the top receives, as in `env JAVA_HOME: text`, is not one of them. A task can [change it](/reference/env-input/#change-it-in-one-task) with `JAVA_HOME = "/opt/java-17"`, only for itself.
@@ -107,10 +79,9 @@ That way, `dale --help` and `dale --check` never run a program. Move the line in
 
 ## Paths
 
-Every path starts from the main folder of the project, also in an included file. To run in another folder, use [`in`](/reference/in/).
+A task starts in the main folder of the project, also in an included file, and so does every path. To run in another folder, use [`in`](/reference/in/), which works as a `cd` that ends with the block.
 
-```dale fragment
-in "web" run npm test
+```dale fragment file="pieces/words/rules/paths.dale"
 ```
 
 ## Text and quotes
@@ -131,11 +102,7 @@ The words of a command need no quotes. Neither does a [choice](/reference/choice
 
 In a command, in a text and in a pattern, write [`${name}`](/reference/value/). In `if`, in `for` and after `=`, write the name alone.
 
-```dale fragment
-image = "my-app:${target}"
-if watch {
-  run docker logs ${image}
-}
+```dale fragment file="pieces/words/rules/values.dale"
 ```
 
 Keep the braces when you pass a value to a task or a function, as in `needs build target=${target}`. They take only a name: no math and no command.
@@ -148,10 +115,7 @@ This is also how you join texts: `"my-app:${target}-${app_version}"`. A `+` does
 
 <LaterWords of="math" />
 
-```dale fragment
-param port: number = 8080
-admin_port = port + 1
-run ./serve --port ${port} --admin-port ${admin_port}
+```dale fragment file="pieces/words/rules/math.dale"
 ```
 
 - The signs are `+`, `-`, `*`, `/`, `%` (the remainder of a division) and `^` (power).
@@ -164,8 +128,7 @@ run ./serve --port ${port} --admin-port ${admin_port}
 
 In [`run`](/reference/run/), a space separates one argument from the next. For an argument with a space in it, use quotes:
 
-```dale fragment
-run git commit --message "Fix the cart"
+```dale fragment file="pieces/words/rules/commands-spaces.dale"
 ```
 
 `${name}` is always one argument, even if the value has spaces, quotes or `;`. It never turns into another command.
@@ -174,21 +137,14 @@ run git commit --message "Fix the cart"
 
 In a command, a list needs three dots. [`${files...}`](/reference/list-value/) passes each item as a separate argument, and an empty list passes nothing. The first item has the position 0, as in [`list parts item 0`](/reference/list-item/).
 
-```dale fragment
-files = folder "src" glob "*.ts"
-run npx prettier --check ${files...}
+```dale fragment file="pieces/words/rules/lists.dale"
 ```
 
 ## Comments and long lines
 
 What comes after a `#` is a comment, at the start of a line or after a space, also in a command. In quotes, a `#` is only text. A `\` at the end of a line continues the command on the next one.
 
-```dale fragment
-# The image that goes to the server
-run docker build \
-  --file web/Dockerfile \
-  --tag my-app .
-run docker push my-app # Needs a login
+```dale fragment file="pieces/words/rules/comments-long-lines.dale"
 ```
 
 Another format is not an error, but the standard one is the same in every project:
@@ -217,8 +173,7 @@ Another format is not an error, but the standard one is the same in every projec
 
 Braces that belong to the program also need quotes:
 
-```dale fragment
-run docker inspect --format "{{.Id}}" my-app
+```dale fragment file="pieces/words/rules/shell-signs-do-not.dale"
 ```
 
 ## Before the first step
@@ -234,10 +189,7 @@ If something is wrong, no step runs. A program that only another task uses does 
 
 There are two exceptions. A program that the task asks about with [`program … exists`](/reference/program/), or calls only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), does not have to be installed, because the task says what to do without it. And a program inside an `if` may not exist on every system, so dale looks for it when the task gets there:
 
-```dale fragment
-if @system is not windows {
-  run chmod +x bin/my-app
-}
+```dale fragment file="pieces/words/rules/before-first-if-system-not.dale"
 ```
 
 This table says when dale gives the error:
@@ -248,15 +200,11 @@ This table says when dale gives the error:
 | After a step that can end the task, such as an `if` with a `fail` | By its name, such as `docker`: before the first step. With a path, such as `./my-app`: at its line | At its line |
 | In an `if`, in an `on error`, below an `on error` in the same block, or in a [`for`](/reference/for/) that can have no items | At its line | At its line |
 | After a program that can create it, such as a build | With a path, such as `./my-app`: at its line | A file: at its line |
-| In the default of an [`env NAME: type`](/reference/env-input/) of a function | — | At the call of the function |
+| In the default of an [`env NAME: type`](/reference/env-input/) of a function | — | Before the first step. If a step above can change the value, at the call of the function |
 
 dale asks early for a program like docker because it is worse to stop in the middle of a deploy. A program with a path is a file of the project, so the task can ask about it first and show your message:
 
-```dale fragment
-if not file "my-app" exists {
-  fail "Build the app first: dale build"
-}
-run ./my-app
+```dale fragment file="pieces/words/rules/before-first-if-not-file.dale"
 ```
 
 When the error comes only at the line, [`dale --check`](/reference/command/#--check) can tell you before.
@@ -283,27 +231,7 @@ dale does not bring the programs that you call. `run grep` and `run ./deploy.sh`
 
 A task that two others need runs only once. Here, `lint` and `test` both need `install`:
 
-```dale fragment
-task check {
-  needs parallel {
-    lint
-    test
-  }
-}
-
-task lint {
-  needs install
-  run npx eslint src
-}
-
-task test {
-  needs install
-  run npm test
-}
-
-task install {
-  run npm ci
-}
+```dale fragment file="pieces/words/rules/order-run.dale"
 ```
 
 ```terminal
@@ -321,15 +249,7 @@ With different values, it is not the same task: `build target=staging` and `buil
 
 When a command in a task fails, dale shows one line, because the program has already said why. In a function, or with `${ }` in the command or in the folder of its `in`, it shows more:
 
-```dale fragment
-function build {
-  param image: text
-  in "api" run docker build --tag ${image} .
-}
-
-task publish {
-  run build image=my-app:latest
-}
+```dale fragment file="pieces/words/rules/error-shows.dale"
 ```
 
 ```terminal
@@ -359,15 +279,9 @@ tasks.dale:3:3  error: docker failed with exit code 1
 - **A program of [`spawn`](/reference/spawn/) that fails** while the task still runs.
 - **Ctrl-C.**
 - **An answer that is not yes** to a [`confirm`](/reference/confirm/). Nothing below it runs.
-- **A task that it needs and that failed.** The steps of this task do not run. The other tasks of a [`needs parallel`](/reference/needs-parallel/) still run to their end.
+- **A task that it needs and that failed.** The steps of this task do not run, and the task fails too. The other tasks of a [`needs parallel`](/reference/needs-parallel/) still run to their end.
 
-```dale fragment
-run ./notify.sh {
-  on error {
-    print "The message was not sent"
-  }
-}
-run ./deploy.sh
+```dale fragment file="pieces/words/rules/stops-task.dale"
 ```
 
 The first error stops the task, unless the command has `on error`. Here, the task goes on if `notify.sh` fails, and stops if `deploy.sh` fails. In every case, the `on exit` that the task has already passed still runs. The number that `dale` gives back is in [exit codes](/reference/command/#exit-codes).

@@ -1,7 +1,6 @@
 ---
 title: "list … add"
 description: "Adds an item to the end of a list, such as one more option for a command."
-example: "words/list-add.dale"
 forms:
   - 'list LIST add "ITEM"'
 rules:
@@ -22,15 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task build {
-  param fresh: yes or no = no
-  pieces = ["build", "--tag", "my-app"]
-  if fresh {
-    list pieces add "--no-cache"
-  }
-  run docker ${pieces...} .
-}
+```dale file="words/add/basic-example.dale"
 ```
 
 - **1** Defines the task `build`.
@@ -76,17 +67,13 @@ The program `docker` failed, and the task stopped there. The program's output sa
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-pieces = ["build"]
-pieces = pieces + "--no-cache"
+```dale fragment file="wrong/words/add/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-pieces = ["build"]
-list pieces add "--no-cache"
+```dale fragment file="pieces/words/add/most-common-mistake.dale"
 ```
 
 </Column>
@@ -106,15 +93,7 @@ tasks.dale:2:17  error: + is not expected here
 
 <LineByLine>
 
-```dale
-task lint {
-  param strict: yes or no = no
-  pieces = ["src"]
-  if strict {
-    list pieces add "--max-warnings=0"
-  }
-  run npx eslint ${pieces...}
-}
+```dale file="words/add/everyday-use.dale"
 ```
 
 - **1** Defines the task `lint`.
@@ -136,21 +115,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`par
 
 <LineByLine>
 
-```dale
-task check-apps {
-  failed = []
-  for app in ["site", "admin"] {
-    run ./check.sh ${app} {
-      on error {
-        list failed add app
-      }
-    }
-  }
-  if failed is not [] {
-    names = list failed join ", "
-    fail "Failed: ${names}"
-  }
-}
+```dale file="words/add/start-empty-list.dale"
 ```
 
 - **1** Defines the task `check-apps`.
@@ -182,15 +147,7 @@ In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`
 
 <LineByLine>
 
-```dale
-task labels {
-  param names: list of text
-  pieces = ["build", "."]
-  for name in names {
-    list pieces add "--label=${name}"
-  }
-  run docker ${pieces...}
-}
+```dale file="words/add/together-other-words.dale"
 ```
 
 - **1** Defines the task `labels`.

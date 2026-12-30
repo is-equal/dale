@@ -1,7 +1,6 @@
 ---
 title: "response"
 description: "Reads the answer of a `request`: the code, the body or a header."
-example: "words/response.dale"
 forms:
   - 'NAME = response ANSWER status'
   - 'NAME = response ANSWER json'
@@ -28,19 +27,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task publish {
-  release = json file "package.json" get "version"
-  answer = request GET "https://registry.npmjs.org/my-app/${release}"
-  code = response answer status
-  if code is 404 {
-    run npm publish
-  } else if code is 200 {
-    print "${release} is already on npm"
-  } else {
-    fail "npm answered ${code}"
-  }
-}
+```dale file="words/response/basic-example.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -89,18 +76,13 @@ In this example: [`json … get`](/reference/json-get/), [`request`](/reference/
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-answer = request GET "https://dl.k8s.io/release/stable.txt"
-print "Latest: ${answer}"
+```dale fragment file="wrong/words/response/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-answer = request GET "https://dl.k8s.io/release/stable.txt"
-latest = response answer text
-print "Latest: ${latest}"
+```dale fragment file="pieces/words/response/most-common-mistake.dale"
 ```
 
 </Column>
@@ -120,25 +102,7 @@ An answer has a code, headers and a body, so it is not a text. `response` takes 
 
 <LineByLine>
 
-```dale
-task mark-deploy {
-  env GRAFANA_TOKEN: secret
-  answer = request POST "https://grafana.example.com/api/annotations" {
-    header {
-      Authorization = "Bearer ${GRAFANA_TOKEN}"
-    }
-    body json {
-      text = "New deploy"
-      tags = ["deploy", "production"]
-    }
-  }
-  if response answer status is not 200 {
-    fail "Grafana did not accept the annotation"
-  }
-  annotation = response answer json
-  id = json annotation get "id"
-  print "Annotation ${id}"
-}
+```dale file="words/response/read-field-json.dale"
 ```
 
 - **1** Defines the task `mark-deploy`.
@@ -165,21 +129,7 @@ In this example: [`secret`](/reference/secret/), [`request`](/reference/request/
 
 <LineByLine>
 
-```dale
-task monthly-report {
-  env API_TOKEN: secret
-  answer = request POST "https://api.example.com/reports" {
-    header {
-      Authorization = "Bearer ${API_TOKEN}"
-    }
-    body json {
-      month = "2026-11"
-    }
-  }
-  address = response answer header "Location"
-  left = response answer header "X-RateLimit-Remaining" default "unknown"
-  print "The report will be in ${address}. Requests left: ${left}"
-}
+```dale file="words/response/read-header.dale"
 ```
 
 - **1** Defines the task `monthly-report`.
@@ -203,8 +153,7 @@ In this example: [`secret`](/reference/secret/), [`request`](/reference/request/
 
 dale does not know that an answer has a password or a token. Give the value the type `secret`, so that the screen never shows it:
 
-```dale fragment
-token: secret = response answer text
+```dale fragment file="pieces/words/response/answer-secret.dale"
 ```
 
 ## Easily confused with

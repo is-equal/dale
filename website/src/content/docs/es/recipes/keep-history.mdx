@@ -11,14 +11,7 @@ Necesitas: `docker`, con la sesión iniciada en el servidor de imágenes. Aquí,
 
 <LineByLine>
 
-```dale
-task publish {
-  param app_version: text
-  confirm "Updates the live site"
-  run docker push registry.example/my-app:${app_version}
-  time = now "utc"
-  file "logs/history.txt" append "${time} ${app_version}\n"
-}
+```dale file="recipes/keep-history/example.dale"
 ```
 
 - **1** Define la tarea `publish`.

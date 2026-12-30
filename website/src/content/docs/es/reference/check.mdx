@@ -22,17 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task start {
-  run docker compose up --detach
-  check curl --fail localhost:8080 {
-    interval 1s
-    timeout 1m
-    on error {
-      fail "The app did not start"
-    }
-  }
-}
+```dale file="words/check/basic-example.dale"
 ```
 
 - **1** Define la tarea `start`.
@@ -84,17 +74,13 @@ Pasó más de 1 minuto sin que el comando funcionara. La primera línea es lo qu
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-check curl --fail localhost:8080
+```dale fragment file="wrong/words/check/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-check curl --fail localhost:8080 {
-  timeout 1m
-}
+```dale fragment file="pieces/words/check/most-common-mistake.dale"
 ```
 
 </Column>
@@ -114,16 +100,7 @@ Todo `check` necesita un `timeout`.
 
 <LineByLine>
 
-```dale
-task open {
-  check curl --fail localhost:8080 {
-    timeout 30s
-    on error {
-      fail "Start the app first: dale start"
-    }
-  }
-  run open http://localhost:8080
-}
+```dale file="words/check/everyday-use.dale"
 ```
 
 - **1** Define la tarea `open`.
@@ -135,7 +112,7 @@ task open {
 
 </LineByLine>
 
-`on error` se ejecuta una sola vez, cuando se acaba el tiempo, y no en cada intento. Dentro de él, `@exit_code` es el código de salida del último intento. Sin `fail` en él, la tarea sigue. Sin `on error`, la tarea se detiene cuando se acaba el tiempo, y [el código de salida de dale](/es/reference/command/#códigos-de-salida) es 1. Si un intento sigue en marcha en ese momento, dale lo termina.
+`on error` se ejecuta una sola vez, cuando se acaba el tiempo, y no en cada intento. Dentro de él, [`@exit_code`](/es/reference/exit-code/) es el código de salida del último intento. Sin `fail` en él, la tarea sigue. Sin `on error`, la tarea se detiene cuando se acaba el tiempo, y [el código de salida de dale](/es/reference/command/#códigos-de-salida) es 1. Si un intento sigue en marcha en ese momento, dale lo termina.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`fail`](/es/reference/fail/), [`on error`](/es/reference/on-error/).
 
@@ -143,20 +120,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`f
 
 <LineByLine>
 
-```dale
-function is-healthy {
-  status = run docker inspect --format "{{.State.Health.Status}}" db
-  if status is not "healthy" {
-    fail "The database is ${status}"
-  }
-}
-
-task start {
-  run docker compose up --detach
-  check is-healthy {
-    timeout 1m
-  }
-}
+```dale file="words/check/function.dale"
 ```
 
 - **1** Define la función `is-healthy`.
@@ -176,11 +140,7 @@ En este ejemplo: [`function`](/es/reference/function/), [`=`](/es/reference/equa
 
 Un valor sin un programa no funciona. Cambia solo cuando una línea de la tarea lo cambia, así que cada intento vería el mismo valor:
 
-```dale fragment
-status = run ./status.sh
-check status {
-  timeout 1m
-}
+```dale fragment file="pieces/words/check/function.dale"
 ```
 
 ```terminal
@@ -195,17 +155,7 @@ tasks.dale:2:7  error: status is a value, and check needs a command
 
 <LineByLine>
 
-```dale
-task test {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  check docker compose exec db pg_isready --host localhost {
-    timeout 1m
-  }
-  run npm test
-}
+```dale file="words/check/together-other-words.dale"
 ```
 
 - **1** Define la tarea `test`.

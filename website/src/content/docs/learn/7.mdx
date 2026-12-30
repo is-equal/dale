@@ -38,8 +38,25 @@ exercise:
       explain: "The quote that closes the text is missing."
     - match: '(read|ask|prompt) .*'
       explain: "The idea is right, but the word here is `confirm`. It also shows the plan before the question."
-    - match: "confirm( [^\\\"].*)?"
-      output: "tasks.dale:2:11  error: the text of confirm has no quotes"
+    - match: "confirm"
+      output: |-
+        tasks.dale:2:3  error: confirm has no text
+
+            confirm
+            ^^^^^^^
+          Cause: the person needs to know what will happen
+      explain: "The message is missing. It goes in quotes after `confirm`."
+    - match: "confirm Updates the live site"
+      output: |-
+        tasks.dale:2:11  error: a text needs quotes
+
+            confirm Updates the live site
+                    ^^^^^^^^^^^^^^^^^^^^^
+          Cause: without quotes, Updates is the name of a value
+          did you mean: "Updates the live site"
+      explain: "The message goes in quotes."
+    - match: 'confirm [^"].*'
+      output: "tasks.dale:2:11  error: a text needs quotes"
       explain: "The message goes in quotes."
 ---
 
@@ -54,23 +71,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine new="3, 5-7, 9-11">
 
-```dale
-task publish {
-  param target: staging or production = staging
-  env REGISTRY_TOKEN: secret
-  needs build target=${target}
-  if target is production {
-    confirm "Updates the live site"
-  }
-  app_version = run git describe --tags
-  run docker login --username ci --password-stdin registry.example {
-    stdin REGISTRY_TOKEN
-  }
-  for tag in ["${target}", "${target}-${app_version}"] {
-    run docker tag my-app:${target} registry.example/my-app:${tag}
-    run docker push registry.example/my-app:${tag}
-  }
-}
+```dale file="pieces/learn/7/example.dale"
 ```
 
 - **1** Defines the task `publish`.
@@ -90,7 +91,7 @@ task publish {
 
 ## What happens
 
-`confirm` shows what is going to run and asks a person, before any step. It is inside an `if`, so dale asks only when `target` is `production`. In the `if`, `target` has no `${ }`, and `production` has no quotes.
+`confirm` shows what is going to run and asks a person. Here it asks before any step, also the ones of `build`. Below a `run` or a `print`, it asks [at its line](/reference/confirm/#when-the-question-comes), and `build` has already run. It is inside an `if`, so dale asks only when `target` is `production`. In the `if`, `target` has no `${ }`, and `production` has no quotes.
 
 ```terminal
 $ dale publish --target=production

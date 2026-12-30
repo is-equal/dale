@@ -1,7 +1,6 @@
 ---
 title: "Start everything for development"
 description: "I want to start the API and the site together, and to stop both at once."
-example: "recipes/dev-servers.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,15 +11,7 @@ You need: `go` and `npm`.
 
 <LineByLine>
 
-```dale
-task dev {
-  help "Starts the API and the web site until Ctrl-C"
-  env API_URL = "http://localhost:8080"
-  spawn {
-    run go run ./cmd/api
-    in "web" run npm run dev
-  }
-}
+```dale file="recipes/start-servers/example.dale"
 ```
 
 - **1** Defines the task `dev`.

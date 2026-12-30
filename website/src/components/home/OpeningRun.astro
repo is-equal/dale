@@ -6,10 +6,11 @@
 import { Code } from '@astrojs/starlight/components'
 import data from '~/simulator.json'
 import { texts } from './simulator-texts.mjs'
+import type { Frame } from './simulator.mjs'
 
 const { locale, lang } = Astro.locals.starlightRoute
 const text = texts[(locale ?? 'root') as keyof typeof texts]
-const end = data.cases[0].dale.frames.at(-1)!
+const end: Frame = data.cases[0].dale.frames.at(-1)!
 const codeOf = (screen: string[] = []) => ['$ dale check', ...screen].join('\n')
 ---
 
@@ -45,9 +46,9 @@ const codeOf = (screen: string[] = []) => ['$ dale check', ...screen].join('\n')
 
 <script>
   import data from '~/simulator.json'
-  import { stepTime } from './simulator.mjs'
+  import { stepTime, type Frame } from './simulator.mjs'
 
-  const { frames } = data.cases[0].dale
+  const frames: Frame[] = data.cases[0].dale.frames
 
   /** Adds the line that changes, with the look of the first line of the end. */
   function liveLine(form: HTMLElement) {

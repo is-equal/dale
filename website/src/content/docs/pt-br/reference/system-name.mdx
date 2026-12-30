@@ -19,16 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task add-git {
-  if @system_name is alpine {
-    run apk add git
-  } else if @system_name is ubuntu or @system_name is debian {
-    run apt-get install --yes git
-  } else {
-    fail "Install git, and run this task again"
-  }
-}
+```dale file="words/system-name/basic-example.dale"
 ```
 
 - **1** Define a tarefa `add-git`.
@@ -48,19 +39,13 @@ Cada Linux tem o próprio programa para instalar pacotes, e [`@system`](/pt-br/r
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-if @system_name is ubunto {
-  run apt-get install --yes git
-}
+```dale fragment file="wrong/words/system-name/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-if @system_name is ubuntu {
-  run apt-get install --yes git
-}
+```dale fragment file="pieces/words/system-name/most-common-mistake.dale"
 ```
 
 </Column>

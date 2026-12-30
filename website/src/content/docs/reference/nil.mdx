@@ -1,7 +1,6 @@
 ---
 title: "nil"
 description: "Says that a field of a JSON does not exist, so that you can ask before using it."
-example: "words/nil.dale"
 forms:
   - 'NAME = json VALUE get "PATH" default nil'
   - 'if NAME is nil { … }'
@@ -23,14 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task serve {
-  port: number = json file "config.json" get "port" default nil
-  if port is nil {
-    fail "Set a port in config.json"
-  }
-  run ./serve --port ${port}
-}
+```dale file="words/nil/basic-example.dale"
 ```
 
 - **1** Defines the task `serve`.
@@ -48,19 +40,13 @@ task serve {
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-port = json data get "port" default nil
-run ./serve --port ${port}
+```dale fragment file="wrong/words/nil/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-port = json data get "port" default nil
-if port is not nil {
-  run ./serve --port ${port}
-}
+```dale fragment file="pieces/words/nil/most-common-mistake.dale"
 ```
 
 </Column>
@@ -91,8 +77,7 @@ With `yes or no`, there are three answers: yes, no and `nil`. So `if draft` also
 
 ## In a list
 
-```dale fragment
-names = json release get "assets[].name" default []
+```dale fragment file="pieces/words/nil/list.dale"
 ```
 
 If the whole list may be missing, `default []` is better than `default nil`: the `for` does not run, and there is no question. A `null` in the middle of the list stops the task, with its position: `tags[2] is null`.
@@ -101,8 +86,7 @@ To look for the items without a field, use [`where "FIELD" is nil`](/reference/j
 
 ## Write a null
 
-```dale fragment
-json file "config.json" set "proxy" to nil
+```dale fragment file="pieces/words/nil/write-null.dale"
 ```
 
 In a JSON file, the same thing is called `null`. dale writes it for you. If you write `null` in dale, the error says `did you mean: nil`.

@@ -1,7 +1,6 @@
 ---
 title: "file move"
 description: "Moves a file to another folder, or gives it a new name."
-example: "words/file-move.dale"
 forms:
   - 'file "PATH" move to "NEW_PATH"'
 rules:
@@ -21,11 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task rotate {
-  day = now "file"
-  file "app.log" move to "logs/${day}.log"
-}
+```dale file="words/file-move/basic-example.dale"
 ```
 
 - **1** Defines the task `rotate`.
@@ -64,15 +59,13 @@ The file to move does not exist. Nothing changed.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-file "app.log" move to "logs/"
+```dale fragment file="wrong/words/file-move/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-file "app.log" move to "logs/app.log"
+```dale fragment file="pieces/words/file-move/most-common-mistake.dale"
 ```
 
 </Column>
@@ -92,12 +85,7 @@ The path after `to` is always complete, including the name of the file.
 
 <LineByLine>
 
-```dale
-task package {
-  param app_version: text
-  run ./build.sh
-  file "dist/app.zip" move to "dist/app-${app_version}.zip"
-}
+```dale file="words/file-move/everyday-use.dale"
 ```
 
 - **1** Defines the task `package`.
@@ -113,12 +101,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 <LineByLine>
 
-```dale
-task report {
-  run ./report.sh --output=new.html
-  file "report.html" delete
-  file "new.html" move to "report.html"
-}
+```dale file="words/file-move/together-other-words.dale"
 ```
 
 - **1** Defines the task `report`.

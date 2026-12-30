@@ -9,7 +9,7 @@ rules:
   - 'Uma palavra que começa algo na dale, como `env` ou `version`, não pode ser o nome.'
   - 'Texto vai entre aspas. Sem elas, é o nome de outro valor.'
   - 'Uma tarefa pode mudar um valor que ela criou, mas o tipo continua o mesmo.'
-  - 'Numa tarefa, um valor que ninguém usa é um erro. A dale acha esse erro antes de rodar qualquer coisa. No topo, ele é só um aviso do `dale --check`.'
+  - 'Numa tarefa, um valor que ninguém usa é um erro. A dale acha esse erro antes de rodar a tarefa. As outras tarefas continuam funcionando. No topo, ele é só um aviso do `dale --check`.'
 aliases: ["variável", "atribuir", "constante", "variable", "let", "const", "var", "declare"]
 ---
 
@@ -22,11 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task push {
-  image = "registry.example/my-app:latest"
-  run docker push ${image}
-}
+```dale file="words/equals/basic-example.dale"
 ```
 
 - **1** Define a tarefa `push`.
@@ -69,15 +65,13 @@ Aqui o arquivo tem um segundo valor, `registry`, escrito depois da tarefa. Nada 
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-image = my-app:latest
+```dale fragment file="wrong/words/equals/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-image = "registry.example/my-app:latest"
+```dale fragment file="pieces/words/equals/most-common-mistake.dale"
 ```
 
 </Column>
@@ -111,12 +105,7 @@ Para ler um texto como outro tipo, escreva o tipo depois do nome: [`last: number
 
 <LineByLine>
 
-```dale
-registry = "registry.example"
-
-task push {
-  run docker push ${registry}/my-app:latest
-}
+```dale file="words/equals/value-whole-file.dale"
 ```
 
 - **1** `registry` passa a valer `"registry.example"`.
@@ -135,15 +124,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 <LineByLine>
 
-```dale
-task weight {
-  total = 0
-  for name in ["site.js", "site.css"] {
-    size = file "dist/${name}" size
-    total = total + size
-  }
-  print "${total} bytes"
-}
+```dale file="words/equals/change-value.dale"
 ```
 
 - **1** Define a tarefa `weight`.
@@ -161,9 +142,7 @@ O valor novo precisa ter o mesmo tipo:
 
 <LaterWords of="number" />
 
-```dale fragment
-total = 0
-total = "none"
+```dale fragment file="pieces/words/equals/change-value.dale"
 ```
 
 ```terminal
@@ -180,13 +159,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference
 
 <LineByLine>
 
-```dale
-task build {
-  param target: staging or production
-  image = "registry.example/my-app:${target}"
-  run docker build --tag ${image} .
-  run docker push ${image}
-}
+```dale file="words/equals/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `build`.

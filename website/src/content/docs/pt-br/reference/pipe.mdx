@@ -19,12 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task apply {
-  run kubectl apply --filename - {
-    stdin @pipe
-  }
-}
+```dale file="words/pipe/basic-example.dale"
 ```
 
 - **1** Define a tarefa `apply`.
@@ -67,20 +62,13 @@ O `-` é do `kubectl`, e não da dale. Cada programa tem o seu jeito de ler a en
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-task show {
-  print "Received ${@pipe}"
-}
+```dale fragment file="wrong/words/pipe/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-task show {
-  content = @pipe
-  print "Received ${content}"
-}
+```dale fragment file="pieces/words/pipe/most-common-mistake.dale"
 ```
 
 </Column>
@@ -101,12 +89,7 @@ Um nome guarda o conteúdo, e aí você pode usá-lo muitas vezes: num texto, nu
 
 <LineByLine>
 
-```dale
-task restore {
-  run docker compose exec -T db psql --username app {
-    stdin @pipe
-  }
-}
+```dale file="words/pipe/restore-backup.dale"
 ```
 
 - **1** Define a tarefa `restore`.
@@ -125,12 +108,7 @@ A pessoa escolhe o arquivo, e ele vai direto para o `psql`, então o tamanho nã
 
 <LineByLine>
 
-```dale
-task publish {
-  token: secret = @pipe
-  env NODE_AUTH_TOKEN = "${token}"
-  run npm publish
-}
+```dale file="words/pipe/secret-password-manager.dale"
 ```
 
 - **1** Define a tarefa `publish`.

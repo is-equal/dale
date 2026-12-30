@@ -1,12 +1,12 @@
 ---
 title: "in"
-description: "Ejecuta todos los pasos de un bloque dentro de otra carpeta."
+description: "Ejecuta un bloque dentro de otra carpeta, como un cd que termina con el bloque."
 rules:
-  - "La ruta parte de la carpeta del proyecto, también en un archivo que vino con `include`."
+  - "La ruta parte de la carpeta que hay alrededor: la carpeta del proyecto, o la carpeta del `in` de afuera."
   - "La carpeta tiene que existir. Si no existe, la tarea se detiene."
-  - "Después del bloque, la tarea vuelve a la carpeta del proyecto."
-  - "Una función llamada dentro del bloque igual empieza en la carpeta del proyecto."
-  - "La carpeta puede estar fuera del proyecto. Un `file` en el bloque parte de la carpeta del proyecto."
+  - "Todo lo del bloque empieza ahí: programas, `file`, `folder`, `stdin file` y las funciones que llamas."
+  - "Después del bloque, la carpeta es la de antes."
+  - "La carpeta puede estar fuera del proyecto. Para una ruta desde la carpeta del proyecto, escribe `${@root}` adelante."
 aliases: ["cd", "cambiar de carpeta", "entrar en la carpeta", "directorio", "pushd", "cwd", "working directory", "change directory"]
 ---
 
@@ -18,13 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test-web {
-  in "web" {
-    run npm ci
-    run npm test
-  }
-}
+```dale file="words/in/basic-example.dale"
 ```
 
 - **1** Define la tarea `test-web`.
@@ -34,7 +28,11 @@ task test-web {
 
 </LineByLine>
 
-Los dos comandos se ejecutan en la carpeta `web`. Después del bloque, todo vuelve a la carpeta del proyecto.
+Funciona como un `cd` que termina con el bloque. Los dos comandos se ejecutan en la carpeta `web`. Después del bloque, todo vuelve a la carpeta del proyecto. Si la carpeta es un enlace, `..` es la carpeta que contiene la carpeta real, como en `cd -P`.
+
+Todas las rutas del bloque también parten de ahí. Así, `file "version.txt" read` lee `web/version.txt`, y `folder "dist" glob "*.js"` da rutas que un programa del bloque puede usar. Un `in` dentro de otro se suma: `in "admin"` en este bloque es `web/admin`. Para un archivo de la carpeta del proyecto, escribe `"${@root}/version.txt"`.
+
+Antes de la 0.1.2, solo un programa que escribes en el bloque empezaba ahí. Un archivo, una carpeta, un `in` de adentro y una función que llamas empezaban en la carpeta del proyecto. Si una ruta del bloque solo existe desde la carpeta del proyecto, dale da una advertencia con la ruta que funciona ahora. Para un `exists`, la advertencia solo aparece en [`dale --check`](/es/reference/command/#--check), porque "no" puede ser la respuesta correcta. dale no la da debajo de un programa o de un `needs`, porque podrían crear la ruta. Y no avisa de una ruta que existe en las dos carpetas, como `package.json`, ni de un programa de una función. Y `dale --check` no puede saber una carpeta o una ruta con un parámetro, como en `in "web/${app}"`. Revisa tú esas líneas.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -64,19 +62,13 @@ El programa `npm` falló, y la tarea se detuvo ahí. El motivo está en lo que e
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-in "wbe" {
-  run npm test
-}
+```dale fragment file="pieces/words/in/most-common-wbe.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-in "web" {
-  run npm test
-}
+```dale fragment file="pieces/words/in/most-common-web.dale"
 ```
 
 </Column>
@@ -93,13 +85,7 @@ La carpeta tiene que existir. dale se detiene ahí, en vez de ejecutar en el lug
 
 <LineByLine>
 
-```dale
-task build-admin {
-  in "web/admin" {
-    run npm ci
-    run npm run build
-  }
-}
+```dale file="words/in/everyday-use.dale"
 ```
 
 - **1** Define la tarea `build-admin`.
@@ -113,28 +99,18 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
 ## Con una función
 
-Una función empieza en la carpeta del proyecto, también cuando la llamas dentro del bloque. Así hace lo mismo sin importar desde dónde la llames. Para ejecutarla en otra carpeta, pon `in` dentro de la función:
+Una función se ejecuta en la carpeta en la que la llamas. Así, una sola función sirve para varias carpetas:
 
-```dale fragment
-function build {
-  param app: text
-  in "web/${app}" run npm run build
-}
+```dale fragment file="pieces/words/in/function.dale"
 ```
+
+Para una sola llamada, `in "site" run build` hace lo mismo. Si una función necesita siempre la misma carpeta, empiézala con `in "${@root}/web"`.
 
 ## Junto con otras palabras
 
 <LineByLine>
 
-```dale
-task build-all {
-  for app in ["site", "admin"] {
-    in "web/${app}" {
-      run npm ci
-      run npm run build
-    }
-  }
-}
+```dale file="words/in/together-other-words.dale"
 ```
 
 - **1** Define la tarea `build-all`.
@@ -145,7 +121,7 @@ task build-all {
 
 </LineByLine>
 
-La ruta parte siempre de la carpeta del proyecto, también en una tarea que vino de otro archivo con `include`.
+Una tarea siempre empieza en la carpeta del proyecto, aunque venga de otro archivo con `include` o aunque otra tarea la pida con `needs`.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`for … in`](/es/reference/for/).
 

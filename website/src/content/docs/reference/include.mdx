@@ -1,7 +1,6 @@
 ---
 title: "include"
 description: "Brings the tasks and functions from another file into this one."
-example: "words/include/tasks.dale"
 forms:
   - 'include "PATH.dale"'
 rules:
@@ -21,12 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-include "release.dale"
-
-task test {
-  run npm test
-}
+```dale file="words/include/tasks.dale"
 ```
 
 - **1** Brings in the tasks from the file `"release.dale"`.
@@ -72,23 +66,13 @@ tasks.dale:3:6  error: the task test already exists
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-task test {
-  run npm test
-}
-
-include "release.dale"
+```dale fragment file="wrong/words/include/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-include "release.dale"
-
-task test {
-  run npm test
-}
+```dale fragment file="pieces/words/include/most-common-mistake.dale"
 ```
 
 </Column>
@@ -108,9 +92,7 @@ tasks.dale:5:1  error: include comes after a task
 
 <LineByLine>
 
-```dale
-include "tasks/web.dale"
-include "tasks/api.dale"
+```dale file="words/include/everyday-use.dale"
 ```
 
 - **1** Brings in the tasks from the file `"tasks/web.dale"`.
@@ -124,20 +106,12 @@ Tasks, functions and values at the top need names that are different across all 
 
 The file `tasks/lib.dale` keeps the function:
 
-```dale fragment
-function compose {
-  run docker compose --file compose.test.yaml ${@args...}
-}
+```dale fragment file="pieces/words/include/share-function-function-compose.dale"
 ```
 
 The file `tasks.dale` uses it:
 
-```dale fragment
-include "tasks/lib.dale"
-
-task start {
-  run compose -- up --detach
-}
+```dale fragment file="pieces/words/include/share-function-include-tasks-lib.dale"
 ```
 
 The values at the top of the included file come too. If something fails there, the error shows the name of that file:
@@ -157,13 +131,7 @@ tasks/lib.dale:2:3  error: docker failed with exit code 1
 
 <LineByLine>
 
-```dale
-include "tasks/docker.dale"
-
-task publish {
-  needs image
-  run docker push registry.example/my-app:latest
-}
+```dale file="words/include/together-other-words.dale"
 ```
 
 - **1** Brings in the tasks from the file `"tasks/docker.dale"`.

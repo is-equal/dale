@@ -1,7 +1,6 @@
 ---
 title: "Build only the services that changed"
 description: "I have several services in one repository and do not want to build them all each time."
-example: "recipes/build-changed.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,18 +11,7 @@ You need: `git` and `docker`.
 
 <LineByLine>
 
-```dale
-task build-changed {
-  help "Builds the images of the services that changed"
-  param since: text = "HEAD~1"
-  for service in ["api", "web"] {
-    run git diff --name-only ${since} -- services/${service} {
-      if @output is not "" {
-        run docker build --tag ${service} services/${service}
-      }
-    }
-  }
-}
+```dale file="recipes/build-changed/example.dale"
 ```
 
 - **1** Defines the task `build-changed`.

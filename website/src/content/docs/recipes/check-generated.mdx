@@ -1,7 +1,6 @@
 ---
 title: "Fail when the generated code is out of date"
 description: "I want the pipeline to stop when someone forgets to generate the code again."
-example: "recipes/check-generated.dale"
 aliases: ["codegen", "git diff --exit-code", "generated files", "stale code", "drift"]
 ---
 
@@ -13,16 +12,7 @@ You need: `git`, and `npm` with a script named `generate`.
 
 <LineByLine>
 
-```dale
-task check-generated {
-  help "Checks that the generated code is up to date"
-  run npm run generate
-  changes = run git status --porcelain -- src/generated
-  if changes is not "" {
-    print changes
-    fail "Run npm run generate and commit the result"
-  }
-}
+```dale file="recipes/check-generated/example.dale"
 ```
 
 - **1** Defines the task `check-generated`.

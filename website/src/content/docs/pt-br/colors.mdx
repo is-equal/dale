@@ -8,19 +8,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-# Sends the image to the server
-task publish {
-  param target: staging or production = staging
-  env TOKEN: secret
-  if not file ".env" exists {
-    fail "There is no .env file"
-  }
-  print @root
-  run docker push registry.example/my-app:${target} {
-    timeout 5m
-  }
-}
+```dale file="colors/example.dale"
 ```
 
 - **1** Comentário: `# Sends the image`.

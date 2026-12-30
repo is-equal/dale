@@ -1,7 +1,6 @@
 ---
 title: "text contains"
 description: "Checks whether a text contains a word or a piece of text."
-example: "words/text-contains.dale"
 forms:
   - 'if text VALUE contains "TEXT" {'
   - 'NAME = text VALUE contains "TEXT"'
@@ -23,13 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task send {
-  notes = file "notes.txt" read
-  if text notes contains "TODO" {
-    fail "Finish the notes first"
-  }
-}
+```dale file="words/contains/basic-example.dale"
 ```
 
 - **1** Defines the task `send`.
@@ -69,16 +62,13 @@ The task stopped on purpose. The message comes from whoever wrote the task.
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-has_todo = text notes.txt contains "TODO"
+```dale fragment file="wrong/words/contains/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-notes = file "notes.txt" read
-has_todo = text notes contains "TODO"
+```dale fragment file="pieces/words/contains/most-common-mistake.dale"
 ```
 
 </Column>
@@ -98,13 +88,7 @@ tasks.dale:1:17  error: notes.txt is not a value
 
 <LineByLine>
 
-```dale
-task branch {
-  branch = run git branch --show-current
-  if text branch contains "release" {
-    print "This is a release branch"
-  }
-}
+```dale file="words/contains/everyday-use.dale"
 ```
 
 - **1** Defines the task `branch`.
@@ -122,13 +106,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`print`]
 
 <LineByLine>
 
-```dale
-task safe {
-  config = run kubectl config current-context
-  if not text config contains "test" {
-    fail "This is not the test cluster"
-  }
-}
+```dale file="words/contains/together-other-words.dale"
 ```
 
 - **1** Defines the task `safe`.

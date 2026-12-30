@@ -1,18 +1,17 @@
 ---
 title: "in"
-description: "Runs all the steps of a block inside another folder."
-example: "words/in.dale"
+description: "Runs a block inside another folder, as a cd that ends with the block."
 forms:
   - |-
     in "FOLDER" {
       …
     }
 rules:
-  - "The path starts from the project root, even in a file that came with `include`."
+  - "The path starts from the folder around it: the main folder of the project, or the folder of the `in` outside."
   - "The folder has to exist. If it does not, the task stops."
-  - "After the block, the task is back in the project folder."
-  - "A function called inside the block still starts in the project root."
-  - "The folder can be outside the project. A `file` in the block still starts from the root."
+  - "Everything in the block starts there: programs, `file`, `folder`, `stdin file` and the functions that you call."
+  - "After the block, the folder is the one from before."
+  - "The folder can be outside the project. For a path from the main folder, write `${@root}` in front of it."
 aliases: ["cd", "chdir", "pushd", "working directory", "cwd", "change directory", "make -C"]
 ---
 
@@ -24,13 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test-web {
-  in "web" {
-    run npm ci
-    run npm test
-  }
-}
+```dale file="words/in/basic-example.dale"
 ```
 
 - **1** Defines the task `test-web`.
@@ -40,7 +33,11 @@ task test-web {
 
 </LineByLine>
 
-Both commands run in the `web` folder. After the block, the task is back in the project folder.
+It works as a `cd` that ends with the block. Both commands run in the `web` folder. After the block, the task is back in the project folder. If the folder is a link, `..` is the folder around the real one, as in `cd -P`.
+
+All the paths in the block start there too. So `file "version.txt" read` reads `web/version.txt`, and `folder "dist" glob "*.js"` gives paths that a program of the block can use. An `in` inside another one adds up: `in "admin"` in this block is `web/admin`. For a file of the main folder, write `"${@root}/version.txt"`.
+
+Before 0.1.2, only a program that you write in the block started there. A file, a folder, an inner `in` and a called function started in the main folder of the project. If a path of the block exists only from the main folder of the project, dale gives a warning with the path that works now. For an `exists`, the warning comes only in [`dale --check`](/reference/command/#--check), because "no" can be the right answer. dale gives none below a program or a `needs`, because they could create the path. And it gives none for a path that exists in both folders, such as `package.json`, or for a program of a function. And `dale --check` cannot know a folder or a path with a parameter, as in `in "web/${app}"`. Look at these lines yourself.
 
 <Columns>
 <Column title="When it works">
@@ -70,19 +67,13 @@ The program `npm` failed, and the task stopped there. The program's output says 
 <Columns>
 <Column title="This does not work">
 
-```dale fragment
-in "wbe" {
-  run npm test
-}
+```dale fragment file="pieces/words/in/most-common-wbe.dale"
 ```
 
 </Column>
 <Column title="This works">
 
-```dale fragment
-in "web" {
-  run npm test
-}
+```dale fragment file="pieces/words/in/most-common-web.dale"
 ```
 
 </Column>
@@ -99,13 +90,7 @@ The folder has to exist. dale stops there, instead of running in the wrong place
 
 <LineByLine>
 
-```dale
-task build-admin {
-  in "web/admin" {
-    run npm ci
-    run npm run build
-  }
-}
+```dale file="words/in/everyday-use.dale"
 ```
 
 - **1** Defines the task `build-admin`.
@@ -119,28 +104,18 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
 ## With a function
 
-A function starts in the project root, also when you call it inside the block. So it does the same thing wherever the call is. To run it in another folder, put `in` inside the function:
+A function runs in the folder of its call. So one function works for several folders:
 
-```dale fragment
-function build {
-  param app: text
-  in "web/${app}" run npm run build
-}
+```dale fragment file="pieces/words/in/function.dale"
 ```
+
+For a single call, `in "site" run build` does the same. If a function always needs the same folder, start it with `in "${@root}/web"`.
 
 ## Together with other words
 
 <LineByLine>
 
-```dale
-task build-all {
-  for app in ["site", "admin"] {
-    in "web/${app}" {
-      run npm ci
-      run npm run build
-    }
-  }
-}
+```dale file="words/in/together-other-words.dale"
 ```
 
 - **1** Defines the task `build-all`.
@@ -151,7 +126,7 @@ task build-all {
 
 </LineByLine>
 
-The path always starts from the project root, even in a task that came from another file with `include`.
+A task always starts in the main folder of the project, even if it came from another file with `include`, or if another task asks for it with `needs`.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`for … in`](/reference/for/).
 

@@ -1,7 +1,6 @@
 ---
 title: "Do not repeat the same steps"
 description: "I want to use the same long Compose line in several tasks."
-example: "recipes/helper-function.dale"
 ---
 
 import Column from '~/components/Column.astro'
@@ -12,18 +11,7 @@ You need: `docker` with Compose.
 
 <LineByLine>
 
-```dale
-function compose {
-  run docker compose --project-name my-test --file compose.test.yaml ${@args...}
-}
-
-task start {
-  run compose -- up --detach
-}
-
-task stop {
-  run compose -- down --volumes
-}
+```dale file="recipes/reuse-steps/example.dale"
 ```
 
 - **1** Defines the function `compose`, which only tasks call.

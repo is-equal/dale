@@ -11,22 +11,7 @@ Necesitas: `npm`, y `docker` con la sesión iniciada en el servidor de imágenes
 
 <LineByLine>
 
-```dale
-task publish {
-  param target: staging or production = staging
-  needs build target=${target}
-  run docker push registry.example/my-app:${target}
-}
-
-task build {
-  param target: staging or production
-  needs test
-  run docker build --tag registry.example/my-app:${target} .
-}
-
-task test {
-  run npm test
-}
+```dale file="recipes/build-first/example.dale"
 ```
 
 - **1** Define la tarea `publish`.
@@ -68,11 +53,11 @@ $ dale publish
 tasks.dale:14:3  error: npm failed with exit code 1
 
 test                     failed
-build target=staging     skipped
-publish target=staging   skipped
+build target=staging     failed   because test failed
+publish target=staging   failed   because build failed
 ```
 
-`test` falló (`failed`), así que `build` y `publish` se omitieron (`skipped`).
+`test` falló (`failed`), así que `build` y `publish` también fallaron. Sus pasos no se ejecutaron.
 
 </Column>
 </Columns>

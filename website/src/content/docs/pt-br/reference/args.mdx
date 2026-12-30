@@ -4,7 +4,7 @@ description: "Guarda tudo o que a pessoa escreve depois de `--` no terminal."
 rules:
   - "Existe sempre, sem `param`. O `@` diz que ele vem da dale."
   - "Se a tarefa não usa `@args`, qualquer coisa depois de `--` é um erro."
-  - "Numa função, é o que vem depois de `--` no `run` que a chamou."
+  - "Numa função, é o que vem depois de `--` no `run` que a chamou. Se a função não usa `@args`, esse `--` é um erro."
   - "A dale não confere esses valores."
   - "Uma tarefa chamada por `needs` não recebe o `@args` de quem a pediu."
 aliases: ["$*", "argv", "rest", "varargs", "argumentos extras", "repassar argumentos", "extra arguments", "pass-through"]
@@ -18,10 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task e2e {
-  run npx playwright test ${@args...}
-}
+```dale file="words/args/basic-example.dale"
 ```
 
 - **1** Define a tarefa `e2e`.
@@ -61,15 +58,13 @@ A tarefa `lint` não usa `${@args...}`. A dale avisa, em vez de ignorar o que a 
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-$ dale e2e --grep login
+```dale fragment file="calls/words/args/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-$ dale e2e -- --grep login
+```dale fragment file="calls/words/args/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -86,11 +81,7 @@ Sem os dois traços, a dale acha que `--grep` é para ela.
 
 <LineByLine>
 
-```dale
-task kubectl {
-  help "Runs kubectl on the test cluster"
-  run kubectl --context test ${@args...}
-}
+```dale file="words/args/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `kubectl`.
@@ -107,14 +98,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/
 
 <LineByLine>
 
-```dale
-function compose {
-  run docker compose --file compose.test.yaml ${@args...}
-}
-
-task stop {
-  run compose -- down --volumes
-}
+```dale file="words/args/together-other-words.dale"
 ```
 
 - **1** Define a função `compose`, que só as tarefas chamam.
@@ -132,10 +116,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/f
 
 O `npm test` guarda as opções para ele mesmo. Para chegar ao programa que o script chama, o npm precisa de um `--` só dele:
 
-```dale fragment
-task test {
-  run npm test -- ${@args...}
-}
+```dale fragment file="pieces/words/args/npm.dale"
 ```
 
 ```terminal

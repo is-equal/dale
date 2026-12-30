@@ -19,16 +19,22 @@ built website: run `npm run build` and then `npm run preview`.
 The `overrides` of `package.json` fix known vulnerabilities; remove them when `svgo` asks for `css-select` 7 or later
 and `css-what` 8.1.0 or later.
 
+`typescript` stays in version 6 while `@astrojs/check` does not accept version 7.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | opens the website for writing |
 | `npm run build` | builds the website in `dist/` |
 | `npm run preview` | opens the built website, with the search |
-| `npm run examples` | writes the examples of the pages to `../examples/` |
+| `npm run examples` | checks that a page names each file of `../examples/`, and that each name of a page is a file |
 | `npm test` | tests the checks |
-| `npm run check` | runs the tests, builds the website and checks the links, the three languages, the text versions and the examples |
+| `npm run check` | runs the tests, checks the types, builds the website and checks the links, the three languages, the text versions and the examples |
 
 The first `build` needs the internet, because it downloads the fonts from Google.
+
+`astro check` reads the types of the components, and `tsc` with `tsconfig.mjs.json` reads those of the `.mjs` files, which
+are in their comments. The tests are not in it, because they give wrong data on purpose. The scripts with `is:inline` are
+not in it either, because their names come from another script.
 
 ## Where each thing is
 
@@ -44,7 +50,10 @@ The first `build` needs the internet, because it downloads the fonts from Google
 | `src/versions.mjs` | the plan of the versions: what comes in each one, in the three languages |
 | `src/simulator.json` | what dale and `make -j4` do in the simulator of the home page, every 0.5 s. The terminal at the top of that page plays its first case. `dale simulator` writes it from the rules of dale, so do not write it by hand; `internal/terminal/simulator_test.go` describes its fields and fails if it is old |
 | `src/components/home/simulator-texts.mjs` | the texts of the simulator, in the three languages, with a name such as `{by}` in the place of each number |
-| `src/measured.mjs` | the measured times that the home page shows, one bar for each tool. Change the table of the page `speed` too, because a test compares the two |
+| `src/bench.mjs` | the [measured numbers](#measured-numbers): their form for the pages. `src/bench-data.mjs` reads the files of `../bench/`, `src/bench-html.mjs` writes the tables and the sentences, and `src/bench-texts.mjs` has their words in the three languages |
+| `src/version-changes.mjs` | compares two versions of dale, on the page `speed` and in the browser |
+| `src/release.mjs` | the number of the newest version, which the top bar shows beside the logo. It opens the post of that version |
+| `src/notice.mjs` | the notice that the language can still change, for the banner of the home page and of `install`, and for each text version |
 | `src/address.mjs` | the public address of the website and the folder `/dale` |
 | `src/components/` | the components of the pages |
 | `src/components/overrides/Search.astro` | the search, with the list of the links that it shows while the field is empty. The title and the first sentence come from each page |
@@ -81,11 +90,26 @@ The start of the file gives the title and the opening sentence:
 ---
 title: "folder glob"
 description: "Finds files and folders by name, with a pattern."
-example: "words/folder-glob.dale"
 ---
 ```
 
-`example` exists only in the English page. It gives the name of the file in `../examples/`.
+### The dale code is in `../examples/`
+
+A dale block of a page has no code. It names a file of `../examples/`, and the build puts the code of the file there:
+
+````mdx
+```dale file="words/folder-glob/basic-example.dale"
+```
+````
+
+- The three languages name the same files in the same order, because the code is the same in the three.
+- To change the code, change the file. To add a block, create the file in the folder that
+  [`../examples/README.md`](../examples/README.md) gives for its kind, and name it in the three pages.
+- `src/plugins/example-files.mjs` puts the code in the block before it becomes HTML. So Expressive Code,
+  `LineByLine` and the text versions read it as if the page had it.
+- `npm run dev` does not see a change of a file of `../examples/`. Save the page, or start the server again.
+- `npm run check` refuses a block with code in the page, a name of a file that does not exist, two blocks with the
+  same file, and a file that no page names.
 
 ### Code explained line by line
 
@@ -94,10 +118,7 @@ The number of each item is the number of the line of the code:
 ````mdx
 <LineByLine>
 
-```dale
-task test {
-  run npm test
-}
+```dale file="words/task/basic-example.dale"
 ```
 
 - **1** Defines the task `test`.
@@ -110,8 +131,8 @@ task test {
 
 | Block | When to use it |
 |---|---|
-| `dale` | a complete example, which goes to `../examples/` |
-| `dale fragment` | a part, or a wrong example, which does not go to `../examples/` |
+| `dale` | a complete example; its file is in a folder of complete examples of `../examples/`, or in `pieces/` when it needs a task of an earlier lesson |
+| `dale fragment` | a part, a wrong example or a call of dale; its file is in `pieces/`, `wrong/` or `calls/` of `../examples/` |
 | `terminal` | what appears in the terminal; the button copies only the lines that start with `$ `, and without them there is no button |
 | `bash`, `make`, `json` | code of another language |
 
@@ -146,6 +167,19 @@ next block. Use them only when a change of the page does not solve it, because a
 
 `<Columns>` puts each `<Column title="…">` side by side. On a phone, one column goes below the other.
 
+## Measured numbers
+
+`../bench/` is the only source of the measured numbers, and [`../bench/README.md`](../bench/README.md) says how they
+are measured. The website reads `measures.json` and `results/*.json` at build time. So do not write a number of a
+measure in a page or in a component.
+
+- A page shows a part with `<Bench part="…" />`. The names of the parts are in `src/bench-html.mjs`.
+- A new version of dale appears when its file, such as `0.1.3.json`, is in `results/`. The tables show the newest one.
+- A new measure of `measures.json` needs a name in the three languages in `src/bench-texts.mjs`, or the build stops.
+- The reasons of "Where dale loses" and of a change between versions are also in `src/bench-texts.mjs`. A person writes
+  them.
+- A sentence around a number must stay true with any number, because the next measurement changes it.
+
 ## Versions
 
 Version 0.1 is released. The website has only one copy of the pages, with everything that is planned too.
@@ -167,14 +201,15 @@ come from it:
 
 A version that only fixes, such as 0.1.1, has no entry in `src/versions.mjs`, because it brings no word. The pages say what
 the newest version does, and [its post](#write-a-post) says what changed. To release it, follow the steps below without the
-`status`. In step 2, look for the number with three parts, such as `dale 0.1.0`, in the pages `install` and `command` and in
-`src/comparison.mjs`.
+`status`. In step 2, change `src/release.mjs`, and look for the number with three parts, such as `dale 0.1.0`, in the pages
+`install` and `command` and in `src/comparison.mjs`.
 
 To release a version:
 
 1. Change its `status` in `src/versions.mjs` to `released`, and write [its post](#write-a-post).
-2. Look for its number in the texts, because some name the version: `src/components/overrides/Banner.astro` and
-   `Footer.astro`, `src/comparison.mjs`, `src/markdown/text-files.mjs` and the cheat sheet.
+2. Put its number, with three parts, in `src/release.mjs`. `npm test` fails if it is older than the newest post of a release.
+   Then look for its number in the texts, because some name the version: `src/components/overrides/Footer.astro`,
+   `src/comparison.mjs`, `src/markdown/text-files.mjs` and the cheat sheet. Measure it, as `../bench/README.md` says, and publish its file in `../bench/results/`.
 3. Put its number in `editors/vscode/package.json` and `editors/zed/extension.toml`, because the release has the extensions.
 4. Commit, and create the git tag with the three numbers, such as `v0.1.0`. The pipeline refuses a tag that is
    not the version that `dale --version` shows.

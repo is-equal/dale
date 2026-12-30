@@ -16,13 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task authors {
-  all = run git log --format=%an --max-count=20
-  names = text all lines
-  sorted = list names sort
-  print sorted
-}
+```dale file="words/list-sort/basic-example.dale"
 ```
 
 - **1** Define a tarefa `authors`.
@@ -66,17 +60,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-list names sort
-print names
+```dale fragment file="wrong/words/list-sort/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-sorted = list names sort
-print sorted
+```dale fragment file="pieces/words/list-sort/most-common-mistake.dale"
 ```
 
 </Column>
@@ -106,14 +96,7 @@ Um texto vai letra por letra, e as maiúsculas vêm primeiro. Por isso, `"10"` v
 
 <LineByLine>
 
-```dale
-task words {
-  content = file "words.txt" read
-  words = text content lines
-  sorted = list words sort
-  lines = list sorted join "\n"
-  file "words.txt" write "${lines}\n"
-}
+```dale file="words/list-sort/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `words`.

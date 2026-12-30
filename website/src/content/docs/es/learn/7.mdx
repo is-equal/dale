@@ -38,8 +38,25 @@ exercise:
       explain: "Falta la comilla que cierra el texto."
     - match: '(read|ask|prompt) .*'
       explain: "La idea es esa, pero aquí la palabra es `confirm`. También muestra el plan antes de la pregunta."
-    - match: "confirm( [^\\\"].*)?"
-      output: "tasks.dale:2:11  error: the text of confirm has no quotes"
+    - match: "confirm"
+      output: |-
+        tasks.dale:2:3  error: confirm has no text
+
+            confirm
+            ^^^^^^^
+          Cause: the person needs to know what will happen
+      explain: "Falta el mensaje. Va entre comillas después de `confirm`."
+    - match: "confirm Updates the live site"
+      output: |-
+        tasks.dale:2:11  error: a text needs quotes
+
+            confirm Updates the live site
+                    ^^^^^^^^^^^^^^^^^^^^^
+          Cause: without quotes, Updates is the name of a value
+          did you mean: "Updates the live site"
+      explain: "El mensaje va entre comillas."
+    - match: 'confirm [^"].*'
+      output: "tasks.dale:2:11  error: a text needs quotes"
       explain: "El mensaje va entre comillas."
 ---
 
@@ -54,23 +71,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine new="3, 5-7, 9-11">
 
-```dale
-task publish {
-  param target: staging or production = staging
-  env REGISTRY_TOKEN: secret
-  needs build target=${target}
-  if target is production {
-    confirm "Updates the live site"
-  }
-  app_version = run git describe --tags
-  run docker login --username ci --password-stdin registry.example {
-    stdin REGISTRY_TOKEN
-  }
-  for tag in ["${target}", "${target}-${app_version}"] {
-    run docker tag my-app:${target} registry.example/my-app:${tag}
-    run docker push registry.example/my-app:${tag}
-  }
-}
+```dale file="pieces/learn/7/example.dale"
 ```
 
 - **1** Define la tarea `publish`.
@@ -90,7 +91,7 @@ task publish {
 
 ## Qué pasa
 
-`confirm` muestra lo que se va a ejecutar y pide la confirmación de una persona, antes de cualquier paso. Está dentro de un `if`, así que dale pregunta solo cuando `target` es `production`. En el `if`, `target` va sin `${ }`, y `production` va sin comillas.
+`confirm` muestra lo que se va a ejecutar y pide la confirmación de una persona. Aquí pregunta antes de cualquier paso, también los de `build`. Debajo de un `run` o de un `print`, pregunta [en su línea](/es/reference/confirm/#cuándo-llega-la-pregunta), y `build` ya se ejecutó. Está dentro de un `if`, así que dale pregunta solo cuando `target` es `production`. En el `if`, `target` va sin `${ }`, y `production` va sin comillas.
 
 ```terminal
 $ dale publish --target=production

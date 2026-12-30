@@ -12,33 +12,7 @@ Você precisa de: `curl`, e `npm` com o Playwright instalado no projeto. `npm st
 
 <LineByLine>
 
-```dale
-task e2e {
-  help "Tests the site in a browser"
-  quiet run curl --silent localhost:3000 {
-    on error {
-      busy = no
-    }
-    busy = yes
-  }
-  if busy {
-    fail "Port 3000 is in use. Stop that server first"
-  }
-  spawn {
-    run npm start {
-      name "web"
-    }
-  }
-  check curl --fail localhost:3000 {
-    timeout 1m
-    on error {
-      fail "The site did not start"
-    }
-  }
-  run npx playwright test {
-    timeout 10m
-  }
-}
+```dale file="recipes/test-with-server/example.dale"
 ```
 
 - **1** Define a tarefa `e2e`.

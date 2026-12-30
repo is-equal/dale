@@ -11,11 +11,11 @@ exercise:
   hint: "Entre uma opção e outra vai a palavra `or`."
   solution: "param target: staging or production"
   answers:
-    - match: 'param target:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
+    - match: 'param target:(?!.* "?([\w-]+)"? ?(?:or .*)?= ?"?\1"?$)(?: ("?)[\w-]+\2 or)+ ("?)[\w-]+\3 ?= ?("?)[\w-]+\4'
       explain: "A lista está certa, mas o valor padrão precisa ser uma das opções dela."
-    - match: 'param target:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?=.* "?staging\b)(?=.* "?production\b)(?: ("?)[\w-]+\1 or)+ ("?)[\w-]+\2(?: ?= ?("?)[\w-]+\3)?'
       right: true
-      output: "File      ok, 1 task"
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "As opções são separadas por `or`, e podem ser três ou mais. O = fica para o valor padrão."
     - match: "param target: .*, default .*"
       output: |-
@@ -24,19 +24,28 @@ exercise:
       explain: "O valor padrão vem depois de um =."
     - match: "param target: staging, production"
       output: |-
-        tasks.dale:2:26  error: production is not expected here
+        tasks.dale:2:17  error: choices are separated by or
 
             param target: staging, production
-                                   ^^^^^^^^^^
-          Cause: choices are separated by or
-      explain: "A dale leu `staging` como a única opção e não entendeu o resto."
-    - match: "param target: text.*"
-      output: "File      ok, 1 task"
+                          ^^^^^^^^^^^^^^^^^^^
+          did you mean: staging or production
+      explain: "As opções são separadas por `or`, e não por vírgula."
+    - match: 'param target: text ?= ?staging'
+      output: |-
+        tasks.dale:2:24  error: a text needs quotes
+
+            param target: text = staging
+                                 ^^^^^^^
+          Cause: without quotes, staging is the name of a value
+          did you mean: "staging"
+      explain: "Sem aspas, `staging` é o nome de um valor. Um texto como valor padrão vai entre aspas."
+    - match: 'param target: text( ?= ?".*")?'
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "É válido, mas aceita qualquer texto, inclusive um nome errado. Tente aceitar só as duas opções."
-    - match: 'param target:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?: ("?)[\w-]+\1 or)+ ("?)[\w-]+\2(?: ?= ?("?)[\w-]+\3)?'
       explain: "É válido, mas o site tem dois ambientes, `staging` e `production`, e a lista precisa dos dois."
     - match: 'param target: .*["''].*'
-      explain: "Uma opção vai sem aspas. Aspas são para texto."
+      explain: "Um só par de aspas em volta da lista toda faz dela um único texto. Escreva cada opção como uma palavra."
     - match: 'param target: .*[|/].*'
       explain: "Outras ferramentas separam as opções com esse sinal. Aqui é uma palavra: `or`."
     - match: 'param target: .*,.*'
@@ -51,7 +60,7 @@ exercise:
 
             param target = staging
                          ^
-          Cause: the choices or a type come before =
+          Cause: a type comes before =, like target: text
       explain: "O = dá só o valor padrão. Antes dele, com dois-pontos, o parâmetro diz quais valores aceita."
 ---
 
@@ -66,15 +75,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine new="5-8">
 
-```dale
-task test {
-  run npm test
-}
-
-task build {
-  param target: staging or production = staging
-  run docker build --tag my-app:${target} .
-}
+```dale file="learn/3/example.dale"
 ```
 
 - **1** Define a tarefa `test`.

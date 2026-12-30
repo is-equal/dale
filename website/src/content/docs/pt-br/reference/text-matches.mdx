@@ -18,14 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task release {
-  param tag: text
-  if not text tag matches /^v[0-9]+\.[0-9]+\.[0-9]+$/ {
-    fail "Write the tag as v1.4.0"
-  }
-  run git tag ${tag}
-}
+```dale file="words/text-matches/basic-example.dale"
 ```
 
 - **1** Define a tarefa `release`.
@@ -68,15 +61,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-if text tag matches "^v[0-9]+" {
+```dale fragment file="wrong/words/text-matches/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-if text tag matches /^v[0-9]+/ {
+```dale fragment file="pieces/words/text-matches/most-common-mistake.dale"
 ```
 
 </Column>
@@ -99,15 +90,7 @@ Outro engano não dá erro: sem `^` e `$`, o padrão pode combinar no meio. `/v[
 
 <LineByLine>
 
-```dale
-task publish {
-  branch = run git branch --show-current
-  if text branch matches /^(main|release-[0-9]+)$/ {
-    run npm publish
-  } else {
-    fail "Publish from main or from a release branch"
-  }
-}
+```dale file="words/text-matches/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `publish`.

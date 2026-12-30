@@ -4,11 +4,14 @@ description: "Faz a limpeza quando a tarefa termina: com sucesso, com erro ou po
 rules:
   - 'Só cobre os passos abaixo dele, então ponha-o antes deles.'
   - 'Pelo menos um passo precisa vir depois dele.'
-  - 'Pode ficar dentro de um `if` ou de um `in`, mas não de um `for`. Ele sempre espera o fim da tarefa, e roda na pasta do seu `in`.'
+  - 'Pode ficar dentro de um `if` ou de um `in`, mas não de um `for`. Ele roda na pasta do seu `in`.'
+  - 'Numa tarefa, ele roda no fim da tarefa. Numa `function`, ele roda assim que a função termina, e a tarefa segue depois dele.'
+  - 'Ele usa o valor que um nome tem quando o bloco roda, e não o da linha dele.'
   - 'Não muda o resultado da tarefa. A exceção: se tudo deu certo e a limpeza falha, a tarefa falha, com o código de saída da limpeza.'
   - 'Dentro dele, `@exit_code` diz como a tarefa terminou.'
   - 'Não roda se a tarefa parar antes de chegar nele, nem depois de um `kill -9` na dale ou de uma queda de energia.'
-  - "Com vários, o último roda primeiro. Se um passo falha, os outros ainda rodam."
+  - 'Com vários `on exit`, o último roda primeiro.'
+  - 'Um passo que falha para o bloco dele: os passos abaixo, no mesmo bloco, não rodam. Os outros `on exit` ainda rodam. Por isso, escreva um `on exit` para cada coisa a limpar.'
 aliases: ["ao sair", "limpar no fim", "trap", "finally", "defer", "cleanup", "teardown", "atexit"]
 ---
 
@@ -21,14 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task test {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  run npm test
-}
+```dale file="words/on-exit/basic-example.dale"
 ```
 
 - **1** Define a tarefa `test`.
@@ -71,23 +67,13 @@ O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o mot
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-run docker compose up --detach
-run npm test
-on exit {
-  run docker compose down
-}
+```dale fragment file="wrong/words/on-exit/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-on exit {
-  run docker compose down
-}
-run docker compose up --detach
-run npm test
+```dale fragment file="pieces/words/on-exit/most-common-mistake.dale"
 ```
 
 </Column>
@@ -109,21 +95,7 @@ tasks.dale:3:1  error: no step comes after on exit
 
 <LineByLine>
 
-```dale
-task deploy {
-  on exit {
-    if @exit_code is 0 {
-      print "The site is live"
-    }
-    if @exit_code is 130 {
-      print "Stopped by Ctrl-C"
-    }
-    if @exit_code is not 0 and @exit_code is not 130 {
-      print "Failed with code ${@exit_code}"
-    }
-  }
-  run ./deploy.sh
-}
+```dale file="words/on-exit/find-out-task-ended.dale"
 ```
 
 - **1** Define a tarefa `deploy`.
@@ -162,17 +134,7 @@ Se a limpeza já estava rodando, a linha é `On exit: stopped`. Nesse caso, faç
 
 <LineByLine>
 
-```dale
-task integration {
-  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
-  on exit {
-    run docker rm --force ${id}
-  }
-  check docker exec ${id} pg_isready --host localhost {
-    timeout 1m
-  }
-  run npm run integration
-}
+```dale file="words/on-exit/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `integration`.
@@ -195,18 +157,7 @@ Uma tarefa pode ter vários `on exit`. Escreva cada um logo antes do passo que e
 
 <LineByLine>
 
-```dale
-task test {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  on exit {
-    run ./server.sh stop
-  }
-  run ./server.sh start
-  run npm test
-}
+```dale file="words/on-exit/each-thing-clean-up.dale"
 ```
 
 - **1** Define a tarefa `test`.
@@ -224,7 +175,7 @@ São dois, e não um só com dois passos, por três motivos:
 
 - **Cada um só vale depois que a tarefa chega nele.** Se `docker compose up` falha, o servidor nem começou. Só o `docker compose down` roda.
 - **O último roda primeiro.** O servidor para enquanto o banco que ele usa ainda está rodando.
-- **Se um falha, o outro ainda roda.** Num bloco só, um `./server.sh stop` que falha deixaria os contêineres rodando.
+- **Se um falha, o outro ainda roda.** Num bloco só, o primeiro passo que falha para o bloco. Um `./server.sh stop` que falha deixaria os contêineres rodando.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
@@ -232,32 +183,26 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 Dentro de um [`if`](/pt-br/reference/if/), o `on exit` só vale se a tarefa chega nele:
 
-```dale fragment
-if db {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-}
-run npm test
+```dale fragment file="pieces/words/on-exit/clean-up-if-db.dale"
 ```
 
 Ele continua rodando no fim da tarefa, depois do `npm test`, e não no fim do `if`.
 
 Num [`for`](/pt-br/reference/for/) ele é erro, porque no fim cada valor só tem o que o último item deu a ele. Escreva o `on exit` antes do laço, com um laço dentro dele:
 
-```dale fragment
-apps = ["site", "admin"]
-on exit {
-  for app in apps {
-    run docker rm --force ${app}
-  }
-}
-for app in apps {
-  run docker run --detach --name ${app} ${app}
-}
-run npm test
+```dale fragment file="pieces/words/on-exit/clean-up-apps-site-admin.dale"
 ```
+
+Sem o `on error`, uma falha em `site` pararia o bloco, e o `admin` ficaria.
+
+## Numa função
+
+Um `on exit` numa [`function`](/pt-br/reference/function/) roda assim que a função termina, e não no fim da tarefa. Por isso, uma função que inicia um serviço não consegue também limpá-lo para a tarefa. Deixe o `on exit` na tarefa:
+
+```dale fragment file="pieces/words/on-exit/function.dale"
+```
+
+Com o `on exit` dentro de `start-database`, a ordem seria `up`, `down` e só depois `npm test`, sem o banco.
 
 ## Quando ele não roda
 

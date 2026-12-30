@@ -664,7 +664,7 @@
 "state": "RRRWRD",
 "screen": [
 "⠙ lint, types, test-api, build       1 of 7 done  ━━━─────────────────  5s",
-"  test-web waiting for memory: needs 1.8 GB, 2.6 GB free (1.6 GB for the system, 553 MB for running tasks)"
+"  test-web waiting for memory: needs 1.8 GB, 1.9 GB free (1.6 GB for the system, 625 MB for running tasks)"
 ],
 "narrow": [
 "⠙ lint, types, test-api, build       5s",
@@ -1281,9 +1281,9 @@
 "state": "RWWWRD",
 "screen": [
 "⠙ lint, build                        1 of 7 done  ━━━─────────────────  5s",
-"  types waiting for memory: needs 1.1 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
-"  test-api waiting for memory: needs 2.2 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
-"  test-web waiting for memory: needs 1.8 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)"
+"  types waiting for memory: needs 1.1 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)"
 ],
 "narrow": [
 "⠙ lint, build           1 of 7 done  5s",
@@ -1505,7 +1505,7 @@
 "state": "DRRWDD",
 "screen": [
 "⠴ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  0s",
-"  test-web waiting for memory: needs 1.8 GB, 5 GB free (1.6 GB for the system, 2.2 GB for running tasks)"
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
 ],
 "narrow": [
 "⠴ types, test-api       3 of 7 done  0s",

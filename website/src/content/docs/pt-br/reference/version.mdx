@@ -18,14 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task check-node {
-  node: version = run node --version
-  if node < 22 {
-    fail "Node 22 or newer is needed, and you have ${node}"
-  }
-  run npm ci
-}
+```dale file="words/version/basic-example.dale"
 ```
 
 - **1** Define a tarefa `check-node`.
@@ -64,16 +57,13 @@ A mensagem mostra `v20.11.0`, como o node escreveu. Na comparação, o `v` não 
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-go: version = run go version
+```dale fragment file="wrong/words/version/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-answer = run go version
-go: version = text answer extract /go([0-9.]+)/
+```dale fragment file="pieces/words/version/most-common-mistake.dale"
 ```
 
 </Column>
@@ -106,15 +96,7 @@ Uma versão escrita no arquivo precisa do tipo: `min: version = 22.4`. Sem ele, 
 
 <LineByLine>
 
-```dale
-task deploy {
-  param release: version
-  current: version = json file "package.json" get "version"
-  if release < current {
-    fail "${release} is older than ${current}"
-  }
-  run ./deploy.sh ${release}
-}
+```dale file="words/version/receive-version-person.dale"
 ```
 
 - **1** Define a tarefa `deploy`.
@@ -141,13 +123,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task image {
-  content = file "Dockerfile" read
-  wanted: version = text content extract /FROM node:([0-9.]+)/
-  major = version wanted major
-  run docker build --tag my-app:node${major} .
-}
+```dale file="words/version/parts-version.dale"
 ```
 
 - **1** Define a tarefa `image`.
@@ -162,8 +138,7 @@ task image {
 
 Para tirar só o `v`, use a versão como texto:
 
-```dale fragment
-plain = text tag extract /^v?(.+)$/
+```dale fragment file="pieces/words/version/parts-version.dale"
 ```
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text extract`](/pt-br/reference/text-extract/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).

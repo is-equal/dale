@@ -20,15 +20,21 @@ exercise:
 
         Tasks
           test
+
+        To see the params of a task: dale TASK --help
+        To see what a task does without running it: dale TASK --dry-run
+        To check the file and the computer: dale --check
       explain: "Só dale mostra a lista de tarefas do arquivo. Faltou dizer qual delas rodar."
     - match: '\$ dale test'
       explain: "Quase. O `$` só marca uma linha que você escreve no terminal. Deixe-o de fora."
     - match: 'dale (run test|--?test)'
       explain: "O nome da tarefa vem logo depois de `dale`, sem outra palavra e sem traços."
-    - match: "dale \\S+"
+    - match: 'dale [A-Za-z][\w-]*'
       output: |-
-        error: this task does not exist
-          Cause: this file has only the task test
+        $ dale deploy
+
+        error: the task deploy does not exist
+          Next: to see the tasks, run "dale --help"
       explain: "Só existe a tarefa `test`."
     - match: 'test'
       explain: "No macOS e no Linux, o terminal já tem um comando chamado `test`, e ele não mostra nada. O nome da ferramenta vem antes."
@@ -56,50 +62,7 @@ import LearnProgress from '~/components/LearnProgress.astro'
 
 O exemplo é um projeto comum: um site feito em JavaScript, com testes, build e publicação. O nome dele é my-app. Depois de oito telas, você tem este arquivo:
 
-```dale
-task lint {
-  run npm run lint
-}
-
-task test {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  check docker compose exec db pg_isready --host localhost {
-    timeout 1m
-    on error {
-      fail "The database did not start"
-    }
-  }
-  run npm test
-}
-
-task build {
-  param target: staging or production = staging
-  needs parallel {
-    lint
-    test
-  }
-  run docker build --tag my-app:${target} .
-}
-
-task publish {
-  param target: staging or production = staging
-  env REGISTRY_TOKEN: secret
-  needs build target=${target}
-  if target is production {
-    confirm "Updates the live site"
-  }
-  app_version = run git describe --tags
-  run docker login --username ci --password-stdin registry.example {
-    stdin REGISTRY_TOKEN
-  }
-  for tag in ["${target}", "${target}-${app_version}"] {
-    run docker tag my-app:${target} registry.example/my-app:${tag}
-    run docker push registry.example/my-app:${tag}
-  }
-}
+```dale file="learn/1/file-will-write.dale"
 ```
 
 Você ainda não precisa entender nada disso. Cada tela acrescenta uma parte, e a primeira é a tarefa `test`. Você responde os exercícios na página, sem a dale no seu computador. Para usar no seu projeto, [instale a dale](/pt-br/install/).

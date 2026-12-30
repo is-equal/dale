@@ -18,14 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task dev {
-  spawn {
-    run ./web
-  }
-  run ./load-examples.sh
-  wait
-}
+```dale file="words/wait/basic-example.dale"
 ```
 
 - **1** Define a tarefa `dev`.
@@ -74,25 +67,13 @@ O `web` caiu mais tarde, enquanto a tarefa esperava.
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-spawn {
-  run ./web
-}
-wait 5s
-run npm test
+```dale fragment file="wrong/words/wait/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-spawn {
-  run ./web
-}
-check curl --fail localhost:3000 {
-  timeout 1m
-}
-run npm test
+```dale fragment file="pieces/words/wait/most-common-mistake.dale"
 ```
 
 </Column>
@@ -112,22 +93,7 @@ Cinco segundos podem ser pouco num computador lento, e muito num rápido. O [`ch
 
 <LineByLine>
 
-```dale
-task demo {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  spawn {
-    run ./api
-    run ./web
-  }
-  check curl --fail localhost:3000 {
-    timeout 1m
-  }
-  print "Open http://localhost:3000"
-  wait
-}
+```dale file="words/wait/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `demo`.

@@ -16,11 +16,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task report {
-  param days: number = 7
-  print "Days: ${days}"
-}
+```dale file="words/number/basic-example.dale"
 ```
 
 - **1** Define a tarefa `report`.
@@ -61,15 +57,13 @@ error: "1.5" is not a value of param --days
 <Columns>
 <Column title="Assim não funciona">
 
-```dale fragment
-$ dale report --days=ten
+```dale fragment file="calls/words/number/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Assim funciona">
 
-```dale fragment
-$ dale report --days=30
+```dale fragment file="calls/words/number/most-common-mistake-fixed.dale"
 ```
 
 </Column>
@@ -86,11 +80,7 @@ error: "ten" is not a value of param --days
 
 <LineByLine>
 
-```dale
-task load {
-  param users: number = 5
-  run k6 run --vus ${users} load.js
-}
+```dale file="words/number/everyday-use.dale"
 ```
 
 - **1** Define a tarefa `load`.
@@ -105,14 +95,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 <LineByLine>
 
-```dale
-task scale {
-  param copies: number
-  if copies is 0 {
-    fail "The app needs at least one copy"
-  }
-  run kubectl scale deploy/my-app --replicas=${copies}
-}
+```dale file="words/number/together-other-words.dale"
 ```
 
 - **1** Define a tarefa `scale`.
@@ -129,12 +112,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 O tipo não deixa definir um mínimo nem um máximo. Pergunte nos primeiros passos, com [`<` e `>`](/pt-br/reference/compare/):
 
-```dale fragment
-param port: number = 8080
-if port < 1024 or port > 65535 {
-  fail "Use a port from 1024 to 65535"
-}
-run ./serve --port ${port}
+```dale fragment file="pieces/words/number/accept-only-range.dale"
 ```
 
 ## Não confunda

@@ -15,7 +15,7 @@ exercise:
   answers:
     - match: 'app_version ?= ?run git describe( --[\w=-]+)*'
       right: true
-      output: "File      ok, 1 task"
+      output: "File      ok, 1 task\nMachine   ok"
       explain: "With `app_version =` in front, git's output becomes the value. If git fails, the task stops here instead of publishing a name without the version."
     - match: "app_version = git describe --tags"
       output: |-
@@ -24,11 +24,13 @@ exercise:
             app_version = git describe --tags
                           ^^^
           Cause: a program needs run before its name
+          did you mean: run git …
       explain: "dale looked for a value called `git`."
     - match: 'app_version ?= ?"?\$\(.*\)"?'
       output: |-
         tasks.dale:3:17  error: $( ) is not part of the language
-          Cause: there is no shell here, and run calls the program
+          Cause: name = run … keeps the output of a program. For a $ that is only text, write \$ in quotes
+          did you mean: run git describe --tags
       explain: "That is how Bash does it. Here, `run` is always what calls a program."
     - match: 'app_version ?= ?"?`.*`"?'
       explain: "Backticks are an old form of `$( )` in Bash. Here, `run` is always what calls a program."
@@ -43,6 +45,9 @@ exercise:
     - match: "run git describe --tags"
       output: |-
         tasks.dale:4:53  error: app_version does not exist
+
+            run docker push registry.example/my-app:${target}-${app_version}
+                                                              ^^^^^^^^^^^^^^
           Cause: no line gives it a value
       explain: "git runs and its output appears on the screen, but nothing keeps it. It still needs a name."
 ---
@@ -59,16 +64,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine new="4-8">
 
-```dale
-task publish {
-  param target: staging or production = staging
-  needs build target=${target}
-  app_version = run git describe --tags
-  for tag in ["${target}", "${target}-${app_version}"] {
-    run docker tag my-app:${target} registry.example/my-app:${tag}
-    run docker push registry.example/my-app:${tag}
-  }
-}
+```dale file="pieces/learn/5/example.dale"
 ```
 
 - **1** Defines the task `publish`.

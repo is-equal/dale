@@ -9,14 +9,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task clean-backup {
-  help "Deletes one backup and the temporary folder"
-  param name: text
-  confirm "Deletes backups/${name}.dump and backups/tmp"
-  file "backups/${name}.dump" delete
-  folder "backups/tmp" delete
-}
+```dale file="recipes/delete-files/example.dale"
 ```
 
 - **1** Define la tarea `clean-backup`.

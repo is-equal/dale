@@ -6,7 +6,7 @@ rules:
   - 'Una carpeta con ese nombre no cuenta. Para una carpeta, usa `folder exists`.'
   - 'Un archivo vacío cuenta. Para saber si está vacío, usa `file size`.'
   - 'Si el sistema no deja que dale mire, la tarea se detiene, porque la respuesta "no" podría ser falsa.'
-  - 'La ruta parte de la carpeta del proyecto. Una ruta vacía es un error.'
+  - 'La ruta parte de la carpeta del proyecto, o de la carpeta del `in` que hay alrededor. Una ruta vacía es un error.'
   - 'La ruta no tiene patrón. `dale --check` da una advertencia por un `*`, y `folder glob` encuentra varios archivos.'
 aliases: ["archivo no encontrado", "falta un archivo", "test -f", "[ -f ]", "-e", "existsSync", "isfile", "stat"]
 ---
@@ -20,13 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LineByLine>
 
-```dale
-task notes {
-  if file "notes.txt" exists {
-    notes = file "notes.txt" read
-    print notes
-  }
-}
+```dale file="words/file-exists/basic-example.dale"
 ```
 
 - **1** Define la tarea `notes`.
@@ -68,19 +62,13 @@ El nombre de la tarea está mal. dale muestra el más parecido.
 <Columns>
 <Column title="Así no funciona">
 
-```dale fragment
-if file notes.txt exists {
-  print "Found"
-}
+```dale fragment file="wrong/words/file-exists/most-common-mistake.dale"
 ```
 
 </Column>
 <Column title="Así funciona">
 
-```dale fragment
-if file "notes.txt" exists {
-  print "Found"
-}
+```dale fragment file="pieces/words/file-exists/most-common-mistake.dale"
 ```
 
 </Column>
@@ -101,13 +89,7 @@ Sin comillas, dale busca un valor con ese nombre. Pon la ruta entre comillas.
 
 <LineByLine>
 
-```dale
-task setup {
-  if not file ".env" exists {
-    fail "Copy .env.example to .env"
-  }
-  run npm ci
-}
+```dale file="words/file-exists/everyday-use.dale"
 ```
 
 - **1** Define la tarea `setup`.
@@ -125,14 +107,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 <LineByLine>
 
-```dale
-task note {
-  if file "notes.txt" exists {
-    file "notes.txt" append "One more\n"
-  } else {
-    file "notes.txt" write "First\n"
-  }
-}
+```dale file="words/file-exists/together-other-words.dale"
 ```
 
 - **1** Define la tarea `note`.
@@ -149,12 +124,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`els
 
 <LineByLine>
 
-```dale
-task start {
-  local = "config.local.json"
-  config = local if file local exists else "config.json"
-  run ./serve --config ${config}
-}
+```dale file="words/file-exists/choose-between-two-files.dale"
 ```
 
 - **1** Define la tarea `start`.

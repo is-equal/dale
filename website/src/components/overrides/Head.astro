@@ -1,6 +1,7 @@
 ---
 import Default from '@astrojs/starlight/components/Head.astro'
 import { Font } from 'astro:assets'
+import type { Locale } from '~/address.mjs'
 import { hasMarkdown, indexAddress, markdownAddress } from '~/markdown/address.mjs'
 import HomeLanguage from '../HomeLanguage.astro'
 
@@ -12,7 +13,7 @@ const latin = (weight: string) => ({ weight, subset: 'latin', style: 'normal' as
 {isEnglishHome && <HomeLanguage />}
 <Default><slot /></Default>
 {hasMarkdown(entry) && <link rel="alternate" type="text/markdown" href={markdownAddress(id)} />}
-<link rel="describedby" type="text/plain" href={indexAddress(locale ?? 'root')} />
+<link rel="describedby" type="text/plain" href={indexAddress((locale ?? 'root') as Locale)} />
 {/* Without it, the browser can paint the menu first, beside an empty page. The id is in TwoColumnContent.astro. */}
 <link rel="expect" href="#page-content" blocking="render" />
 {/* Each weight that shows at the top of a page, because a late font makes the menu and the title blink. */}
