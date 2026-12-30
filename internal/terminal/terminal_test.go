@@ -74,7 +74,7 @@ func (term *terminal) apply(seq string, width int) {
 		term.hidden = false
 	case strings.HasSuffix(seq, "A"):
 		term.up(strings.Trim(seq, "\x1b[A"))
-	case seq == ansi.SetModeSynchronizedOutput, seq == ansi.ResetModeSynchronizedOutput, colorCode.MatchString(seq):
+	case seq == ansi.SetModeSynchronizedOutput, seq == ansi.ResetModeSynchronizedOutput, colorCode().MatchString(seq):
 	default:
 		term.t.Errorf("the terminal got the code %q", seq)
 	}

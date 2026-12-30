@@ -36,13 +36,22 @@ func (c *common) addHeader(l look, t Task) {
 	last, seen := c.headed[t.Name]
 	c.headed[t.Name] = t.Item
 	if !seen && c.plan.many() {
-		place := counted(len(c.plan.begun), len(c.plan.tasks))
+		place := counted(c.plan.begun[t.Name], len(c.plan.tasks))
 		c.add(c.note(func() shown { return l.header(l.name(t), place) }))
 	}
 	if t.Item.Total > 0 && last != t.Item {
-		c.itemized = true
-		c.putNamed(t.label(), c.note(func() shown { return l.header(l.secrets.show(t.Item.Text), counted(t.Item.Number, t.Item.Total)) }))
+		c.addItem(l, t.label(), &t.Item, &last)
 	}
+}
+
+// addItem writes the line of an item, below the ones of the items around it that have none yet.
+func (c *common) addItem(l look, label string, item, last *Item) {
+	if outer := item.Around; outer != nil && !last.isIn(outer) {
+		c.addItem(l, label, outer, last)
+	}
+	c.itemized = true
+	text, place := item.Text, counted(item.Number, item.Total)
+	c.putNamed(label, c.note(func() shown { return l.header(l.secrets.show(text), place) }))
 }
 
 // separate leaves an empty line before the end of a call. A task alone and without items ends right

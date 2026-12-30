@@ -55,6 +55,15 @@ type Step struct {
 type Item struct {
 	Text          diagnostic.Text
 	Number, Total int
+	// Turn is another one for each item that begins in the task, because the items of two loops can look the same.
+	Turn int
+	// Around is the item of the for around this one, or nil.
+	Around *Item
+}
+
+// isIn tells whether this is the item, or one of a for inside it.
+func (i *Item) isIn(outer *Item) bool {
+	return i != nil && (i.Turn == outer.Turn || i.Around.isIn(outer))
 }
 
 // Param is a parameter for the result line. A list repeats the name, and the value of a secret is
@@ -103,8 +112,9 @@ type Task struct {
 	Waited         time.Duration   // before Start, for the result line
 	WaitedFor      diagnostic.Text // memory, cpu or lock; empty for another reason
 	Low            schedule.Reason // set if the task started without room for it
-	Cause          diagnostic.Text // why it was skipped or stopped
+	Cause          diagnostic.Text // why it was skipped or stopped, or failed because a task that it needs failed
 	Ignored        []Failure       // that the file does not handle, of a task that is Done
+	Handled        []Failure       // whose on error did more than print, of a task that is Done
 	// SkippedSteps is of a task that is Done.
 	SkippedSteps SkippedSteps
 	// ReturnedAt is the line of a return that left steps out, of a task that is Done, or 0.
@@ -140,11 +150,11 @@ func (t Task) failed() bool { return t.State == Failed || t.State == Running && 
 type plan struct {
 	start, end time.Time
 	tasks      []Task
-	begun      map[string]bool // also the tasks that ended and started no program
+	begun      map[string]int // the place of each task in the order it began, from 1; also the tasks that started no program
 }
 
 func newPlan(names []string, now time.Time) plan {
-	p := plan{start: now, begun: map[string]bool{}}
+	p := plan{start: now, begun: map[string]int{}}
 	for _, name := range names {
 		p.tasks = append(p.tasks, Task{Name: name})
 	}
@@ -170,8 +180,8 @@ func (p *plan) update(t Task) Task {
 		i = len(p.tasks) - 1
 	}
 	before := p.tasks[i]
-	if t.State != Waiting && t.State != Skipped {
-		p.begun[t.Name] = true
+	if _, seen := p.begun[t.Name]; !seen && t.State != Waiting && t.State != Skipped {
+		p.begun[t.Name] = len(p.begun) + 1
 	}
 	p.tasks[i] = t
 	return before

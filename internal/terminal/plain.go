@@ -50,7 +50,8 @@ func (p *plain) Update(t Task) {
 	defer p.mu.Unlock()
 	before := p.plan.update(t)
 	p.addChanges(before, t)
-	if t.failed() && !before.failed() && t.OthersContinue {
+	failsNow := t.failed() && !before.failed()
+	if failsNow && t.OthersContinue {
 		p.add(p.note(func() shown { return p.look().name(t) + " failed, the other tasks continue" }))
 	}
 	if startsWait(before, t) {
@@ -59,18 +60,16 @@ func (p *plain) Update(t Task) {
 	if before.State != t.State || before.Step.Kind != t.Step.Kind || before.Item != t.Item {
 		p.spoke[t.Name] = p.now()
 	}
-	if t.State == Running {
+	// A failure is no output, so it brings no header to a task that showed nothing. The on exit can still bring one.
+	if _, seen := p.headed[t.Name]; t.State == Running && (seen || !failsNow) {
 		p.addHeader(p.look(), t)
 	}
 	p.flush()
 }
 
-// startsWait ignores the new numbers of a wait that goes on.
+// startsWait ignores the new numbers and reasons of a wait that goes on, because two of them can take turns all the time.
 func startsWait(before, t Task) bool {
-	if t.State != Waiting || !t.Wait.active() {
-		return false
-	}
-	return !before.Wait.active() || before.Wait.Lock != t.Wait.Lock || before.Wait.Reason.Kind != t.Wait.Reason.Kind
+	return t.State == Waiting && t.Wait.active() && !t.Wait.Since.Equal(before.Wait.Since)
 }
 
 func (p *plain) say(t Task, text func() shown) {
@@ -137,6 +136,9 @@ func (p *plain) Resume() {
 		_, _ = io.WriteString(p.dev.err, strings.Repeat(" ", cols)+"\r")
 	}
 	p.fixes = p.fixes[:last]
+	if p.asking {
+		p.writeQuestion()
+	}
 }
 
 func (p *plain) Repair() string { return "" }

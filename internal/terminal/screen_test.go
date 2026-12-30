@@ -23,7 +23,6 @@ func calls(t *testing.T) map[string]func(Screen) {
 	return map[string]func(Screen){
 		"Start":       func(s Screen) { s.Start([]string{"a", "b"}) },
 		"Update":      func(s Screen) { s.Update(parallel(running("a", Named))) },
-		"Print":       func(s Screen) { s.PrintText(Stdout, "a", outside("line")) },
 		"PrintText":   func(s Screen) { s.PrintText(Stdout, "a", diagnostic.Outside("line")) },
 		"Help":        func(s Screen) { s.Help(outside("line")) },
 		"Version":     func(s Screen) { s.Version("dale") },
@@ -31,7 +30,7 @@ func calls(t *testing.T) map[string]func(Screen) {
 		"Note":        func(s Screen) { s.Note(outside("note")) },
 		"Error":       func(s Screen) { s.Error(outside("error: bad")) },
 		"TaskError":   func(s Screen) { s.TaskError("a", outside("error: bad")) },
-		"Handled":     func(s Screen) { s.Handled("a", 0) },
+		"Handled":     func(s Screen) { s.Handled("a", 0, 0) },
 		"Handling":    func(s Screen) { s.Handling("a", 0) },
 		"Waiting":     func(s Screen) { s.Waiting("a") },
 		"CanAsk":      func(s Screen) { s.CanAsk() },

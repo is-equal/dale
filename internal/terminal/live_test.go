@@ -227,6 +227,22 @@ func TestQuestionHoldsTheOtherLinesUntilTheAnswer(t *testing.T) {
 	r.term.checkRestored()
 }
 
+func TestAQuestionComesBackAfterACtrlZ(t *testing.T) {
+	r := startLive(t, 80, "clean")
+	r.Update(running("clean", Hidden))
+	person, answer, _ := ask(t.Context(), r)
+	r.Suspend()
+	_, _ = r.term.Write([]byte("^Z\r\n[1]+ Stopped\r\n$ fg\r\n"))
+	r.Resume()
+	expectInOrder(t, r.after(0), "$ fg", "Delete /cache? [y/N]")
+	_, _ = person.Write([]byte("\n"))
+	if got := <-answer; got != "y" {
+		t.Errorf("the answer is %q", got)
+	}
+	r.Close()
+	r.term.checkRestored()
+}
+
 func TestTheSecondQuestionDoesNotAppearAfterACtrlCInTheFirst(t *testing.T) {
 	r := startLive(t, 80, "a", "b")
 	ctx, interrupt := context.WithCancel(t.Context())
@@ -360,23 +376,6 @@ func TestQuestionStartsOnACleanLineAfterAProgram(t *testing.T) {
 	expectNone(t, text, "two", "three")
 	r.Resume()
 	r.Close()
-}
-
-func TestEachItemOfADirectRunIsAnnouncedOnce(t *testing.T) {
-	r := startLive(t, 80, "build-web")
-	for i, item := range []string{"site", " admin"} {
-		task := running("build-web", Direct)
-		task.Item = Item{Text: valued(item), Number: i + 1, Total: 2}
-		r.Update(task)
-		r.Update(task)
-	}
-	r.Update(ended("build-web", Done))
-	r.Close()
-	text := r.term.text()
-	expectInOrder(t, text, "▸ site 1 of 2", `▸ " admin" 2 of 2`)
-	if strings.Count(text, "▸") != 2 {
-		t.Errorf("an item is there twice:\n%s", text)
-	}
 }
 
 func TestLineOfAnItemComesBeforeAPrintAndNotInAParallelTask(t *testing.T) {

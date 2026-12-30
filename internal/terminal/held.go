@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -12,8 +13,17 @@ const shownAgain = 50
 // part is an output or an error of a parallel task. It waits for Close, because the lines of the other
 // tasks would hide it.
 type part struct {
-	lines  []chunk
-	isCopy bool // the whole output is already above
+	lines   []chunk
+	isError bool
+	isCopy  bool // the whole output is already above
+}
+
+// titled gives the lines of a part. An error needs the name of its task if no output with a title is before it.
+func (c *common) titled(task string, p part, isFirst bool) []chunk {
+	if !p.isError || !isFirst {
+		return p.lines
+	}
+	return append([]chunk{c.note(func() shown { return "From " + c.name(task) })}, p.lines...)
 }
 
 // holdOutput keeps the end of an output. The caller holds the lock.
@@ -46,11 +56,7 @@ func (c *common) TaskError(task string, text diagnostic.Text) {
 		c.addError(text)
 		return
 	}
-	var lines []chunk
-	if len(c.held[task]) == 0 {
-		lines = append(lines, c.note(func() shown { return "From " + c.name(task) }))
-	}
-	c.held[task] = append(c.held[task], part{lines: append(lines, c.errorNote(text))})
+	c.held[task] = append(c.held[task], part{lines: []chunk{c.errorNote(text)}, isError: true})
 }
 
 func (c *common) Waiting(task string) int {
@@ -62,29 +68,35 @@ func (c *common) Waiting(task string) int {
 func (c *common) Handling(task string, from int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	parts := c.held[task][from:]
-	for i, p := range parts {
-		if p.isCopy {
+	var outputs []part
+	isFirst := true
+	for _, p := range c.held[task][from:] {
+		if !p.isCopy {
+			c.writer.put(append([]chunk{gapLine}, c.titled(task, p, isFirst)...))
+			isFirst = false
+		}
+		if p.isError {
 			continue
 		}
-		c.writer.put(append([]chunk{gapLine}, p.lines...))
 		asCopy(p.lines)
-		parts[i].isCopy = true
+		p.isCopy = true
+		outputs = append(outputs, p)
 	}
+	c.held[task] = append(c.held[task][:from], outputs...)
 }
 
-func (c *common) Handled(task string, from int) {
+func (c *common) Handled(task string, from, to int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.held[task] = c.held[task][:from]
+	c.held[task] = slices.Delete(c.held[task], from, to)
 }
 
 // addHeld shows the failures one after the other, in the order of the file.
 func (c *common) addHeld() {
 	for _, t := range c.plan.tasks {
-		for _, p := range c.held[t.Name] {
+		for i, p := range c.held[t.Name] {
 			c.add(gapLine)
-			c.add(p.lines...)
+			c.add(c.titled(t.Name, p, i == 0)...)
 		}
 	}
 }

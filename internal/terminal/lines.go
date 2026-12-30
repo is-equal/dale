@@ -107,7 +107,7 @@ func withoutCodes(line string) string {
 	var out strings.Builder
 	mark := ""
 	for len(line) > 0 {
-		seq, _, n, _ := ansi.DecodeSequence(line, ansi.NormalState, nil)
+		seq, n, _ := nextSign(line, ansi.NormalState)
 		line = line[n:]
 		if isOpen(seq) {
 			mark = "…"
@@ -149,23 +149,23 @@ func cleanLine(line diagnostic.Text) diagnostic.Text {
 	colored, linked := false, false
 	start := 0 // of what goes on without a change
 	for at := 0; at < len(s); {
-		seq, _, n, next := ansi.DecodeSequence(s[at:], state, nil)
+		seq, n, next := nextSign(s[at:], state)
 		state = next
 		stays := false
 		switch {
 		// The text comes first, because the patterns are slow and most of a line is text.
 		case seq == "\t" || seq == "\r" || !hasControl(seq):
 			stays = true
-		case colorCode.MatchString(seq):
+		case colorCode().MatchString(seq):
 			colored, stays = true, true
-		case linkCode.MatchString(seq):
+		case linkCode().MatchString(seq):
 			linked, stays = true, true
 		}
 		if !stays || !utf8.ValidString(seq) {
 			kept = append(kept, line.Slice(start, at))
 			start = at + n
 		}
-		if stays && !utf8.ValidString(seq) {
+		if !utf8.ValidString(seq) && (stays || n == 1) {
 			kept = append(kept, line.Slice(at, at+n).Instead(strings.ToValidUTF8(seq, "\uFFFD")))
 		}
 		at += n
@@ -178,6 +178,16 @@ func cleanLine(line diagnostic.Text) diagnostic.Text {
 		kept = append(kept, diagnostic.Outside(ansi.ResetStyle))
 	}
 	return diagnostic.Concat(kept...)
+}
+
+// nextSign gives the first letter or code of a text. A single byte from 0x80 to 0x9f is a sign alone and not the start of
+// a code, because it is almost always a letter of an old encoding, and a code takes the rest of the line with it.
+func nextSign(text string, state byte) (seq string, size int, next byte) {
+	if state == ansi.NormalState && text[0] >= 0x80 && text[0] <= 0x9f {
+		return text[:1], 1, state
+	}
+	seq, _, size, next = ansi.DecodeSequence(text, state, nil)
+	return seq, size, next
 }
 
 // hasControl also finds a single byte from 0x80 to 0x9f, because some terminals read it as a

@@ -72,7 +72,9 @@ type common struct {
 	plan     plan
 	held     map[string][]part // of each parallel task, until Close
 	headed   map[string]Item   // the last item with a header, for each task that has one
-	labels   []string          // in the order in which they appeared, for the width and the color
+	labels   []string          // in the order in which they appeared, for the color
+	width    int               // of the longest label, as long as dale knows widthFor secrets
+	widthFor int
 	queue    []chunk
 	queued   int
 	open     bool // the last line has text
@@ -80,6 +82,7 @@ type common struct {
 	itemized bool // the line of an item appeared
 	unended  bool // the last byte of a direct program in the error output is not the end of a line
 	asking   bool
+	question string // the one on the screen, while asking
 	closed   bool
 	answered *sync.Cond
 	failed   error         // the first error of a write that stops the work
@@ -296,6 +299,9 @@ func (c *common) write(before, after string) {
 			}
 			if line.isCopy {
 				text.WriteString("  ")
+				if c.dev.gitHub {
+					row = withoutCommands(row)
+				}
 			}
 			text.WriteString(string(c.onDevice(line.stream, shown(row))) + "\n")
 		}
@@ -349,6 +355,7 @@ func (c *common) register(label string) int {
 		return i
 	}
 	c.labels = append(c.labels, label)
+	c.width = max(c.width, widthOf(c.name(label)))
 	return len(c.labels) - 1
 }
 
@@ -360,21 +367,18 @@ func (c *common) name(task string) shown {
 	return c.secrets.show(diagnostic.Outside(task))
 }
 
-// isGitHubCommand is true for a line such as ::error file=a.js::text. GitHub Actions reads it only at the start of a
-// line, and ::add-mask:: hides a secret there.
-func isGitHubCommand(line string) bool {
-	return strings.HasPrefix(strings.TrimLeft(line, " \t"), "::")
-}
-
 func (c *common) prefix(names look, line chunk) string {
 	if line.label == "" {
 		return ""
 	}
-	i, width := c.register(line.label), 0
-	for _, label := range c.labels {
-		width = max(width, ansi.StringWidth(string(c.name(label))))
+	i := c.register(line.label)
+	if known := c.secrets.count(); known != c.widthFor { // the new one can hide a part of a label
+		c.width, c.widthFor = 0, known
+		for _, label := range c.labels {
+			c.width = max(c.width, widthOf(c.name(label)))
+		}
 	}
-	text := lipgloss.PlaceHorizontal(width, lipgloss.Left, string(c.name(line.label))) + " | "
+	text := lipgloss.PlaceHorizontal(c.width, lipgloss.Left, string(c.name(line.label))) + " | "
 	if line.stream == Stdout && !c.dev.outTerminal {
 		return text
 	}
@@ -431,7 +435,8 @@ func (c *common) ask(ctx context.Context, question diagnostic.Text, before, afte
 	// A key from before the question would answer it.
 	c.dev.dropKeys()
 	// Each value is cut, and not the line, because the words after a value also say what the person approves.
-	_, _ = io.WriteString(c.dev.err, string(c.secrets.showWith(question, c.lookOf(0).short)))
+	c.question = string(c.secrets.showWith(question, c.lookOf(0).short))
+	c.writeQuestion()
 	c.mu.Unlock()
 
 	answer, err := readLine(ctx, c.dev.in)
@@ -447,6 +452,9 @@ func (c *common) ask(ctx context.Context, question diagnostic.Text, before, afte
 	c.answered.Broadcast()
 	return answer, err
 }
+
+// writeQuestion goes on after a Ctrl-Z too, because the shell wrote over the question.
+func (c *common) writeQuestion() { _, _ = io.WriteString(c.dev.err, c.question) }
 
 // readLine takes one byte at a time, because the rest of the input is for the next program.
 func readLine(ctx context.Context, in io.Reader) (string, error) {

@@ -49,7 +49,7 @@ func TestATextThatDaleKeepsHidesASecretThatItLearnsBeforeItWritesTheText(t *test
 		}, "it is ***"},
 		"a failure that the file handles": {func(r *plainRun) func() {
 			write(r, "a", Hidden, line).Close(true)
-			return func() { r.Handling("a", 0); r.Handled("a", 0) }
+			return func() { r.Handling("a", 0); r.Handled("a", 0, 1) }
 		}, "it is ***"},
 		"a failure whose on error fails": {func(r *plainRun) func() {
 			write(r, "a", Hidden, line).Close(true)

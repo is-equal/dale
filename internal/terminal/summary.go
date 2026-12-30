@@ -52,20 +52,24 @@ func returnedText(t Task) shown {
 	return ", returned at line " + shown(strconv.Itoa(t.ReturnedAt))
 }
 
-// ignoredText names the first two failures, because a loop can ignore many.
-func (l look) ignoredText(ignored []Failure) shown {
-	if len(ignored) == 0 {
+func (l look) failuresText(t Task) shown {
+	return l.namedFailures(t.Handled, "handled") + l.namedFailures(t.Ignored, "ignored")
+}
+
+// namedFailures names the first two failures, because a loop can have many.
+func (l look) namedFailures(failures []Failure, what shown) shown {
+	if len(failures) == 0 {
 		return ""
 	}
 	var names []shown
-	for _, one := range ignored[:min(len(ignored), 2)] {
+	for _, one := range failures[:min(len(failures), 2)] {
 		names = append(names, l.failure(one))
 	}
-	count := shown("1 failure")
-	if len(ignored) > 1 {
-		count = shown(strconv.Itoa(len(ignored))) + " failures"
+	count := shown("1 failure ")
+	if len(failures) > 1 {
+		count = shown(strconv.Itoa(len(failures))) + " failures "
 	}
-	return ", " + count + " ignored: " + joined(names, ", ")
+	return ", " + count + what + ": " + joined(names, ", ")
 }
 
 // maxReason is the most columns of a value in the reason of a skipped step.
@@ -92,10 +96,10 @@ func (l look) skippedText(s SkippedSteps, room int) shown {
 	return l.cut(count+label+" is "+l.reason(s.Value)+", not "+l.reason(s.Wanted), room)
 }
 
-// tailText is the time and the wait of a task that ran, or the cause of one that did not.
+// tailText is the time and the wait of a task that ran, or the cause of one that did not, such as a task whose need failed.
 func (l look) tailText(t Task, end time.Time) shown {
 	cause := l.secrets.show(t.Cause)
-	if t.State == Skipped || t.State == Waiting {
+	if t.State == Skipped || t.State == Waiting || t.State == Failed && t.Start.IsZero() {
 		return cause
 	}
 	var parts []shown
@@ -133,7 +137,7 @@ func (l look) plainSummary(p plan) []shown {
 	}
 	var rows [][]shown
 	for _, t := range p.tasks {
-		state := shown(t.State.String()) + returnedText(t) + l.ignoredText(t.Ignored) + l.skippedText(t.SkippedSteps, math.MaxInt)
+		state := shown(t.State.String()) + returnedText(t) + l.failuresText(t) + l.skippedText(t.SkippedSteps, math.MaxInt)
 		rows = append(rows, []shown{l.title(t), state, l.tailText(t, p.end)})
 	}
 	return trimmed(grid(rows, 3, 3, 0))
@@ -152,7 +156,7 @@ func (l look) summary(p plan) []shown {
 	room := l.cols - 1 - titles - 2 - 3 - tails
 	for _, t := range p.tasks {
 		title := l.mark(t.State) + " " + paint(l.bold, l.title(t))
-		state := paint(l.style(t.State), shown(t.State.String())) + returnedText(t) + l.ignoredText(t.Ignored)
+		state := paint(l.style(t.State), shown(t.State.String())) + returnedText(t) + l.failuresText(t)
 		state += l.skippedText(t.SkippedSteps, room-widthOf(state))
 		rows = append(rows, []shown{title, state, l.tailText(t, p.end)})
 	}

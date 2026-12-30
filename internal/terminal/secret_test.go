@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/schedule"
@@ -51,7 +52,8 @@ func everyWord(t *testing.T, start func(tasks ...string) (Screen, func() string)
 	failed := diagnostic.Make(diagnostic.CommandFailed, place, from, diagnostic.Count(1)).
 		WithCause(diagnostic.Say("<mark> is <value>\ncalled from <task>, at tasks.dale:1:11", mark, diagnostic.Quote(value), diagnostic.FromFile("e2e"))).
 		WithQuestion(diagnostic.Say("Question: Sends <value>", from)).WithNext(diagnostic.Say("run \"dale <task>\"", diagnostic.FromFile("e2e")))
-	r.TaskError(names[1], failed.Shown(strings.Repeat("\n", 11)+"  run ./one.sh 1 e } *"))
+	source := diagnostic.Source{Text: strings.Repeat("\n", 11) + "  run ./one.sh 1 e } *", Hide: func(d diagnostic.Problem) diagnostic.Problem { return d }}
+	r.TaskError(names[1], source.Show(failed))
 	two.State, two.End = Failed, noon.Add(time.Second)
 	r.Update(two)
 
@@ -68,7 +70,7 @@ func everyWord(t *testing.T, start func(tasks ...string) (Screen, func() string)
 	three.SkippedSteps.Add("PIN", diagnostic.Say("x<value>", from), diagnostic.FromFile("main"))
 	r.Update(three)
 	r.Note(diagnostic.Say("1 warning, <value>", from))
-	r.Error(diagnostic.New(diagnostic.SystemRefused, place, value, "read", "x").WithCause(diagnostic.Reason(syscall.EACCES)).Shown(""))
+	r.Error(diagnostic.New(diagnostic.SystemRefused, place, value, "read", "x").WithCause(diagnostic.Reason(syscall.EACCES)).Shown())
 	r.Update(Task{Name: names[3], Title: diagnostic.FromFile(names[3]), State: Skipped})
 	r.Close()
 	return seen()
@@ -145,15 +147,6 @@ func TestTheCodeOfAValueColorsTheTextOfTheFileThatFollows(t *testing.T) {
 		if got := r.out.String(); got != c.want {
 			t.Errorf("%q gives %q, want %q", c.code, got, c.want)
 		}
-	}
-}
-
-func TestAStringThatNobodyMarkedIsHiddenWhole(t *testing.T) {
-	r := startPlain("push")
-	r.Hide("e")
-	r.Note(outside("one note"))
-	if got := r.err.String(); got != "on*** not***\n" {
-		t.Errorf("there is %q", got)
 	}
 }
 
@@ -390,7 +383,7 @@ func TestTheCostOfALineDoesNotFollowTheNumberOfPieces(t *testing.T) {
 	for range 5000 {
 		output.WriteString("line " + word() + " of a log\n")
 	}
-	cost := func(count int) time.Duration {
+	mask := func(count int) func() {
 		lines := make([]string, count)
 		for i := range lines {
 			lines[i] = word()
@@ -398,20 +391,36 @@ func TestTheCostOfALineDoesNotFollowTheNumberOfPieces(t *testing.T) {
 		s := &secrets{}
 		s.add([]string{strings.Join(lines, "\n")})
 		s.all()
-		best := time.Hour
-		for range 5 {
-			began := time.Now()
+		return func() {
 			for line := range strings.Lines(output.String()) {
 				s.output(strings.TrimSuffix(line, "\n"))
 			}
-			best = min(best, time.Since(began))
 		}
-		return best
 	}
-	small, large := cost(500), cost(8000)
-	if large > 5*small {
+	if small, large := fastest(t, mask(500), mask(8000), 5); large > 5*small {
 		t.Errorf("with 500 lines in the secret the output takes %v, and with 8000 it takes %v", small, large)
 	}
+}
+
+// fastest gives the shortest processor time of each work. It counts no time of the clock, because other programs that
+// take the processors make the clock time of one work many times longer. The two take turns, because other programs can
+// slow down several turns in a row, and then only one of the works looks slow. While the large one takes more than this
+// many times the small one, it goes on for more turns, because more turns bring each time only nearer to the real one.
+// It stops after a while, because one turn of a work of the square can take a minute.
+func fastest(t *testing.T, small, large func(), times time.Duration) (smallTime, largeTime time.Duration) {
+	t.Helper()
+	const fewest, enough, while = 5, 15, 30 * time.Second
+	took := func(work func()) time.Duration {
+		began := cpuTime(t)
+		work()
+		return cpuTime(t) - began
+	}
+	began := time.Now()
+	smallTime, largeTime = took(small), took(large)
+	for turn := 1; (turn < fewest || largeTime > times*smallTime && turn < enough) && time.Since(began) < while; turn++ {
+		smallTime, largeTime = min(smallTime, took(small)), min(largeTime, took(large))
+	}
+	return smallTime, largeTime
 }
 
 // Each form that dale keeps of a secret costs at least its size.
@@ -453,26 +462,14 @@ func TestALineWithFourTimesTheCodesCostsAboutFourTimesTheWork(t *testing.T) {
 	s := &secrets{}
 	s.add([]string{"s3cret-tok3n"})
 	for _, code := range []string{`\x1b]`, `\x1bX`, `\x9d`, `\x1b[`, "\x1b]", "\x1b]8;", "\x1b[", "\u009d", "\x9d", "%25", "%", `\\`, `\u`, "&amp;", "&a", "+", "a", "73", "czNj"} {
-		cost := func(size int) time.Duration {
+		mask := func(size int) func() {
 			line := strings.Repeat(code, size/len(code))
-			best := time.Hour
-			for range 5 {
-				began := time.Now()
-				s.output(line)
-				best = min(best, time.Since(began))
-			}
-			return best
+			return func() { s.output(line) }
 		}
-		// The work of the square is 16 times in every try. Other programs of a busy computer do not slow down all of them.
-		var small, large time.Duration
-		for range 10 {
-			small, large = cost(10_000), cost(40_000)
-			if large <= 10*small {
-				break
-			}
-		}
-		if large > 10*small {
-			t.Errorf("%q: a line of 10 KB takes %v, and one of 40 KB takes %v", code, small, large)
+		// The work of the square is 16 times. Both lines are longer than 13,797 bytes, because below that size the
+		// package regexp reads keptCode with its backtracker, which is about two times faster for each byte.
+		if small, large := fastest(t, mask(16_000), mask(64_000), 10); large > 10*small {
+			t.Errorf("%q: a line of 16 KB takes %v, and one of 64 KB takes %v", code, small, large)
 		}
 	}
 }
@@ -488,11 +485,11 @@ func TestALongLineOfAnErrorIsCutAndSaysItsSize(t *testing.T) {
 		r := startPlain("push", "test")
 		r.Hide("s3cret-tok3n")
 		d := diagnostic.New(diagnostic.CommandFailed, diagnostic.Place{}, "act", "1").
-			Because("all is " + strings.Repeat("x", maxLine-12) + "s3cret-tok3n" + strings.Repeat("y", 500_000) + "\nfolder: here")
-		write(r, d.Shown(""))
+			WithCause(diagnostic.Outside("all is " + strings.Repeat("x", MaxLine-12) + "s3cret-tok3n" + strings.Repeat("y", 500_000) + "\nfolder: here"))
+		write(r, d.Shown())
 		r.Close()
 		text := r.err.String()
-		if len(text) > maxLine+500 {
+		if len(text) > MaxLine+500 {
 			t.Errorf("%s has %d bytes", name, len(text))
 		}
 		expectInOrder(t, text, "error: act failed with exit code 1", "Cause: all is xxx", "(cut, it has 502007 characters)", "folder: here")
@@ -500,16 +497,29 @@ func TestALongLineOfAnErrorIsCutAndSaysItsSize(t *testing.T) {
 	}
 }
 
+func TestALongLineIsCutByItsCharactersWhateverTheirWidthIs(t *testing.T) {
+	for name, sign := range map[string]string{"no width": "\u0301", "one column": "x", "two columns": "日"} {
+		r := startPlain("push")
+		r.Error(outside("a" + strings.Repeat(sign, MaxLine-1)))
+		r.Error(outside("b" + strings.Repeat(sign, 3*MaxLine)))
+		text := r.err.String()
+		whole, cut := "a"+strings.Repeat(sign, MaxLine-1)+"\n", "b"+strings.Repeat(sign, MaxLine-2)+"… (cut, it has 6001 characters)\n"
+		if text != whole+"\n"+cut {
+			t.Errorf("%s: there are %d characters, want %d", name, utf8.RuneCountInString(text), utf8.RuneCountInString(whole+"\n"+cut))
+		}
+	}
+}
+
 func TestALongValueInAQuestionIsCutAndTheWordsAroundItStay(t *testing.T) {
 	r := startPlain("clean")
 	r.dev.in, r.dev.asks = strings.NewReader("n\n"), true
 	r.Hide("s3cret-tok3n")
-	names := diagnostic.Outside("vol-1 " + strings.Repeat("x", maxLine-12) + "s3cret-tok3n" + strings.Repeat("y", 500_000))
+	names := diagnostic.Outside("vol-1 " + strings.Repeat("x", MaxLine-12) + "s3cret-tok3n" + strings.Repeat("y", 500_000))
 	if _, err := r.Ask(t.Context(), diagnostic.Say("Deletes <names> of production\nContinue? ", names)); err != nil {
 		t.Fatal(err)
 	}
 	text := r.err.String()
-	if len(text) > maxLine+500 {
+	if len(text) > MaxLine+500 {
 		t.Errorf("the question has %d bytes", len(text))
 	}
 	expectInOrder(t, text, "Deletes vol-1 xxx", "(cut, it has 501997 characters) of production\nContinue? ")

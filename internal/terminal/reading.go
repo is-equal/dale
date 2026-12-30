@@ -6,29 +6,30 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
 )
 
+// Most calls show no color of a program and have no secret, so only the first use compiles an expression.
 var (
-	colorCode = regexp.MustCompile(`^\x1b\[[0-9;:]*m$`)
-	linkCode  = regexp.MustCompile(`^\x1b\]8;[^\x00-\x1f\x7f-\x{9f}]*(\x07|\x1b\\)$`)
-	keptCode  = regexp.MustCompile(`\x1b\[[0-9;:]*m|\x1b\]8;[^\x00-\x1f\x7f-\x{9f}]*(\x07|\x1b\\)`)
+	colorCode = compiled(`^` + colorForm + `$`)
+	linkCode  = compiled(`^` + linkForm + `$`)
+	keptCode  = compiled(keptForm)
 	// quotedSign has what diagnostic.Quoted writes for a character that nobody sees, and quotedCode has the whole code
 	// that such a character begins: a color, a title and the short ones. The first part is a \ of the text.
-	quotedSign = regexp.MustCompile(quotedText + signInQuotes)
-	quotedCode = regexp.MustCompile(quotedText + quotedColor + `|` + quotedTitle + `(…|.*?\\(a|x9c|u009c|x1b\\\\))|` + quotedShort + `|` + signInQuotes)
+	quotedSign = compiled(quotedText + signInQuotes)
+	quotedCode = compiled(quotedText + quotedColor + `|` + quotedTitle + `(…|.*?\\(a|x9c|u009c|x1b\\\\))|` + quotedShort + `|` + signInQuotes)
 	// quotedOpen is quotedCode for the rest of a line that has no end of a title.
-	quotedOpen = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(quotedText + quotedColor + `|` + quotedTitle + `…|` + quotedShort + `|` + signInQuotes)
-	})
-	quotedText = `\\\\|` + keptCode.String() + `|`
+	quotedOpen = compiled(quotedText + quotedColor + `|` + quotedTitle + `…|` + quotedShort + `|` + signInQuotes)
 	quotedEnds = []string{`\a`, `\x9c`, `\u009c`, `\x1b\\`}
 )
 
 const (
+	colorForm    = `\x1b\[[0-9;:]*m`
+	linkForm     = `\x1b\]8;[^\x00-\x1f\x7f-\x{9f}]*(\x07|\x1b\\)`
+	keptForm     = colorForm + `|` + linkForm
+	quotedText   = `\\\\|` + keptForm + `|`
 	quotedColor  = `\\(x1b\[|x9b|u009b)[0-?]*[ -/]*[@-~]`
 	quotedTitle  = `\\(x1b[\]PX^_]|(x9|u009)[08def])`
 	quotedShort  = `\\x1b[ -/]*[0-~]`
@@ -112,7 +113,7 @@ func cleanReadings(line string) []reading {
 		all = append(all, without(line, signs(line, codes, false)), without(line, signs(line, codes, true)))
 	}
 	if strings.Contains(line, `\`) {
-		all = append(all, without(line, withoutText(line, matches(line, quotedSign))), without(line, withoutText(line, quotedCodes(line))))
+		all = append(all, without(line, withoutText(line, matches(line, quotedSign()))), without(line, withoutText(line, quotedCodes(line))))
 	}
 	return all
 }
@@ -122,7 +123,7 @@ func keptCodes(line string) []span {
 	if strings.IndexByte(line, '\x1b') < 0 {
 		return nil
 	}
-	return matches(line, keptCode)
+	return matches(line, keptCode())
 }
 
 func matches(line string, pattern *regexp.Regexp) []span {
@@ -141,7 +142,7 @@ func quotedCodes(line string) []span {
 		lastEnd = max(lastEnd, strings.LastIndex(line, end))
 	}
 	var places []span
-	for at, pattern := 0, quotedCode; ; {
+	for at, pattern := 0, quotedCode(); ; {
 		if at > lastEnd {
 			pattern = quotedOpen()
 		}

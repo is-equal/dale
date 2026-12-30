@@ -304,13 +304,8 @@ func (c *simulatedComputer) states() string {
 
 func (c *simulatedComputer) Read() (schedule.Snapshot, error) {
 	state := c.states()
-	m := schedule.Snapshot{Now: time.Now(), Total: simulatorSize.Memory, Free: freeAfter(c.free, state), Cores: simulatorSize.Cores}
-	for i, task := range simulatorTasks {
-		if state[i] == 'R' {
-			m.BusyCPU += float64(task.Cores)
-		}
-	}
-	return m, nil
+	// No other program runs, so the CPU is only the one of the tasks, which the gate knows.
+	return schedule.Snapshot{Now: time.Now(), Total: simulatorSize.Memory, Free: freeAfter(c.free, state), Cores: simulatorSize.Cores}, nil
 }
 
 func (c *simulatedComputer) Start(command process.Command, _ process.UnitID) (process.Running, error) {

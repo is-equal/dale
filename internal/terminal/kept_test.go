@@ -1,8 +1,10 @@
 package terminal
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -82,12 +84,31 @@ func TestOutputOnTheDiskIsPrivateHasNoSecretAndIsGoneAtTheEnd(t *testing.T) {
 		}
 		o.Close(failed)
 		expectEmpty(t, folder)
+		// The folder of the variables is not the one of dale for a process of SYSTEM on Windows.
+		if _, err := os.Lstat(file.Name()); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("the file is still in the folder of dale: %v", err)
+		}
 	}
 }
 
 func TestWithoutATemporaryFolderTheBeginningAndTheEndStayAndDaleSaysIt(t *testing.T) {
-	temporary(t, filepath.Join(t.TempDir(), "missing"))
+	missing := filepath.Join(t.TempDir(), "missing")
+	temporary(t, missing)
+	if got := os.TempDir(); got != missing {
+		// GetTempPath2 gives C:\Windows\SystemTemp to a process of SYSTEM and reads no variable, so the folder of
+		// dale is there: https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-gettemppath2w
+		t.Skipf("the system gives the temporary folder %s and not the one of the variables", got)
+	}
 	r, o := startHidden("build")
+	all := numbered(o, 5*maxKept)
+	o.Close(true)
+	expectBeginningAndEnd(t, r.err.String(), all)
+}
+
+func TestFirstTemporaryFileThatFailsLeavesTheBeginningAndTheEndAndDaleSaysIt(t *testing.T) {
+	r, o := startHidden("build")
+	// A file that refuses the first write fails as a temporary folder that is missing, on each system.
+	o.kept.file = readOnly(t, nil)
 	all := numbered(o, 5*maxKept)
 	o.Close(true)
 	expectBeginningAndEnd(t, r.err.String(), all)
@@ -106,20 +127,26 @@ func TestDiskThatFailsLaterLeavesTheBeginningAndTheEndAndDaleSaysIt(t *testing.T
 // full disk.
 func refusesWrites(t *testing.T, k *kept) *os.File {
 	t.Helper()
-	copied := filepath.Join(t.TempDir(), "copy")
 	content := make([]byte, k.saved)
 	if _, err := k.file.ReadAt(content, 0); err != nil {
 		t.Fatal(err)
 	}
+	k.close()
+	return readOnly(t, content)
+}
+
+// readOnly gives a file with this content that dale can only read.
+func readOnly(t *testing.T, content []byte) *os.File {
+	t.Helper()
+	copied := filepath.Join(t.TempDir(), "copy")
 	if err := os.WriteFile(copied, content, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	k.close()
-	readOnly, err := os.Open(copied)
+	file, err := os.Open(copied)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return readOnly
+	return file
 }
 
 func expectBeginningAndEnd(t *testing.T, shown, all string) {

@@ -78,18 +78,6 @@ func TestUnfinishedSecretWithASignNeverShowsInTheLiveArea(t *testing.T) {
 	expectNone(t, r.term.bytes(), "Zq7x", "p2wVn")
 }
 
-func TestEachLineOfASecretIsHidden(t *testing.T) {
-	r := startPlain("push")
-	r.Hide("BEGIN KEY\nMIIEvQ==\nEND KEY\n")
-	o := r.Program(Program{Task: "push", Name: outside("cat"), Kind: Named})
-	o.Write(Stdout, []byte("BEGIN KEY\r\nMIIEvQ==\r\nEND KEY"))
-	o.Close(true)
-	r.PrintText(Stdout, "", outside("key MIIEvQ=="))
-	r.Error(outside(`error: key is "BEGIN KEY\nMIIEvQ==\nEND KEY"`))
-	r.Close()
-	expectNone(t, r.out.String()+r.err.String(), "KEY", "MII")
-}
-
 func TestSecretInALineWithoutAnEndIsHidden(t *testing.T) {
 	r := startPlain("push")
 	r.Hide("SECRETVALUE")
@@ -179,11 +167,20 @@ func FuzzLineHasNoCodeThatMovesTheCursor(f *testing.F) {
 		for rest := line; len(rest) > 0; {
 			seq, _, n, next := ansi.DecodeSequence(rest, state, nil)
 			rest, state = rest[n:], next
-			if seq != "\t" && seq != "\r" && hasControl(seq) && !colorCode.MatchString(seq) && !linkCode.MatchString(seq) {
+			if seq != "\t" && seq != "\r" && hasControl(seq) && !colorCode().MatchString(seq) && !linkCode().MatchString(seq) {
 				t.Fatalf("%q keeps the code %q", text, seq)
 			}
 		}
 	})
+}
+
+func TestAByteOfAnOldEncodingDoesNotTakeTheRestOfItsLine(t *testing.T) {
+	for b := 0x80; b <= 0x9f; b++ {
+		text := "a" + string([]byte{byte(b)}) + "b stays 1A"
+		if got, want := cleanLine(outside(text)).Raw(), "a\uFFFDb stays 1A"; got != want {
+			t.Errorf("%q gives %q, want %q", text, got, want)
+		}
+	}
 }
 
 // through gives what appears of the output of a program that writes it in parts of this size.

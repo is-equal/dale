@@ -189,7 +189,9 @@ func (l *live) Resume() {
 	}
 	l.fixKeys()
 	l.clean()
-	if !l.asking {
+	if l.asking {
+		l.writeQuestion()
+	} else {
 		l.take()
 	}
 }

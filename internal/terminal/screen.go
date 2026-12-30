@@ -52,13 +52,13 @@ type Screen interface {
 	// the output of its programs that failed.
 	TaskError(task string, text diagnostic.Text)
 	// Waiting counts the outputs and the errors of a parallel task that wait for Close. Take it before a step, to tell
-	// Handling and Handled where the failure of that step begins.
+	// Handling and Handled where the failure of that step begins, and after Handling, to know where it ends.
 	Waiting(task string) int
-	// Handling shows now what waits of a failure, because the file says next what to do with it. A copy stays for the end,
-	// beside the error, if the task does not go on.
+	// Handling shows now what waits of a failure, because the file says next what to do with it. A copy of each output
+	// stays for the end, beside the error, if the task does not go on.
 	Handling(task string, from int)
-	// Handled says that the task goes on after that failure, so the end does not show it.
-	Handled(task string, from int)
+	// Handled says that no error at the end needs that failure, so the end does not show it.
+	Handled(task string, from, to int)
 	// CanAsk tells whether a person can see a question and type. If not, Ask gives ErrNoTerminal.
 	CanAsk() bool
 	// Ask waits for the answer of the person. The lines of the programs wait too.
