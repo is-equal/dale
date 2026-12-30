@@ -7,10 +7,13 @@ import (
 
 func TestTheSameTaskWithTwoSecretsHasTwoResults(t *testing.T) {
 	s := newStage(t, `
+first = "first-site"
+other = "other-site"
+
 task release {
   needs parallel {
-    deploy site="first-site"
-    deploy site="other-site"
+    deploy site=${first}
+    deploy site=${other}
   }
 }
 

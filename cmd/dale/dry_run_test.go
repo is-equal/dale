@@ -1,6 +1,9 @@
 package main
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -100,9 +103,8 @@ task build {
        act send
 `, "deploy", "--target=production")
 	s.expectPlan(`
-  At the same time
-    1  lint area=web   skipped
-    2  build   skipped
+  1  lint area=web   skipped
+  2  build   skipped
   3  deploy target=staging
 `, "deploy", "--target=staging")
 }
@@ -128,6 +130,7 @@ function enter {
 `, "TOKEN="+token)
 	s.expectPlan(`
   1  login
+       env REMOTE = "https://${TOKEN}@git.example"
        found = run act id
        act show https://${TOKEN}@git.example ${password}   stdin TOKEN
        function enter key=${key}
@@ -172,12 +175,6 @@ The real run needs a secret that is missing or empty: TOKEN
 	output, order := s.perform(2, nil, "release")
 	expectText(t, output, "needs the environment variable TOKEN")
 	expectOrder(t, order)
-}
-
-func TestADryRunStillDemandsAMissingVariableThatIsNoSecret(t *testing.T) {
-	s := newStage(t, "task a {\n  env TOKEN: secret\n  env AREA: text\n  run act ${TOKEN} ${AREA}\n}\n")
-	output, _ := s.perform(2, nil, "a", "--dry-run")
-	expectText(t, output, "a needs the environment variable AREA")
 }
 
 func TestADryRunTellsTheCallsOfATaskApartWithoutTheirSecrets(t *testing.T) {
@@ -271,7 +268,7 @@ task rotate {
 	}
 }
 
-func TestADryRunSaysThatTheTaskGoesOnAfterAFailureThatShowsNoStep(t *testing.T) {
+func TestADryRunSaysThatTheTaskGoesOnAfterAFailure(t *testing.T) {
 	s := newStage(t, `
 task a {
   run act print {
@@ -301,7 +298,7 @@ function stop {
 	s.expectPlan(`
   1  a
        act print   continues if it fails
-       act step
+       act step   continues if it fails
          on error
            act clean
        function stop
@@ -371,6 +368,7 @@ function push {
          if tag is "v1"
            return
          else if tag is "v2"
+           place = "new"
            act two
          else
            act other
@@ -450,4 +448,445 @@ task shared {
   6  all
        act all
 `, "all")
+}
+
+func TestADryRunShowsTheStepsOfTheBlockOfACommandOutsideOfItsFolder(t *testing.T) {
+	s := newStage(t, `
+task a {
+  in "web" run act test {
+    on error {
+      run act clean
+    }
+    run act publish
+  }
+  in "web" run act pack {
+    run act send
+  }
+  in "web" run act tidy {
+    on error {
+      run act report
+    }
+  }
+  in "web" run act alone {
+    timeout 1m
+  }
+  in "web" {
+    run act inside {
+      run act too
+    }
+  }
+  tag = in "web" run act tag {
+    on error {
+      run act undo
+      tag = "dev"
+    }
+  }
+  env TAG = in "web" run act ${tag}
+}
+`)
+	s.expectPlan(`
+  1  a
+       act test   in "web"   continues if it fails
+         act publish
+         on error
+           act clean
+       act pack   in "web"
+         act send
+       act tidy   in "web"   continues if it fails
+         on error
+           act report
+       in "web"
+         act alone
+       in "web"
+         act inside
+           act too
+       tag = run act tag   in "web"   continues if it fails
+         on error
+           act undo
+           tag = "dev"
+       in "web"
+         env TAG = run act ${tag}
+`, "a")
+}
+
+// The lines below each of these steps are a question and a program. A call without a person asks for one if the plan says
+// that it asks, and never if the plan does not show the question.
+func TestADryRunEndsWhereTheCallSurelyEndsAndKnowsTheSameQuestions(t *testing.T) {
+	const asks, mayAsk = "  asks \"Go?\"\n  act push\n", "  may ask \"Go?\"\n  act push\n"
+	for name, one := range map[string]struct{ steps, want string }{
+		"a call":                                        {"run always\n", "  function always\n    fail \"no\"\n"},
+		"the block of the call":                         {"run always {\nconfirm \"Never?\"\nrun act never\n}\n", "  function always\n    fail \"no\"\n"},
+		"an on error that goes on":                      {"run always {\non error {\nrun act clean\n}\nrun act never\n}\n", "  function always   continues if it fails\n    fail \"no\"\n    on error\n      act clean\n" + asks},
+		"an on error that only prints":                  {"run always {\non error {\nprint \"x\"\n}\n}\n", "  function always   continues if it fails\n    fail \"no\"\n" + asks},
+		"an on error that fails":                        {"run always {\non error {\nfail \"sure\"\n}\n}\n", "  function always\n    fail \"no\"\n    on error\n      fail \"sure\"\n"},
+		"an on error that returns":                      {"run always {\non error {\nreturn\n}\n}\n", "  function always\n    fail \"no\"\n    on error\n      return\n"},
+		"an on error that can fail":                     {"run act a {\non error {\nif tag is \"v1\" {\nfail \"no\"\n}\n}\n}\n", "  act a   continues if it fails\n    on error\n      if tag is \"v1\"\n        fail \"no\"\n" + asks},
+		"an on error of a program that returns":         {"run act a {\non error {\nreturn\n}\n}\n", "  act a\n    on error\n      return\n" + mayAsk},
+		"both blocks of a program end":                  {"run act a {\non error {\nreturn\n}\nrun always\n}\n", "  act a\n    function always\n      fail \"no\"\n    on error\n      return\n"},
+		"the block of a program ends":                   {"run act a {\nrun always\n}\n", "  act a\n    function always\n      fail \"no\"\n"},
+		"one block of a program ends":                   {"run act a {\non error {\nrun act clean\n}\nrun always\n}\n", "  act a   continues if it fails\n    function always\n      fail \"no\"\n    on error\n      act clean\n" + asks},
+		"an in":                                         {"in \"web\" {\nrun act build\nreturn\n}\n", "  in \"web\"\n    act build\n"},
+		"a call in an in":                               {"in \"web\" {\nrun always\nrun act never\n}\n", "  in \"web\"\n    function always\n      fail \"no\"\n"},
+		"an if that the run answers":                    {"if tag is \"v1\" {\nrun always\n}\n", "  if tag is \"v1\"\n    function always\n      fail \"no\"\n" + asks},
+		"an if with a return":                           {"if tag is \"v1\" {\nreturn\n}\n", "  if tag is \"v1\"\n    return\n" + mayAsk},
+		"each side of an if":                            {"if tag is \"v1\" {\nreturn\n} else if tag is \"v2\" {\nrun always\n} else {\nfail \"no\"\n}\n", "  if tag is \"v1\"\n    return\n  else if tag is \"v2\"\n    function always\n      fail \"no\"\n  else\n    fail \"no\"\n"},
+		"each side but the last":                        {"if tag is \"v1\" {\nreturn\n} else if tag is \"v2\" {\nfail \"no\"\n}\n", "  if tag is \"v1\"\n    return\n  else if tag is \"v2\"\n    fail \"no\"\n" + mayAsk},
+		"an if with an answer":                          {"if @system is windows or @system is not windows {\nrun always\n}\n", "  function always\n    fail \"no\"\n"},
+		"a for with no item":                            {"for x in [] {\nconfirm \"Never ${x}?\"\n}\n", asks},
+		"a for with two items":                          {"for x in [\"a\", \"b\"] {\nrun always\n}\n", "  for x in [\"a\", \"b\"]\n    function always\n      fail \"no\"\n"},
+		"a for with a return":                           {"for x in [\"a\", \"b\"] {\nrun act ${x}\nreturn\n}\n", "  for x in [\"a\", \"b\"]\n    act ${x}\n    return\n"},
+		"a for that asks about the item":                {"for x in [\"a\", \"b\"] {\nif x is \"b\" {\nreturn\n}\n}\n", "  for x in [\"a\", \"b\"]\n    if x is \"b\"\n      return\n"},
+		"a for that asks, and no item says yes":         {"for x in [\"a\", \"b\"] {\nif x is \"c\" {\nreturn\n}\n}\n", asks},
+		"a for in a for":                                {"for x in [\"a\"] {\nfor y in [\"b\"] {\nrun always\n}\n}\n", "  for x in [\"a\"]\n    for y in [\"b\"]\n      function always\n        fail \"no\"\n"},
+		"a for over a list of the run":                  {"for x in text tag lines {\nrun always\n}\n", "  for x in text tag lines\n    function always\n      fail \"no\"\n" + asks},
+		"an on exit":                                    {"on exit {\nrun always\nrun act never\n}\n", "  on exit\n    function always\n      fail \"no\"\n" + asks},
+		"a check":                                       {"check always {\ntimeout 1s\n}\n", "  check always   up to 1s\n    fail \"no\"\n"},
+		"a check with an on error":                      {"check always {\ntimeout 1s\non error {\nrun act clean\n}\n}\n", "  check always   up to 1s   continues if it fails\n    fail \"no\"\n    on error\n      act clean\n" + asks},
+		"a value":                                       {"found = run deeper\nprint found\n", "  found = run deeper\n    function always\n      fail \"no\"\n"},
+		"a function that handles it":                    {"run handles\n", "  function handles\n    function always   continues if it fails\n      fail \"no\"\n    act end\n" + asks},
+		"a function that can return":                    {"run stops mode=loose\n", "  function stops mode=loose\n    found = run act version\n    if found is \"v1\" and mode is loose\n      return\n    fail \"no\"\n" + asks},
+		"a function that cannot return with this value": {"run stops mode=strict\n", "  function stops mode=strict\n    found = run act version\n    fail \"no\"\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, "task a {\ntag = run act version\nprint tag\n"+one.steps+`confirm "Go?"
+run act push
+}
+
+function always {
+  fail "no"
+}
+
+function deeper {
+  run always
+  return "x"
+}
+
+function handles {
+  run always {
+    on error {
+      print "goes on"
+    }
+  }
+  run act end
+}
+
+function stops {
+  param mode: strict or loose
+  found = run act version
+  if found is "v1" and mode is loose {
+    return
+  }
+  fail "no"
+}
+`)
+			if err := os.Mkdir(filepath.Join(s.folder, "web"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			output, _ := s.perform(0, nil, "a", "--dry-run")
+			plan, _, _ := strings.Cut(output, "\n\nNothing was run.")
+			_, plan, _ = strings.Cut(plan, "tag = run act version\n")
+			want := strings.TrimSuffix(strings.ReplaceAll("\n"+one.want, "\n  ", "\n       "), "\n")
+			if "\n"+plan != want {
+				t.Errorf("got\n%s\nwant%s", plan, want)
+			}
+			c := s.start("a")
+			s.answer(c, map[string]func(*running){"version": gives(0, "v3\n"), "a": gives(0, ""), "b": gives(0, ""), "build": gives(0, ""), "clean": gives(0, ""), "end": gives(0, ""), "push": gives(0, "")})
+			said := c.out.String() + c.errs.String()
+			asks, isSure, canAsk := strings.Contains(said, "needs a person"), strings.Contains(plan, " asks \"Go?\""), strings.Contains(plan, " ask")
+			if isSure && !asks || asks && !canAsk {
+				t.Errorf("the call asks: %v, and the plan is\n%s\n%s", asks, plan, said)
+			}
+		})
+	}
+}
+
+func TestADryRunSkipsATaskBelowALineThatSurelyEndsItsCaller(t *testing.T) {
+	const file = `
+task a {
+  VALUE
+  needs parallel {
+    build
+    lint
+  }
+  run act push
+}
+
+task build {
+  run act build
+}
+
+task lint {
+  run act lint
+}
+
+function always {
+  fail "no"
+}
+
+function deeper {
+  run always
+  return "x"
+}
+`
+	newStage(t, strings.Replace(file, "VALUE", "tag = run deeper\n  print tag", 1)).expectPlan(`
+  1  build   skipped
+  2  lint   skipped
+  3  a
+       tag = run deeper
+         function always
+           fail "no"
+`, "a")
+	newStage(t, strings.Replace(file, "VALUE", "tag = run act version\n  if tag is \"v1\" {\n    fail \"no\"\n  }", 1)).expectPlan(`
+  At the same time
+    1  build
+         act build
+    2  lint
+         act lint
+  3  a
+       tag = run act version
+       if tag is "v1"
+         fail "no"
+       needs build, lint
+       act push
+`, "a")
+	// Another task still reaches one of them. In a parallel it runs also after the failure of a (docs/language.md 3.4).
+	all := "\ntask all {\n  needs parallel {\n    a\n    other\n  }\n}\n\ntask other {\n  needs build\n  run act other\n}\n"
+	newStage(t, strings.Replace(file, "VALUE", "tag = run deeper\n  print tag", 1)+all).expectPlan(`
+  1  lint   skipped
+  At the same time
+    2  a
+         tag = run deeper
+           function always
+             fail "no"
+    3  build
+         act build
+    4  other, after 3
+         act other
+  5  all   fails because a fails
+`, "all")
+}
+
+func TestADryRunNamesNoWaitForATaskThatTheRunNeverWaitsFor(t *testing.T) {
+	newStage(t, "task all {\n  needs parallel {\n    lint\n    early\n  }\n}\ntask lint {\n  run act lint\n}\ntask early {\n  mode = \"off\"\n  if mode is \"off\" {\n    return\n  }\n  needs lint\n  needs hidden\n  run act early\n}\ntask hidden {\n  run act hidden\n}\n").expectPlan(`
+  At the same time
+    1  lint
+         act lint
+    2  hidden   skipped
+    3  early
+  4  all
+`, "all")
+	// x runs only after y, because the line of early that asks for it never runs.
+	newStage(t, "task all {\n  needs early\n  needs y\n  needs x\n}\ntask early {\n  mode = \"off\"\n  if mode is \"off\" {\n    return\n  }\n  needs x\n}\ntask x {\n  run act x\n}\ntask y {\n  run act y\n}\n").expectPlan(`
+  1  early
+  2  y
+       act y
+  3  x
+       act x
+  4  all
+`, "all")
+}
+
+// docs/language.md, section 3.4: a line above a needs runs before the needed tasks, so the task does not wait at its start.
+func TestADryRunNamesNoWaitAtTheStartOfATaskWithAStepAboveItsNeeds(t *testing.T) {
+	newStage(t, "task a {\n  needs parallel {\n    x\n    w\n  }\n}\ntask x {\n  p = run act prep\n  print p\n  needs z\n  run act x\n}\ntask w {\n  run act w\n}\ntask z {\n  run act z\n}\n").expectPlan(`
+  At the same time
+    1  z
+         act z
+    2  x
+         p = run act prep
+         needs z
+         act x
+    3  w
+         act w
+  4  a
+`, "a")
+}
+
+// docs/language.md, section 3.4: a line that runs above a needs counts also if the plan shows no line for it. A line that
+// only keeps a value that the plan knows does nothing before the needed tasks, so the task still waits at its start.
+// Section 4.2, steps in --dry-run, item 9: without the wait at the start, the line needs shows where the task waits.
+func TestADryRunNamesNoWaitAtTheStartOfATaskWhoseLineAboveItsNeedsRunsUnshown(t *testing.T) {
+	for name, one := range map[string]struct{ above, title, steps string }{
+		"a print":                          {"print \"hi\"\nkind = \"a\"\n", "2  x", "needs z\n         act a"},
+		"a print in a known if":            {"kind = \"a\"\nif kind is \"a\" {\nprint \"hi\"\n}\n", "2  x", "needs z\n         act a"},
+		"a known value":                    {"kind = \"a\"\n", "2  x, after 1", "act a"},
+		"a known value in a known if":      {"kind = \"a\"\nif kind is \"a\" {\nkind = \"b\"\n}\n", "2  x, after 1", "act b"},
+		"a question before the first task": {"kind = \"a\"\nconfirm \"Go?\"\n", "2  x, after 1   asks \"Go?\"", "act a"},
+		"a question about the disk":        {"kind = \"a\"\nif file \"f\" exists {\nkind = \"b\"\n}\n", "2  x", "if file \"f\" exists\n           kind = \"b\"\n         needs z\n         act ${kind}"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			file := "task a {\n  needs parallel {\n    x\n    w\n  }\n}\ntask x {\n" + one.above + "  needs z\n  run act ${kind}\n}\ntask w {\n  run act w\n}\ntask z {\n  run act z\n}\n"
+			newStage(t, file).expectPlan("\n  At the same time\n    1  z\n         act z\n    "+one.title+"\n         "+one.steps+"\n    3  w\n         act w\n  4  a\n", "a")
+		})
+	}
+}
+
+// docs/language.md, section 4.2, steps in --dry-run, item 9: the run starts the line of c below its needs only after b ends,
+// though no line of c above it appears. So the line needs shows the wait.
+func TestADryRunShowsTheWaitOfATaskWhoseLinesAboveItsNeedsDoNotAppear(t *testing.T) {
+	newStage(t, "task b {\n  run act b\n}\ntask c {\n  param v: text = \"q\"\n  w = \"${v}-x\"\n  print w\n  needs b\n  run act c ${w}\n}\ntask d {\n  run act d\n}\ntask par {\n  needs parallel {\n    c\n    d\n  }\n}\n").expectPlan(`
+  At the same time
+    1  b
+         act b
+    2  c v=q
+         needs b
+         act c q-x
+    3  d
+         act d
+  4  par
+`, "par")
+}
+
+// docs/language.md, section 4.2, steps in --dry-run, item 10: the parallel of a starts b and c together, so the first line of
+// c runs at the same time as b, though c waits for b below it. Only the needs of c starts nothing that runs already.
+func TestADryRunJoinsATaskWithTheOneThatItWaitsForBelowAStepIfBothStartTogether(t *testing.T) {
+	newStage(t, "task a {\n  needs parallel {\n    b\n    c\n  }\n}\ntask b {\n  run act b\n}\ntask c {\n  x = run act date\n  needs b\n  run act ${x}\n}\n").expectPlan(`
+  At the same time
+    1  b
+         act b
+    2  c
+         x = run act date
+         needs b
+         act ${x}
+  3  a
+`, "a")
+}
+
+// docs/language.md, sections 3.4 item 3 and 3.2 item 4: a task that surely fails stops the task that needs it, so no line
+// below that needs runs, and nobody has to answer its question. The other tasks of a parallel still run.
+func TestNoLineBelowTheNeedsOfATaskThatSurelyFailsRunsOrAsks(t *testing.T) {
+	for name, one := range map[string]struct{ needs, plan string }{
+		"alone":                {"needs d\n", "\n  1  d\n       fail \"never ready\"\n  2  a   fails because d fails\n"},
+		"through another task": {"needs g\n", "\n  1  d\n       fail \"never ready\"\n  2  g   fails because d fails\n  3  a   fails because g fails\n"},
+		"below a line that runs": {
+			"tag = run act tag\n  print tag\n  needs d\n",
+			// The warning is warn-question of docs/language.md 3.2, because the question comes after d.
+			"1 warning in the tasks of this call. To see it, run \"dale --check\"\n  1  d\n       fail \"never ready\"\n  2  a   fails because d fails\n       tag = run act tag\n       needs d\n",
+		},
+		"in a parallel": {
+			"needs parallel {\n    d\n    e\n  }\n",
+			"\n  At the same time\n    1  d\n         fail \"never ready\"\n    2  e\n         act e\n  3  a   fails because d fails\n",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, "task a {\n  "+one.needs+"  confirm \"Deploy?\"\n  run act a\n}\ntask d {\n  fail \"never ready\"\n}\ntask e {\n  run act e\n}\ntask g {\n  needs d\n  run act g\n}\n")
+			s.expectPlan(one.plan, "a")
+			output, _ := s.perform(1, nil, "a")
+			expectText(t, output, "never ready")
+		})
+	}
+}
+
+// A return ends a task well, so the task that needs it goes on.
+func TestTheLinesBelowTheNeedsOfATaskThatSurelyReturnsRun(t *testing.T) {
+	newStage(t, "task a {\n  needs r\n  run act a\n}\ntask r {\n  mode = \"off\"\n  if mode is \"off\" {\n    return\n  }\n  run act r\n}\n").expectPlan(`
+  1  r
+  2  a
+       act a
+`, "a")
+}
+
+// A print of the task that asks makes the question of x come at its line, and so before z.
+func TestADryRunNamesNoWaitAtTheStartOfATaskThatAsksAtItsLineAboveItsNeeds(t *testing.T) {
+	newStage(t, "task a {\n  print \"hi\"\n  needs parallel {\n    x\n    w\n  }\n}\ntask x {\n  confirm \"Go?\"\n  needs z\n  run act x\n}\ntask w {\n  run act w\n}\ntask z {\n  run act z\n}\n").expectPlan(`
+  At the same time
+    1  z
+         act z
+    2  x
+         asks "Go?"
+         needs z
+         act x
+    3  w
+         act w
+  4  a
+       needs x, w
+`, "a")
+}
+
+// After too many steps the plan does not look inside always again, so it does not know that its call ends the task.
+func TestAPlanThatIsTooLongToFollowStillKnowsItsQuestions(t *testing.T) {
+	var file strings.Builder
+	file.WriteString("task all {\n  needs long\n  needs a\n}\n\ntask long {\n  run f0\n}\n\ntask a {\n  run f0\n  run always\n  confirm \"Go?\"\n}\n\nfunction always {\n  fail \"no\"\n}\n")
+	const last = 15
+	for i := range last {
+		fmt.Fprintf(&file, "\nfunction f%d {\n  run f%d\n  run f%d\n}\n", i, i+1, i+1)
+	}
+	fmt.Fprintf(&file, "\nfunction f%d {\n  run always {\n    on error {\n      run act f\n    }\n  }\n}\n", last)
+	s := newStage(t, file.String())
+	output, _ := s.perform(0, nil, "all", "--dry-run")
+	expectText(t, output, "asks \"Go?\"")
+	if lines := strings.Count(output, "\n"); lines > 25_000 {
+		t.Errorf("the plan has %d lines, and the limit of 20 thousand steps is for all the tasks", lines)
+	}
+	output, order := s.perform(2, nil, "all")
+	expectText(t, output, "needs a person")
+	expectOrder(t, order)
+}
+
+func TestADryRunSaysThatAnEnvReplacesTheValueFromOutsideAndNeverShowsThatValue(t *testing.T) {
+	const note, outside = "   replaces the one from outside", "KIND=from-outside"
+	for name, one := range map[string]struct{ steps, env, want string }{
+		"another value":                       {"env KIND = \"mine\"\n", outside, "  env KIND = \"mine\"" + note + "\n"},
+		"no value outside":                    {"env KIND = \"mine\"\n", "OTHER=x", "  env KIND = \"mine\"\n"},
+		"an empty value outside":              {"env KIND = \"mine\"\n", "KIND=", "  env KIND = \"mine\"\n"},
+		"the same value":                      {"env KIND = \"mine\"\n", "KIND=mine", "  env KIND = \"mine\"\n"},
+		"an empty new value":                  {"env KIND = \"\"\n", outside, "  env KIND = \"\"" + note + "\n"},
+		"a value of the run":                  {"env KIND = run act pick\n", outside, "  env KIND = run act pick" + note + "\n"},
+		"a value of a function":               {"env KIND = run gives\n", outside, "  env KIND = run gives" + note + "\n    kind = run act pick\n"},
+		"twice":                               {"env KIND = \"a\"\nrun act\nenv KIND = \"b\"\n", outside, "  env KIND = \"a\"" + note + "\n  act\n  env KIND = \"b\"\n"},
+		"a type":                              {"env KIND: text\nrun act ${KIND}\nenv KIND = \"a\"\n", "KIND=x", "  act x\n  env KIND = \"a\"" + note + "\n"},
+		"a secret":                            {"env TOKEN: secret\nenv KIND = \"${TOKEN}\"\nrun act ${TOKEN}\n", outside + "\nTOKEN=" + token, "  env KIND = \"${TOKEN}\"" + note + "\n  act ${TOKEN}\n"},
+		"a secret by its name":                {"env TOKEN: secret\nenv KIND = TOKEN\n", outside + "\nTOKEN=" + token, "  env KIND = \"${TOKEN}\"" + note + "\n"},
+		"a secret of the file":                {"env KIND: secret\nmine = \"new\"\nenv KIND = mine\n", outside, ""},
+		"in a function":                       {"run sets\n", outside, "  function sets\n    env KIND = \"mine\"" + note + "\n    act\n"},
+		"in both sides":                       {"tag = run act\nif tag is \"a\" {\nenv KIND = \"a\"\n} else {\nenv KIND = \"b\"\n}\n", outside, "  tag = run act\n  if tag is \"a\"\n    env KIND = \"a\"" + note + "\n  else\n    env KIND = \"b\"" + note + "\n"},
+		"in a for":                            {"for x in [\"a\", \"b\"] {\nenv KIND = x\nrun act\n}\n", outside, "  for x in [\"a\", \"b\"]\n    env KIND = x" + note + "\n    act\n"},
+		"in an on error":                      {"run act {\non error {\nenv KIND = \"a\"\n}\n}\n", outside, "  act   continues if it fails\n    on error\n      env KIND = \"a\"" + note + "\n"},
+		"a value of the run and then another": {"env KIND = run act pick\nrun act\nenv KIND = \"b\"\n", outside, "  env KIND = run act pick" + note + "\n  act\n  env KIND = \"b\"\n"},
+		"in one side and then below":          {"tag = run act\nif tag is \"a\" {\nenv KIND = \"a\"\n}\nenv KIND = \"b\"\n", outside, "  tag = run act\n  if tag is \"a\"\n    env KIND = \"a\"" + note + "\n  env KIND = \"b\"" + note + "\n"},
+		"in an on exit":                       {"on exit {\nenv KIND = \"a\"\nrun act\n}\n", outside, "  on exit\n    env KIND = \"a\"" + note + "\n    act\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, "task a {\n"+one.steps+"run act last\n}\nfunction gives {\nkind = run act pick\nreturn kind\n}\nfunction sets {\nenv KIND = \"mine\"\nrun act\n}\n", strings.Split(one.env, "\n")...)
+			output, _ := s.perform(0, nil, "a", "--dry-run")
+			plan, _, _ := strings.Cut(output, "\n\nNothing was run.")
+			_, plan, _ = strings.Cut(plan, "1  a\n")
+			if want := strings.TrimPrefix(strings.ReplaceAll("\n"+one.want+"  act last", "\n  ", "\n       "), "\n"); plan != want {
+				t.Errorf("got\n%s\nwant\n%s", plan, want)
+			}
+			if strings.Contains(output, "from-outside") {
+				t.Errorf("the plan shows the value from outside:\n%s", output)
+			}
+		})
+	}
+}
+
+// NAME = value changes a variable that the top declares, for the programs too.
+func TestADryRunShowsEachNewValueOfAVariableOfTheTop(t *testing.T) {
+	const note, outside = "   replaces the one from outside", "KIND=from-outside"
+	for name, one := range map[string]struct{ top, steps, env, want string }{
+		"a known value":            {"env KIND: text", "KIND = \"mine\"\n", outside, "  KIND = \"mine\"" + note + "\n"},
+		"the default":              {"env KIND: text = \"usual\"", "KIND = \"mine\"\n", "OTHER=x", "  KIND = \"mine\"\n"},
+		"the same value":           {"env KIND: text", "KIND = \"mine\"\n", "KIND=mine", "  KIND = \"mine\"\n"},
+		"a value of the run":       {"env KIND: text", "KIND = run act pick\nKIND = \"b\"\n", outside, "  KIND = run act pick" + note + "\n  KIND = \"b\"\n"},
+		"two sides":                {"env KIND: text", "tag = run act\nif tag is \"a\" {\nKIND = \"a\"\n} else {\nKIND = \"b\"\n}\n", outside, "  tag = run act\n  if tag is \"a\"\n    KIND = \"a\"" + note + "\n  else\n    KIND = \"b\"" + note + "\n"},
+		"an on error in a for":     {"env KIND: text", "for x in [\"a\", \"b\"] {\nrun act {\non error {\nKIND = x\n}\n}\n}\n", outside, "  for x in [\"a\", \"b\"]\n    act   continues if it fails\n      on error\n        KIND = x" + note + "\n"},
+		"a block that may not run": {"env KIND: text", "run act {\non error {\nrun act clean\n}\nKIND = \"a\"\n}\nKIND = \"b\"\n", outside, "  act   continues if it fails\n    KIND = \"a\"" + note + "\n    on error\n      act clean\n  KIND = \"b\"" + note + "\n"},
+		"a block that surely ran":  {"env KIND: text", "run act {\non error {\nfail \"no\"\n}\nKIND = \"a\"\n}\nKIND = \"b\"\n", outside, "  act\n    KIND = \"a\"" + note + "\n    on error\n      fail \"no\"\n  KIND = \"b\"\n"},
+		"a for that can be empty":  {"env KIND: text", "tag = run act\nfor x in text tag lines {\nKIND = x\n}\nKIND = \"b\"\n", outside, "  tag = run act\n  for x in text tag lines\n    KIND = x" + note + "\n  KIND = \"b\"" + note + "\n"},
+		"a for that surely runs":   {"env KIND: text", "for x in [\"a\", \"b\"] {\nKIND = x\n}\nKIND = \"b\"\n", outside, "  for x in [\"a\", \"b\"]\n    KIND = x" + note + "\n  KIND = \"b\"\n"},
+		"a secret":                 {"env KIND: secret", "mine = \"new\"\nKIND = mine\n", outside, ""},
+		"a name that is no env":    {"env KIND: text", "kind = \"mine\"\nrun act ${kind}\n", outside, "  act mine\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, one.top+"\ntask a {\n"+one.steps+"run act ${KIND}\n}\n", one.env)
+			output, _ := s.perform(0, nil, "a", "--dry-run")
+			plan, _, _ := strings.Cut(output, "\n\nNothing was run.")
+			_, plan, _ = strings.Cut(plan, "1  a\n")
+			plan = plan[:strings.LastIndex(plan, "       act")] // its value is not of this test
+			if want := strings.TrimPrefix(strings.TrimSuffix(strings.ReplaceAll("\n"+one.want, "\n  ", "\n       "), "\n")+"\n", "\n"); plan != want {
+				t.Errorf("got\n%s\nwant\n%s", plan, want)
+			}
+		})
+	}
 }

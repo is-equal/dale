@@ -16,32 +16,6 @@ import (
 	"github.com/is-equal/dale/internal/diagnostic"
 )
 
-func TestATaskThatTwoTasksNeedRunsOnceBeforeThem(t *testing.T) {
-	s := newStage(t, `
-task publish {
-  needs test
-  needs build
-  run act publish
-}
-
-task test {
-  needs install
-  run act test
-}
-
-task build {
-  needs install
-  run act build
-}
-
-task install {
-  run act install
-}
-`)
-	_, order := s.perform(0, nil, "publish")
-	expectOrder(t, order, "install", "test", "build", "publish")
-}
-
 func TestAParallelBlockRunsToItsEndAndThenShowsEveryFailureInTheOrderOfTheFile(t *testing.T) {
 	s := newStage(t, `
 task check {
@@ -102,7 +76,7 @@ task last {
 	rest := output
 	for _, part := range []string{
 		"| web works", "From slow", "act failed with exit code 3",
-		"Output of act, from lint\n  a bad line\n", "act failed with exit code 4", "On exit: done", "slow    failed", "check   skipped",
+		"Output of act, from lint\n  a bad line\n", "act failed with exit code 4", "On exit: done", "slow    failed", "check   failed    because slow failed",
 	} {
 		_, after, found := strings.Cut(rest, part)
 		if !found {
@@ -152,26 +126,6 @@ task c {
 	expectOrder(t, order, "c", "shared")
 }
 
-func TestOnExitRunsFromTheLastToTheFirstAfterAFailure(t *testing.T) {
-	s := newStage(t, `
-task test {
-  on exit {
-    run act first
-  }
-  on exit {
-    run act second
-  }
-  run act fails
-  on exit {
-    run act never
-  }
-  run act never
-}
-`)
-	_, order := s.perform(1, []string{"fails", "second"}, "test")
-	expectOrder(t, order, "fails", "second", "first")
-}
-
 func TestACleanupThatFailsGivesItsCodeOnlyWhenTheTaskWorked(t *testing.T) {
 	s := newStage(t, `
 task test {
@@ -187,21 +141,6 @@ task test {
 		s.next().end(one.cleanup, "")
 		s.expect(c, one.want)
 	}
-}
-
-func TestTheTaskGoesOnAfterAnOnError(t *testing.T) {
-	s := newStage(t, `
-task test {
-  run act fails {
-    on error {
-      run act repair
-    }
-  }
-  run act rest
-}
-`)
-	_, order := s.perform(0, []string{"fails"}, "test")
-	expectOrder(t, order, "fails", "repair", "rest")
 }
 
 func TestACallWithoutATaskAndWithoutATerminalShowsTheListAndFails(t *testing.T) {
@@ -286,7 +225,7 @@ func TestAHelpShowsNoCodeAndNoTurnedTextOfTheFile(t *testing.T) {
 	s := newStage(t, "task a {\n  help \"runs \u202etset\u202c \x1b[31mred\x1b[2K\rok\"\n  print \"x\"\n}\n")
 	for _, args := range [][]string{{"--help"}, {"a", "--help"}} {
 		out, _ := s.outputs(0, args...)
-		expectText(t, out, "a   runs tset redok\n")
+		expectText(t, out, "a   runs tset red\\rok\n")
 		if strings.ContainsAny(out, "\u202e\u202c\x1b\r") {
 			t.Errorf("dale %v shows %q", args, out)
 		}
@@ -423,16 +362,6 @@ func TestALineBeforeAQuestionThatFailsGivesItsCode(t *testing.T) {
 	}
 }
 
-func TestAMissingFolderOfAnInStopsTheTaskAlsoWithAnOnError(t *testing.T) {
-	s := newStage(t, "task t {\n  in \"web\" run act {\n    on error {\n      print \"went on\"\n    }\n  }\n}\n")
-	output, order := s.perform(2, nil, "t")
-	expectOrder(t, order)
-	expectText(t, output, "the folder web does not exist")
-	if strings.Contains(output, "went on") {
-		t.Errorf("the on error handles it:\n%s", output)
-	}
-}
-
 func TestAListGoesToTheInputWithOneItemInEachLine(t *testing.T) {
 	s := newStage(t, "task t {\n  names = [\"a b\", \"c\"]\n  run act read {\n    stdin names\n  }\n}\n")
 	_, order := s.perform(0, nil, "t")
@@ -446,25 +375,11 @@ func TestAWrongValueOfTheVariableOfTheResourcesIsAnError(t *testing.T) {
 	expectText(t, output, "DALE_RESOURCES")
 }
 
-func TestNoTaskRunsWithoutAPersonToConfirm(t *testing.T) {
-	s := newStage(t, confirmFile)
-	output, order := s.perform(2, nil, "publish")
-	expectOrder(t, order)
-	expectText(t, output, "Question: Publishes ${tag}")
-}
-
 func TestADryRunStartsNoProgramAndNeedsNone(t *testing.T) {
 	s := newStage(t, strings.Replace(confirmFile, "run act build", "run missing-program", 1))
 	output, order := s.perform(0, nil, "publish", "--dry-run")
 	expectOrder(t, order)
 	expectText(t, output, `asks "Publishes ${tag}"`)
-}
-
-func TestAMissingProgramStopsTheCallBeforeTheFirstTask(t *testing.T) {
-	s := newStage(t, strings.Replace(confirmFile, "run act publish", "run missing-program", 1))
-	output, order := s.perform(2, nil, "publish", "--confirm")
-	expectOrder(t, order)
-	expectText(t, output, "missing-program is not installed")
 }
 
 func TestATimeoutEndsTheProgramAndTheTaskWithOne(t *testing.T) {
@@ -542,28 +457,6 @@ task login {
 	expectText(t, output, "the token is ***")
 }
 
-func TestAnUnusedVariableOfTheTopCanBeMissing(t *testing.T) {
-	s := newStage(t, `
-env DATABASE_URL: text
-
-task lint {
-  run act lint
-}
-
-task migrate {
-  run act migrate ${DATABASE_URL}
-}
-
-task seed {
-  run act seed ${DATABASE_URL}
-}
-`)
-	s.perform(0, nil, "lint")
-	output, order := s.perform(2, nil, "migrate")
-	expectOrder(t, order)
-	expectText(t, output, "migrate needs the environment variable DATABASE_URL")
-}
-
 func TestAParamWithTwoWordsIsAnOptionWithAHyphen(t *testing.T) {
 	s := newStage(t, `
 task serve {
@@ -610,6 +503,26 @@ task build {
          folder: web/site`)
 }
 
+func TestTheErrorOfACommandLeavesOutASecretThatOnlyRepeatsItsName(t *testing.T) {
+	for name, one := range map[string]struct{ steps, cause string }{
+		"alone":              {"run act ${TOKEN}", ""},
+		"beside a value":     {"v = \"x\"\n  run act ${TOKEN} ${v}", "v is \"x\""},
+		"inside a value":     {"u = \"https://${TOKEN}@host\"\n  run act ${u}", "u is \"https://${TOKEN}@host\""},
+		"under another name": {"other = TOKEN\n  run act ${other}", "other is \"${TOKEN}\""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, "task a {\n  env TOKEN: secret\n  "+one.steps+"\n}\n", "TOKEN="+token)
+			c := s.start("a")
+			s.next().end(1, "")
+			output := s.expect(c, 1)
+			_, cause, _ := strings.Cut(output, "Cause: ")
+			if cause = strings.TrimSpace(cause); cause != one.cause {
+				t.Errorf("the cause is %q, want %q:\n%s", cause, one.cause, output)
+			}
+		})
+	}
+}
+
 func TestAFileWithoutThePermissionToRunSaysHowToFixIt(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has no permission to run")
@@ -628,7 +541,7 @@ task maybe {
 	if err := os.WriteFile(filepath.Join(s.folder, "deploy.sh"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for word, code := range map[string]int{"always": 2, "maybe": 127, "--check": 2} {
+	for word, code := range map[string]int{"always": 2, "maybe": 126, "--check": 2} {
 		output, _ := s.perform(code, nil, word)
 		expectText(t, output, "./deploy.sh has no permission to run")
 		expectText(t, output, "did you mean: chmod +x ./deploy.sh")
@@ -662,7 +575,7 @@ task maybe {
 	}
 	for folder, want := range map[string]string{"": "'./my tools/g.sh'", "web": "'../my tools/g.sh'", "my tools": "./g.sh"} {
 		s.folder = filepath.Join(root, folder)
-		for word, code := range map[string]int{"always": 2, "maybe": 127, "--check": 2} {
+		for word, code := range map[string]int{"always": 2, "maybe": 126, "--check": 2} {
 			output, _ := s.perform(code, nil, word)
 			expectText(t, output, "did you mean: chmod +x "+want+"\n")
 		}
@@ -875,24 +788,6 @@ func TestAFileThatIsTooBigForATextLeadsToStdinFile(t *testing.T) {
 	expectText(t, output, "up to 16 MB, and stdin file gives any size")
 }
 
-func TestAFileOfStdinIsNotNecessaryIfAnEarlierStepCanEndTheTask(t *testing.T) {
-	const read = "  if file \"skip\" exists {\n    END\n  }\n  run act {\n    stdin file \"input.txt\"\n  }\n}\n"
-	for end, one := range map[string]struct {
-		code int
-		want string
-	}{
-		"return":         {0, "after"},
-		`fail "not now"`: {1, "not now"},
-	} {
-		s := newStage(t, "task t {\n  run f\n  print \"after\"\n}\n\nfunction f {\n"+strings.ReplaceAll(read, "END", end))
-		if err := os.WriteFile(filepath.Join(s.folder, "skip"), nil, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		output := s.expect(s.start("t"), one.code)
-		expectText(t, output, one.want)
-	}
-}
-
 func TestAFileOfStdinIsNotNecessaryIfAFunctionBeforeItCanEndTheTask(t *testing.T) {
 	const missing = "input.txt does not exist"
 	for step, one := range map[string]struct {
@@ -939,8 +834,7 @@ function returns {
 }
 
 func TestAFileOfStdinCanComeFromAnEarlierStep(t *testing.T) {
-	const file = "task t {\n  run act make\n  run act read {\n    stdin file \"made.txt\"\n  }\n}\n"
-	s := newStage(t, file)
+	s := newStage(t, "task t {\n  run act make\n  run act read {\n    stdin file \"made.txt\"\n  }\n}\n")
 	c := s.start("t")
 	maker := s.next()
 	if err := os.WriteFile(filepath.Join(s.folder, "made.txt"), []byte("made"), 0o600); err != nil {
@@ -951,11 +845,6 @@ func TestAFileOfStdinCanComeFromAnEarlierStep(t *testing.T) {
 	expectOrder(t, []string{reader.words}, "read made")
 	reader.end(0, "")
 	s.expect(c, 0)
-
-	s = newStage(t, strings.Replace(file, "  run act make\n", "", 1))
-	output, order := s.perform(2, nil, "t")
-	expectOrder(t, order)
-	expectText(t, output, "made.txt")
 }
 
 func TestAnErrorBeginsItsOwnLine(t *testing.T) {

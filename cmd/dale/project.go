@@ -34,15 +34,23 @@ const (
 
 // project is the file of the folder, read and checked.
 type project struct {
-	root     string
+	root string
+	// check is nil if the text has an error that makes the whole file uncertain.
 	check    *check.Project
 	problems []diagnostic.Problem
 	warnings []diagnostic.Problem
-	sources  map[string]string
+	sources  map[string]diagnostic.Source
 }
 
 func load() (*project, error) {
-	folder, err := os.Getwd()
+	folder, err := realFolder()
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, diagnostic.New(diagnostic.FolderMissing, diagnostic.Place{}).WithMessage(diagnostic.Say("this folder does not exist any more")).
+			WithCause(diagnostic.Say("something deleted it after the terminal opened it. Go to another folder and call dale again"))
+	}
+	if errors.Is(err, fs.ErrPermission) {
+		return nil, closedAbove(err)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -69,14 +77,17 @@ func load() (*project, error) {
 	if !utf8.Valid(data) {
 		return nil, diagnostic.Make(diagnostic.NotUTF8, diagnostic.Place{}, diagnostic.Say(fileName))
 	}
-	p := &project{root: root, sources: map[string]string{fileName: string(data)}}
 	file, problems := syntax.Parse(fileName, string(data))
-	if target := outsideTarget(root); target != "" && len(problems) > 0 && problems[0].Place.Line <= firstLine(string(data)) {
+	p := &project{root: root, sources: map[string]diagnostic.Source{fileName: file.Excerpt()}}
+	isUncertain := slices.ContainsFunc(problems, func(d diagnostic.Problem) bool { return !d.StopsOnlyItsTask() })
+	isBrokenAtOnce := isUncertain && problems[0].Place.Line <= firstLine(string(data))
+	hasWork := len(file.Tasks)+len(file.Functions)+len(file.Includes) > 0 // a private file, such as a .env, can begin as dale does
+	if target := outsideTarget(root); target != "" && (isBrokenAtOnce || !hasWork) {
 		return nil, diagnostic.New(diagnostic.NotExpected, diagnostic.Place{}).WithMessage(diagnostic.Say(fileName + " is not a dale file")).
 			WithCause(diagnostic.Say("it is a link to <path>", shown(target)))
 	}
-	if len(problems) > 0 {
-		p.problems = problems
+	p.problems = file.WithSecrets(problems)
+	if isUncertain {
 		return p, nil
 	}
 	checked, found := check.Check(file)
@@ -88,7 +99,41 @@ func load() (*project, error) {
 		}
 		p.warnings = append(p.warnings, d.OfFile())
 	}
+	// The check can find a second error in the statement of a written secret. WithSecrets also puts the errors in order. A
+	// file with an error shows no warning, so the warnings of that statement never appear.
+	p.problems = file.WithSecrets(p.problems)
 	return p, nil
+}
+
+// problemsOf gives the errors of the file that stop the call of a task. The name is empty for a call without one.
+func (p *project) problemsOf(task string) []diagnostic.Problem {
+	if p.check == nil {
+		return p.problems
+	}
+	called := p.check.Task(task)
+	return slices.DeleteFunc(slices.Clone(p.problems), func(d diagnostic.Problem) bool { return !p.check.Stops(d, called) })
+}
+
+// realFolder gives the working folder without links, as git does. os.Getwd gives the PWD of the shell, and then the same
+// folder can find another project, after a cd through a link. On macOS, only the second step fails in a deleted folder.
+func realFolder() (string, error) {
+	folder, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	return filepath.EvalSymlinks(folder)
+}
+
+// closedAbove is the error of a working folder below one that the user cannot enter. The search of a path stops at the
+// first part that it cannot see, so the folder that refuses is the one above that part.
+func closedAbove(err error) diagnostic.Problem {
+	closed := diagnostic.Say("a folder above this one")
+	if refused, ok := errors.AsType[*fs.PathError](err); ok {
+		closed = shown(filepath.ToSlash(filepath.Dir(refused.Path)))
+	}
+	return diagnostic.Make(diagnostic.SystemRefused, diagnostic.Place{}, closed, diagnostic.Say("entered"),
+		diagnostic.Say("dale needs it to find the real path of the folder where it runs")).
+		WithNext(diagnostic.Say("give the permission back, or call dale from a folder outside it"))
 }
 
 func fileIn(folder string) string { return filepath.ToSlash(filepath.Join(folder, fileName)) }
@@ -178,12 +223,12 @@ func readFile(path string) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(file, maxFile+1))
 }
 
-func (p *project) showProblems(view terminal.Screen) int {
-	lines := map[string][]string{}
-	for path, source := range p.sources {
-		lines[path] = strings.Split(source, "\n")
+func (p *project) showProblems(view terminal.Screen, problems []diagnostic.Problem) int {
+	ofFile := make([]diagnostic.Problem, len(problems))
+	for i, d := range problems {
+		ofFile[i] = d.OfFile()
 	}
-	for _, text := range diagnostic.Texts(p.problems, lines) {
+	for _, text := range diagnostic.Texts(ofFile, p.sources) {
 		view.Error(text)
 	}
 	return 2
@@ -201,7 +246,9 @@ func (p *project) nothingRan() diagnostic.Problem {
 }
 
 func (p *project) world(view terminal.Screen) *eval.World {
-	return eval.NewWorld(p.check, p.root, system.Detect(), time.Now, view.Hide)
+	world := eval.NewWorld(p.check, p.root, system.Detect(), time.Now, view.Hide)
+	world.HasSecret = view.HasSecret
+	return world
 }
 
 // machineMaker is a function because only a call that runs a task reads the machine.
@@ -214,6 +261,7 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 	}
 	goal, err := goalOf(p.check, c, view.HasSecret)
 	if err != nil {
+		world.TellSecretsOfTheTop(env)
 		return show(view, err, nil)
 	}
 	// An error of a variable comes before a param gets its value, and can have the same text.
@@ -229,11 +277,24 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 	if err != nil {
 		return show(view, err, p.sources)
 	}
+	var tasks []*check.Task
+	for _, task := range planned.Tasks {
+		if !slices.Contains(tasks, task.Check) {
+			tasks = append(tasks, task.Check)
+		}
+	}
+	if err := p.warnLateQuestions(world, env, tasks); err != nil {
+		return show(view, err, p.sources)
+	}
+	if err := plan.NoTaskAsProgram(p.check, planned.Uses); err != nil {
+		return show(view, err, p.sources)
+	}
 	if c.dryRun {
 		text, err := planned.TextWithSteps()
 		if err != nil {
 			return show(view, err, p.sources)
 		}
+		noteMoved(view, planned)
 		p.noteWarnings(view, planned)
 		if names := planned.MissingSecrets; len(names) > 0 {
 			text = diagnostic.Say("<plan>\n\n<missing>", text, missingSecrets(names))
@@ -251,10 +312,11 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 	if use := planned.Pipe; use != nil && use.Certain && !pipe.Exists() {
 		return show(view, planned.PipeMissing(use.Task.Name(), diagnostic.Place{}), nil)
 	}
+	noteMoved(view, planned)
 	p.noteWarnings(view, planned)
 	code := p.start(view, planned, c, resources == "off", newMachine(time.Now))
 	if planned.Pipe == nil && pipe.HasLeft() && !isGitHook() {
-		view.Note(diagnostic.New(diagnostic.WarnPipe, diagnostic.Place{}, c.task).Shown(""))
+		view.Note(diagnostic.New(diagnostic.WarnPipe, diagnostic.Place{}, c.task).Shown())
 	}
 	return code
 }
@@ -288,7 +350,7 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	defer signals.stop()
 
 	gate := &run.Gate{
-		Machine: machine, Now: time.Now, Blind: func() { view.Note(diagnostic.New(diagnostic.WarnMeasure, diagnostic.Place{}).Shown("")) },
+		Machine: machine, Now: time.Now, Blind: func() { view.Note(diagnostic.New(diagnostic.WarnMeasure, diagnostic.Place{}).Shown()) },
 		Policy: schedule.Policy{Off: off, Nested: os.Getenv(run.ParentVar) != ""},
 	}
 	o := run.Options{
@@ -299,15 +361,16 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	gate.Alone = func(err error) {
 		// In the other calls nothing changes for the person, and on a read-only disk the line comes each time.
 		if !off && (planned.HasParallel() || errors.Is(err, schedule.ErrBusy)) {
-			view.Note(diagnostic.Make(diagnostic.WarnCache, diagnostic.Place{}, cacheReason(err)).Shown(""))
+			view.Note(diagnostic.Make(diagnostic.WarnCache, diagnostic.Place{}, cacheReason(err)).Shown())
 		}
 	}
-	store, ledger, err := openStore(signals.interrupted)
+	store, err := openStore(signals.interrupted)
 	if err == nil {
+		ledger := store.Ledger()
 		defer func() { _ = ledger.Close() }() // the next dale removes the claims that a dead one left
 		gate.Ledger = ledger
 		if size, err := machine.Read(); err == nil {
-			sum := sha256.Sum256([]byte(p.sources[fileName]))
+			sum := sha256.Sum256([]byte(p.sources[fileName].Text))
 			history := store.History(
 				schedule.Project{Folder: p.root, Source: hex.EncodeToString(sum[:])},
 				schedule.MachineSize{Cores: size.Cores, Memory: size.Total}, time.Now,
@@ -315,11 +378,12 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 			defer func() { _ = history.Write() }() // without it, only the next forecast is worse
 			o.History = history
 		}
-	} else if !errors.Is(err, schedule.ErrStopped) {
+	} else {
 		gate.Alone(err)
 	}
 	defer gate.Close() // before the ledger, which it uses
 	code := run.Run(o)
+	*c.byCtrlC = code == ctrlC.Code && signals.gotCtrlC()
 	return withLeft(view, code, programs.Close())
 }
 
@@ -337,27 +401,33 @@ func startsProgram(planned *plan.Plan) bool {
 	return len(planned.Questions) == 0 && slices.ContainsFunc(planned.Uses, func(u plan.Use) bool { return u.Need == plan.Always })
 }
 
-// openStore gives the memory of other runs and the claims of this one. The two need the same folder and the same
-// lock, so without one of them the other does not work.
-func openStore(stop <-chan struct{}) (*schedule.Store, *schedule.Ledger, error) {
+// openStore gives the folder with the memory of other runs and the claims of all the dales of the user.
+func openStore(stop <-chan struct{}) (*schedule.Store, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	store, err := schedule.OpenStore(filepath.Join(cache, "dale"), stop)
-	if err != nil {
-		return nil, nil, err
-	}
-	ledger, err := store.Ledger()
-	return store, ledger, err
+	return schedule.OpenStore(filepath.Join(cache, "dale"), stop)
 }
 
 func cacheReason(err error) diagnostic.Text {
 	if errors.Is(err, schedule.ErrBusy) {
 		return diagnostic.FromFile(schedule.ErrBusy.Error())
 	}
-	if file, ok := errors.AsType[*fs.PathError](err); ok {
-		return diagnostic.Say("<path>: <cause>", shown(file.Path), diagnostic.Reason(file.Err))
+	file, ok := errors.AsType[*fs.PathError](err)
+	if !ok {
+		return diagnostic.Reason(err)
 	}
-	return diagnostic.Reason(err)
+	if errors.Is(err, fs.ErrExist) { // a file, or a link to nothing
+		return diagnostic.Say("<path> is not a folder", shown(file.Path))
+	}
+	cause := diagnostic.Say("<step> <path>: <cause>", diagnostic.FromFile(file.Op), shown(file.Path), diagnostic.Reason(file.Err))
+	if !errors.Is(err, fs.ErrPermission) {
+		return cause
+	}
+	part, owner := system.OtherOwner(file.Path)
+	if owner == "" {
+		return cause
+	}
+	return diagnostic.Say("<cause>, and <part> belongs to <owner>", cause, shown(part), diagnostic.Outside(owner))
 }

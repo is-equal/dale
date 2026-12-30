@@ -150,6 +150,7 @@ func TestTheKeptOutputOfAProgramThatFailsAppearsOnce(t *testing.T) {
 					times = 2 // before its on error, and beside the error at the end
 				}
 				t.Run(call+" "+where, func(t *testing.T) {
+					t.Parallel()
 					expectTimes(t, newStage(t, besides(keepsAndFails, tasks...), env...), call, code, times)
 				})
 			}
@@ -174,9 +175,12 @@ func TestTheKeptOutputOfAProgramThatWorksDoesNotAppear(t *testing.T) {
 func TestAKeptOutputThatRanOutOfTimeAppearsAlsoIfTheOnErrorUsesIt(t *testing.T) {
 	const file = "task a {\n  run act waits {\n    timeout 2s\n    on error {\n      print @output\n      fail \"too slow\"\n    }\n  }\n}\n\ntask other {\n  print \"other\"\n}\n"
 	for _, step := range []string{"run act", "quiet run act", "check act"} {
-		s := newStage(t, besides(strings.Replace(file, "run act", step, 1), "a"))
-		expectOnce(t, s, "a", 1)
-		expectTimes(t, s, "with-a", 1, 2) // again beside the error, at the end
+		t.Run(step, func(t *testing.T) {
+			t.Parallel()
+			s := newStage(t, besides(strings.Replace(file, "run act", step, 1), "a"))
+			expectOnce(t, s, "a", 1)
+			expectTimes(t, s, "with-a", 1, 2) // again beside the error, at the end
+		})
 	}
 }
 
@@ -222,6 +226,23 @@ func TestAnOnErrorOfAParallelTaskThatFailsRepeatsTheOutputBesideItsErrorAtTheEnd
 			expectText(t, end, "Output of act, from a\n  "+keptLine+"\n")
 			expectText(t, end, "error: no lint\n")
 		})
+	}
+}
+
+// The error of an on exit is whole where it happens. Only an output is far from the error of its task at the end.
+func TestTheErrorOfAnOnExitInAHandledCallOfAParallelTaskAppearsOnceAndBeforeTheOnError(t *testing.T) {
+	s := newStage(t, besides("task a {\n  run f {\n    on error {\n      print \"cleaning\"\n      fail \"no lint\"\n    }\n  }\n}\n\nfunction f {\n  on exit {\n    fail \"the port stays open\"\n  }\n  run act\n}\n\ntask other {\n  print \"other\"\n}\n", "a"))
+	s.joined = true
+	for said, end := range map[string]string{"": "From a\ntasks.dale:5:7  error: no lint\n", keptLine + "\n": "Output of act, from a\n  " + keptLine + "\n\ntasks.dale:5:7  error: no lint\n"} {
+		c := s.start("with-a")
+		s.next().end(3, said)
+		output := s.expect(c, 1)
+		above, below, _ := strings.Cut(output, "cleaning\n")
+		expectText(t, above, "From a\ntasks.dale:12:5  error: the port stays open\n")
+		expectText(t, below, end)
+		if strings.Contains(below, "the port stays open") {
+			t.Errorf("the error of the on exit appears again:\n%s", output)
+		}
 	}
 }
 

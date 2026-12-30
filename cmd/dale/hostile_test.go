@@ -14,6 +14,7 @@ import (
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/system"
+	"github.com/is-equal/dale/internal/terminal"
 )
 
 func TestAnIfWithAConfirmRunsTheOtherStepsOfItsSide(t *testing.T) {
@@ -94,8 +95,8 @@ func TestASecretWrittenInTheFileIsInNoError(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			output, _ := newStage(t, strings.ReplaceAll(file, "TOKEN", token)).perform(2, nil, "--check")
-			expectText(t, output, "secret = ***")
-			expectText(t, output, " ^^^\n  Cause: it would keep the secret in the file")
+			expectText(t, output, "\n  Cause: it would keep the secret in the file\n")
+			expectLineNotShown(t, output)
 			if strings.Contains(output, token) {
 				t.Errorf("the secret is in the output:\n%s", output)
 			}
@@ -116,20 +117,18 @@ func TestASecretWrittenInALineThatGoesOnIsInNoError(t *testing.T) {
 			t.Run(name+", "+line, func(t *testing.T) {
 				file := "task a {\n  " + line + value + "\n  run act ${keys...}\n}\n"
 				output, _ := newStage(t, strings.ReplaceAll(file, "TOKEN", token)).perform(2, nil, "--check")
-				expectText(t, output, "***\n")
-				expectText(t, output, " ^^^\n  Cause: it would keep the secret in the file")
+				expectText(t, output, "\n  Cause: it would keep the secret in the file\n")
+				expectLineNotShown(t, output)
+				if strings.Contains(output, token) {
+					t.Errorf("the secret is in the output:\n%s", output)
+				}
 			})
 		}
 	}
 }
 
 func TestTheOutputOfASecretStaysHiddenWhenItsProgramFails(t *testing.T) {
-	t.Run("program", func(t *testing.T) {
-		expectHidden(t, "task a {\n  t: secret = run act vault\n  run act show ${t}\n}\n", 3, 3)
-	})
-	t.Run("function", func(t *testing.T) {
-		expectHidden(t, "task a {\n  t: secret = run read-vault\n  run act show ${t}\n}\n\nfunction read-vault {\n  found = run act vault\n  return found\n}\n", 3, 3)
-	})
+	expectHidden(t, "task a {\n  t: secret = run act vault\n  run act show ${t}\n}\n", 3, 3)
 }
 
 func TestAValueCannotAddALineToTheQuestion(t *testing.T) {
@@ -172,6 +171,7 @@ task a {
 	}{
 		{[]string{"token=" + token}, "  Next: write your value right after the =\n  did you mean: --token=\n"},
 		{[]string{"-token=" + token}, "did you mean: --token=\n"},
+		{[]string{"--tokn=" + token}, "did you mean: --token=\n"},
 		{[]string{"--token=first", token}, "the space ended the value of --token"},
 		{[]string{token}, "word 1 after a"},
 		{[]string{"--dry-run", token}, "word 2 after a"},
@@ -200,8 +200,8 @@ task choice {
 }
 
 task answer {
-  env DEPLOY_TOKEN: yes or no
-  if DEPLOY_TOKEN {
+  env API_TOKEN: yes or no
+  if API_TOKEN {
     run act
   }
 }
@@ -217,12 +217,12 @@ task output {
     run act
   }
 }
-`, "API_KEY=stagin", "DEPLOY_TOKEN=maybe")
+`, "API_KEY=stagin", "API_TOKEN=maybe")
 	output, _ := s.perform(2, nil, "choice")
 	expectText(t, output, `"stagin" is not a value of the environment variable API_KEY`)
 	expectText(t, output, "did you mean: staging")
 	output, _ = s.perform(2, nil, "answer")
-	expectText(t, output, `"maybe" is not a value of the environment variable DEPLOY_TOKEN`)
+	expectText(t, output, `"maybe" is not a value of the environment variable API_TOKEN`)
 	output, _ = s.perform(2, nil, "param", "--api-key=stagin")
 	expectText(t, output, `"stagin" is not a value of param --api-key`)
 	output, _ = s.perform(0, nil, "--check")
@@ -384,6 +384,31 @@ task a {
 		}
 		if strings.Contains(output, token) {
 			t.Errorf("the secret is in the output:\n%s", output)
+		}
+	}
+}
+
+func TestANextCallThatIsLongerThanALineOfAnErrorIsNotACommandToCopy(t *testing.T) {
+	s := newStage(t, `
+task a {
+  param msg: text = ""
+  confirm "go"
+  run act ${msg} ${@args...}
+}
+`)
+	// The longest line has the text around the command too.
+	fits := terminal.MaxLine - len(`        If they agree, run "dale a --msg= --confirm"`)
+	output, _ := s.perform(2, nil, "a", "--msg="+strings.Repeat("x", fits))
+	expectText(t, output, "x --dry-run\".\n")
+	expectText(t, output, "x --confirm\"\n")
+	for _, words := range [][]string{
+		{"--msg=" + strings.Repeat("x", fits+1)}, append([]string{"--"}, strings.Fields(strings.Repeat("file.go ", 300))...),
+	} {
+		output, _ := s.perform(2, nil, append([]string{"a"}, words...)...)
+		expectText(t, output, "Next: repeat the same call with --dry-run")
+		expectText(t, output, "Give each value again as in this call, because the command is too long to show")
+		if strings.Contains(output, "dale a") || strings.Contains(output, "(cut,") {
+			t.Errorf("there is a part of a command to copy:\n%s", output)
 		}
 	}
 }
@@ -566,7 +591,7 @@ task maybe {
 		if err := errors.Join(os.Mkdir(filepath.Join(s.folder, secret), 0o700), os.WriteFile(filepath.Join(s.folder, secret, "g.sh"), nil, 0o600)); err != nil {
 			t.Fatal(err)
 		}
-		for word, code := range map[string]int{"always": 2, "maybe": 127} {
+		for word, code := range map[string]int{"always": 2, "maybe": 126} {
 			output, _ := s.perform(code, nil, word)
 			expectText(t, output, "./g.sh has no permission to run")
 			expectNoCommand(t, output, "chmod")

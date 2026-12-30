@@ -97,6 +97,7 @@ type use struct {
 	answers     map[kind]string
 	other       string
 	late        int // the code of an error that only the run can find, if it is not 2
+	missing     int // the late code of a path where nothing is, if it is not late
 }
 
 const (
@@ -122,10 +123,11 @@ var uses = []use{
 	{name: "a glob of it", steps: "for one in folder \".\" glob \"${p}\" {\n    env ONE = one\n    print \"yes\"\n  }",
 		answers: map[kind]string{nothing: noFiles, noPath: "the pattern is empty", aDevice: noFiles, aShutLink: "yes", aLoop: "yes"}, other: "yes"},
 	{name: "in", steps: "in p {\n    run act\n    print \"yes\"\n  }",
-		answers: map[kind]string{aFolder: "yes", aClosedFolder: "act cannot start"}, other: gone},
+		answers: map[kind]string{aFolder: "yes", aClosedFolder: "cannot be entered", aFile: "is a file", aClosedFile: "is a file"}, other: gone},
 	{name: "stdin file", steps: "run act {\n    stdin file p\n  }\n  print \"yes\"",
 		answers: map[kind]string{aFile: "yes", aDevice: "yes", aFolder: "is a folder", aClosedFolder: "is a folder", nothing: gone, aLostLink: gone}, other: "cannot be read"},
-	{name: "run", steps: "run \"./${p}\"", late: 127,
+	// As bash: 127 for a path where nothing is, and 126 for one that is there and cannot run.
+	{name: "run", steps: "run \"./${p}\"", late: 126, missing: 127,
 		answers: map[kind]string{aFile: "yes", aClosedFile: "has no permission to run", noPath: notFile, nothing: gone, aLostLink: gone, aDevice: gone}, other: notFile},
 }
 
@@ -160,6 +162,9 @@ func TestEachUseOfAPathSaysWhatIsThereOrWhyItCannotLook(t *testing.T) {
 					code := 2
 					if when == "run" {
 						code = cmp.Or(u.late, code)
+						if u.answer(x.kindFor(u)) == gone {
+							code = cmp.Or(u.missing, code)
+						}
 					}
 					s.expectAnswer(u.answer(x.kindFor(u)), x.why, code)
 				})

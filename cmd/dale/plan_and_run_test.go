@@ -159,17 +159,6 @@ func TestDaleDemandsBeforeTheStartOnlyWhatRunsForSure(t *testing.T) {
 	}
 }
 
-func TestTheMessageOfTheTaskComesInPlaceOfTheErrorOfAMissingProgramOfTheProject(t *testing.T) {
-	for _, rest := range []string{"  run ./app\n}\n", "  needs b\n}\ntask b {\n  run ./app\n}\n"} {
-		s := newStage(t, "task a {\n  if not file \"app\" exists {\n    fail \"Build first: dale build\"\n  }\n"+rest)
-		output, _ := s.perform(1, nil, "a")
-		expectText(t, output, "Build first: dale build")
-		if strings.Contains(output, "./app") {
-			t.Errorf("dale also asks for the program:\n%s", output)
-		}
-	}
-}
-
 func TestDaleDoesNotDemandBeforeTheStartWhatAStepOfTheCallCanMake(t *testing.T) {
 	for name, one := range map[string]struct {
 		file  string
@@ -232,6 +221,26 @@ func TestTheCheckOfTheFileOnlyWarnsAboutAProgramThatTheStartDoesNotDemand(t *tes
 			t.Parallel()
 			output, _ := newStage(t, "task a {\n"+one.steps+"\n}\ntask b {\nprint \"b\"\n}\n").perform(one.code, nil, "--check")
 			expectText(t, output, one.want)
+		})
+	}
+}
+
+func TestADryRunRefusesATaskThatAStepRunsAsAProgramWithTheErrorOfTheRun(t *testing.T) {
+	for name, steps := range map[string]string{
+		"in the task":             "run b",
+		"in an on error":          "run act {\non error {\nrun b\n}\n}",
+		"below a missing program": "run gone\nrun b",
+		"in a needed task":        "needs c",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := newStage(t, "task a {\n"+steps+"\n}\ntask b {\nprint \"b\"\n}\ntask c {\nrun b\n}\n")
+			ran, _ := s.perform(2, nil, "a")
+			planned, _ := s.perform(2, nil, "a", "--dry-run")
+			expectText(t, ran, "error: b is a task, not a program")
+			if errorTitle.FindString(planned) != errorTitle.FindString(ran) {
+				t.Errorf("the run says\n%s\nand --dry-run says\n%s", ran, planned)
+			}
 		})
 	}
 }

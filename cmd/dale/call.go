@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/language/syntax"
 	"github.com/is-equal/dale/internal/language/value"
+	"github.com/is-equal/dale/internal/system"
 )
 
 type mode int
@@ -39,6 +41,8 @@ type call struct {
 	plain   bool
 	// beforeHelp has the word right before each --help.
 	beforeHelp []string
+	// byCtrlC gets whether a Ctrl-C stopped the task, for the end of dale.
+	byCtrlC *bool
 }
 
 var (
@@ -92,6 +96,9 @@ func goesAlone(option string) error {
 		return d.WithMessage(diagnostic.Say("--help goes alone or with a task")).
 			WithCause(diagnostic.Say("it is about the whole file or one task, as in dale --help or dale TASK --help"))
 	}
+	if option == "--version" {
+		return d.WithMessage(diagnostic.Say("--version goes alone")).WithCause(diagnostic.Say("it is about dale itself"))
+	}
 	name := diagnostic.FromFile(option)
 	return d.WithMessage(diagnostic.Say("<option> goes alone", name)).
 		WithCause(diagnostic.Say("it is about the whole file, as in dale <option>", name))
@@ -118,10 +125,20 @@ func wrongFirstOption(args []string) error {
 	if !hasTask {
 		return d
 	}
-	if slices.Contains(taskOptions, near) {
+	switch {
+	case slices.Contains(taskOptions, near):
 		name = near
+	case !isParam(name):
+		return d.WithCause(diagnostic.Say("the options of a task come after its name, as in dale TASK --dry-run"))
 	}
 	return d.WithCause(diagnostic.Say("the name of the task comes first, as in dale TASK --<option>", shown(name)))
+}
+
+// isParam tells whether a task of the project has a param with this option. It is false also if dale cannot read the
+// files, or if the file has an error that keeps the check from running, because the cause without the name is still right.
+func isParam(option string) bool {
+	p, err := load()
+	return err == nil && p.check != nil && slices.ContainsFunc(p.check.Tasks, func(task *check.Task) bool { return paramOf(task, option) != nil })
 }
 
 // optionText is an option of dale or of a param, and never a word that a person wrote.
@@ -257,7 +274,7 @@ func goalOf(project *check.Project, c call, isHidden hides) (plan.Goal, error) {
 		}
 		param := paramOf(task, option)
 		if param == nil {
-			return plan.Goal{}, unknownParam(task, option, c.places[i])
+			return plan.Goal{}, unknownParam(task, word, c.places[i], isHidden)
 		}
 		if !hasValue || text == "" && !takesEmpty(param) {
 			return plan.Goal{}, paramEmpty(task, param, hasValue, c.words[i+1:], isHidden)
@@ -350,18 +367,43 @@ func paramOf(task *check.Task, option string) *check.Variable {
 	return &task.Params[i]
 }
 
-func unknownParam(task *check.Task, option string, place int) error {
+func unknownParam(task *check.Task, word string, place int, isHidden hides) error {
+	option, text, hasValue := strings.Cut(strings.TrimPrefix(word, "--"), "=")
 	d := diagnostic.Make(diagnostic.UnknownParam, diagnostic.Place{}, taskText(task), shown(option))
 	known := slices.Clone(taskOptions)
 	for _, p := range task.Params {
 		known = append(known, syntax.Option(p.Name))
 	}
 	right := syntax.Option(option)
+	if slices.Contains(taskOptions, option) {
+		return d.WithMessage(diagnostic.Say("<option> takes no value", optionText(option)))
+	}
+	// The suggestion stands for the whole word. So it keeps the value, because --push alone says yes in the place of --psh=no.
+	suggest := func(near string) error {
+		if hasValue && paramOf(task, near) != nil {
+			return withForm(d, task, near, text, isHidden)
+		}
+		if hasValue { // an option of dale takes no value, and --confirm alone is no --confrim=no
+			return d
+		}
+		return d.WithSuggestion(optionText(near))
+	}
 	if slices.Contains(known, right) {
-		return d.WithSuggestion(optionText(right))
+		return suggest(right)
+	}
+	// --no-push asks for the opposite of --push, so the near name would do what the person does not want.
+	for _, no := range []string{"no-", "no"} {
+		if yes, ok := strings.CutPrefix(right, no); ok {
+			if p := paramOf(task, yes); p != nil && p.Type.Kind == syntax.YesNoType {
+				if hasValue { // --no-push=no can mean both
+					return d
+				}
+				return d.WithSuggestion(diagnostic.Say("<option>=no", optionText(yes)))
+			}
+		}
 	}
 	if near := diagnostic.Nearest(right, known); near != "" {
-		return d.WithSuggestion(optionText(near))
+		return suggest(near)
 	}
 	if hasSecret(task) {
 		return d.WithMessage(diagnostic.Say("<task> has no param --***", taskText(task))).WithCause(hiddenWord(task, place))
@@ -379,13 +421,19 @@ func hiddenWord(task *check.Task, place int) diagnostic.Text {
 }
 
 // withForm suggests --name=value for a value that the person wrote in another way. *** in its place would be a value that
-// dale accepts, so a value that is or can be a secret stays out.
+// dale accepts, so a value that is or can be a secret stays out. The person copies the word to a shell, so it has the
+// quotes of the shell.
 func withForm(d diagnostic.Problem, task *check.Task, option, value string, isHidden hides) diagnostic.Problem {
-	given := shown(value)
-	if hasSecret(task) || isHidden(given) {
+	word := "--" + option + "="
+	// --token= alone is another error without a reason, so an empty secret has no suggestion.
+	if value == "" && hidesValue(task, option) {
+		return d.WithNext(diagnostic.Say("write your value right after the =, as in <option>=VALUE", optionText(option)))
+	}
+	_, isSafe := system.ShellWord(runtime.GOOS, word+value)
+	if !isSafe || hasSecret(task) || isHidden(shown(value)) {
 		return d.WithNext(diagnostic.Say("write your value right after the =")).WithSuggestion(diagnostic.Say("<option>=", optionText(option)))
 	}
-	return d.WithSuggestion(diagnostic.Say("<option>=<value>", optionText(option), given))
+	return d.WithSuggestion(shellWord(runtime.GOOS, word, value))
 }
 
 func noArgument(project *check.Project, task *check.Task, c call, i int, isHidden hides) error {

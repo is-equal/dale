@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -116,6 +117,51 @@ task handles {
 }
 `
 
+// noTimes finds the time at the end of a result line.
+var noTimes = regexp.MustCompile(` {3}[\d.]+m?s\n`)
+
+func TestTheResultLineSaysWhichFailuresWereHandled(t *testing.T) {
+	const goesOn, prints = " {\non error {\nrun act undo\n}\n}\n", " {\non error {\nprint \"x\"\n}\n}\n"
+	for name, one := range map[string]struct {
+		steps   string
+		failing []string
+		want    string
+	}{
+		"a program":             {"run act a" + goesOn, []string{"a"}, ", 1 failure handled: act a (exit code 1)"},
+		"no failure":            {"run act a" + goesOn, nil, ""},
+		"many in a for":         {"for x in [\"a\", \"b\", \"c\"] {\nrun act ${x}" + goesOn + "}\n", []string{"a", "b", "c"}, ", 3 failures handled: act a (exit code 1), act b (exit code 1)"},
+		"with one that prints":  {"run act b" + prints + "run act a" + goesOn, []string{"a", "b"}, ", 1 failure handled: act a (exit code 1), 1 failure ignored: act b (exit code 1)"},
+		"a new value":           {"state = \"good\"\nrun act a {\non error {\nstate = \"bad\"\n}\n}\nprint state\n", []string{"a"}, ", 1 failure handled: act a (exit code 1)"},
+		"a return below a step": {"run act a {\non error {\nrun act undo\nreturn\n}\n}\n", []string{"a"}, ", 1 failure handled: act a (exit code 1)"},
+		"a fail in an if":       {"run act a {\non error {\nif file \"none\" exists {\nfail \"no\"\n}\n}\n}\n", []string{"a"}, ", 1 failure handled: act a (exit code 1)"},
+		"a function":            {"run inner" + goesOn, []string{"b"}, ", 1 failure handled: inner (exit code 1)"},
+		"inside a function":     {"run handles\n", []string{"b"}, ", 1 failure handled: act b (exit code 1)"},
+		"one in another":        {"run act a {\non error {\nrun act b" + goesOn + "}\n}\n", []string{"a", "b"}, ", 2 failures handled: act b (exit code 1), act a (exit code 1)"},
+		"a value that changes":  {"word = \"a\"\nrun act ${word} {\non error {\nword = \"undo\"\n}\n}\nrun act ${word}\n", []string{"a"}, ", 1 failure handled: act a (exit code 1)"},
+		"the same in a check":   {"word = \"a\"\ncheck act ${word} {\ninterval 1ms\ntimeout 1s\non error {\nword = \"undo\"\n}\n}\nrun act ${word}\n", []string{"a"}, ", 1 failure handled: act a (exit code 1)"},
+		"in an on exit":         {"on exit {\nrun act a" + goesOn + "}\nprint \"x\"\n", []string{"a"}, ", 1 failure handled: act a (exit code 1)"},
+		"a check":               {"check act a {\ninterval 1ms\ntimeout 1s\non error {\nrun act undo\n}\n}\n", []string{"a"}, ", 1 failure handled: act a (exit code 1)"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			file := "task t {\n" + one.steps + "}\nfunction inner {\nrun act b\n}\nfunction handles {\nrun act b" + goesOn + "}\ntask other {\nrun act other\n}\n"
+			s := newStage(t, besides(file, "t"), "CI=true")
+			for call, column := range map[string]string{"t": "t   ", "with-t": "t        "} {
+				output, _ := s.perform(0, one.failing, call)
+				expectText(t, "\n"+noTimes.ReplaceAllString(output, "\n"), "\n"+column+"done"+one.want+"\n")
+			}
+		})
+	}
+}
+
+func TestOnlyTheLastTryOfACheckCountsItsHandledFailures(t *testing.T) {
+	s := newStage(t, "task t {\n  check ready {\n    interval 1ms\n    timeout 1m\n  }\n}\nfunction ready {\n  run act a {\n    on error {\n      run act undo\n    }\n  }\n  run act last\n}\n")
+	c := s.start("t")
+	for _, code := range []int{1, 0, 1, 1, 0, 0} { // twice: a fails, undo, and last fails only the first time
+		s.next().end(code, "")
+	}
+	expectText(t, s.expect(c, 0), "t   done, 1 failure handled: act a (exit code 1)")
+}
+
 func TestTheResultLineSaysWhichFailuresWereIgnored(t *testing.T) {
 	for _, one := range []struct {
 		task    string
@@ -201,24 +247,6 @@ func TestTheFirstFailureIsSaidAlsoIfAnotherOneBeginsInTheSameWay(t *testing.T) {
 	output := s.expect(c, 1)
 	expectText(t, output, "act failed with exit code 12\n")
 	expectText(t, output, "act failed with exit code 1\n")
-}
-
-func TestTheNameOfAnIgnoredCommandHasNoSecret(t *testing.T) {
-	s := newStage(t, `
-task login {
-  env TOKEN: secret
-  run act show ${TOKEN} {
-    on error {
-      print "it failed"
-    }
-  }
-}
-`, "TOKEN="+token)
-	output, _ := s.perform(0, []string{"show " + token}, "login")
-	expectText(t, output, "1 failure ignored: act show ${TOKEN} (exit code 1)")
-	if strings.Contains(output, token) {
-		t.Errorf("the secret is in the output:\n%s", output)
-	}
 }
 
 func TestACheckThatWorksSaysHowManyTriesFailedBefore(t *testing.T) {

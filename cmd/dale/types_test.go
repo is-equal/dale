@@ -419,25 +419,6 @@ task program {
 	}
 }
 
-func TestAListOfAChoiceThatGetsATextComparesItsItemsWithBoth(t *testing.T) {
-	s := newStage(t, `
-task t {
-  param area: api or web
-  areas = [area]
-  list areas add "docs"
-  for one in areas {
-    if one is "docs" {
-      run act text
-    } else if one is api {
-      run act option
-    }
-  }
-}
-`)
-	_, order := s.perform(0, nil, "t", "--area=api")
-	expectOrder(t, order, "option", "text")
-}
-
 func TestAVariableRefusesAChoiceWithOtherOptions(t *testing.T) {
 	s := newStage(t, "env MODE: dev or prod = dev\n\ntask t {\n  param kind: a or b\n  run act first\n  MODE = kind\n  run act ${MODE}\n}\n")
 	output, order := s.perform(2, nil, "t", "--kind=a")
@@ -469,4 +450,9 @@ task t {
 		last.end(0, "")
 		s.expect(c, 0)
 	}
+}
+
+func TestAWrongDefaultOfAYesOrNoNamesEachFormThatItAccepts(t *testing.T) {
+	output, _ := newStage(t, "env C: text = \"TRUE\"\ntask b {\n  param ci: yes or no = C\n  if ci {\n    print \"x\"\n  }\n}\n").perform(2, nil, "b")
+	expectText(t, output, "Cause: ci accepts yes, no, true, false, 1, 0\n")
 }

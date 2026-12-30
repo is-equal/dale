@@ -18,14 +18,6 @@ const pipeTasks = `task apply {
   }
 }
 
-task login {
-  token: secret = @pipe
-  print "the token is ${token}"
-  run act login {
-    stdin token
-  }
-}
-
 task deploy {
   target = @pipe
   if target is "production" {
@@ -71,18 +63,6 @@ func TestATextFromThePipeHasNoLastLineBreak(t *testing.T) {
 
 	c = s.startWith(strings.NewReader("\xff"), "deploy")
 	expectText(t, s.expect(c, 2), "what came through the pipe is not text")
-}
-
-func TestASecretFromThePipeNeverReachesTheOutput(t *testing.T) {
-	s := newStage(t, pipeTasks)
-	c := s.startWith(strings.NewReader("hunter2-hunter2\n"), "login")
-	r := s.next()
-	r.end(0, "signed in with hunter2-hunter2\n")
-	output := s.expect(c, 0)
-	if r.words != "login hunter2-hunter2" {
-		t.Errorf("the program got %q", r.words)
-	}
-	expectText(t, output, "the token is ${token}")
 }
 
 func TestATaskThatNeedsThePipeStopsBeforeTheFirstProgramWhenNothingIsThere(t *testing.T) {

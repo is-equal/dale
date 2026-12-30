@@ -54,7 +54,7 @@ func TestTheDefaultOfAVariableFollowsItsTypeBeforeTheFirstStep(t *testing.T) {
 	s := newStage(t, defaultsFile, "BRANCH=--force")
 	for task, want := range map[string]string{
 		"choice": "tasks.dale:6:39  error: TARGET is \"--force\"\n", "flag": "error: FLAG is \"--force\"\n", "top": "tasks.dale:3:36  error: WHOLE is \"--force\"\n",
-		"needed": "error: TARGET is \"--force\"\n",
+		"needed": "error: TARGET is \"--force\"\n", "through": "tasks.dale:32:39  error: TARGET is \"--force\"\n",
 	} {
 		for _, more := range []string{"", "--dry-run"} {
 			output, order := s.perform(2, nil, strings.Fields(task+" "+more)...)
@@ -66,8 +66,8 @@ func TestTheDefaultOfAVariableFollowsItsTypeBeforeTheFirstStep(t *testing.T) {
 	expectOrder(t, order, "--force")
 }
 
-func TestTheDefaultOfAVariableOfAFunctionFollowsItsTypeAtTheCall(t *testing.T) {
-	s := newStage(t, defaultsFile, "BRANCH=--force")
+func TestTheDefaultOfAVariableOfAFunctionStopsAtACallThatOnlyTheRunDecides(t *testing.T) {
+	s := newStage(t, strings.Replace(defaultsFile, "  run f\n", "  if not file \"none\" exists {\n    run f\n  }\n", 1), "BRANCH=--force")
 	output, order := s.perform(2, nil, "through")
 	expectOrder(t, order, "first")
 	expectText(t, output, "error: TARGET is \"--force\"\n")

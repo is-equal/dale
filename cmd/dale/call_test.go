@@ -1,7 +1,10 @@
 package main
 
 import (
+	"runtime"
 	"testing"
+
+	"github.com/is-equal/dale/internal/system"
 )
 
 const calledTask = `
@@ -48,6 +51,12 @@ func TestEachFormOfAParamGivesTheSameCall(t *testing.T) {
 	}
 }
 
+// inShell writes a word that a person can copy to the shell of this system.
+func inShell(word string) string {
+	written, _ := system.ShellWord(runtime.GOOS, word)
+	return written
+}
+
 func TestACallWithTwoReadingsRunsNothing(t *testing.T) {
 	s := newStage(t, calledTask)
 	for _, one := range []struct {
@@ -64,6 +73,8 @@ func TestACallWithTwoReadingsRunsNothing(t *testing.T) {
 		{[]string{"--target", ""}, "--target has no value"},
 		{[]string{"--target", "--dry-rum"}, "--target has no value\n  Cause: target accepts dev, prod\n"},
 		{[]string{"--target=prod", "--apps", "-x"}, "did you mean: --apps=-x"},
+		{[]string{"--target=prod", "--msg", "-x y"}, "did you mean: " + inShell("--msg=-x y")},
+		{[]string{"--target=prod", "msg=a > b"}, "did you mean: " + inShell("--msg=a > b")},
 		{[]string{"--target", "--help"}, "--target has no value"},
 		{[]string{"--target=prod", "--msg", "--help"}, "--msg has no value\n  Cause: msg accepts a text"},
 		{[]string{"--target=prod", "--apps", "--help", "--plain"}, "--apps has no value"},

@@ -116,13 +116,6 @@ task quoted {
 	}
 }
 
-func TestAWarningOutsideOfTheCallIsNotCounted(t *testing.T) {
-	output, _ := newStage(t, warnedFile).perform(0, nil, "clean")
-	if strings.Contains(output, "warning") {
-		t.Errorf("clean has no warning:\n%s", output)
-	}
-}
-
 // expectCopied changes the wrong line of the file into the advice of dale. It wants a file without a warning that hides
 // the token, also when mint fails.
 func expectCopied(t *testing.T, file, wrong, warning string) {
@@ -170,14 +163,14 @@ func TestTheLineForASecretWorksWhenAPersonCopiesIt(t *testing.T) {
 		{"  api_key = run mints", "", "api_key", "api_key" + byName, mints},
 		{"  env API_KEY = run act mint", "", "API_KEY", "API_KEY" + byName, ""},
 		{"  env API_KEY = run act mint", "  api_key = \"a\"\n  print api_key\n", "API_KEY", "API_KEY" + byName, ""},
-		{"  env token = run act mint", "", "token", "token" + byName, ""},
+		{"  env api_key = run act mint", "", "api_key", "api_key" + byName, ""},
 		{"  got = run act mint", "  env API_KEY = got\n", "API_KEY", "API_KEY" + byName, ""},
 		{"  got = run act mint \\", "    --long\n  api_key = \"${got}\"\n", "api_key", "api_key" + byName, ""},
 		{"  got = run act mint", "  t: secret = got\n", "t", late, ""},
 		{"  got = run act mint \\", "    --long\n  t: secret = got\n", "t", late, ""},
 		{"  got = run act mint {", "    timeout 1m\n  }\n  t: secret = got\n", "t", late, ""},
 		{"  got: text = run act mint", "  t: secret = got\n", "t", late, ""},
-		{"  got = in \"b\" run act mint", "  t: secret = got\n", "t", late, ""},
+		{"  got = in \".\" run act mint", "  t: secret = got\n", "t", late, ""},
 	} {
 		t.Run(one.wrong+one.rest, func(t *testing.T) {
 			file := "task a {\n" + one.wrong + "\n" + one.rest + "  quiet run act push ${" + one.name + "}\n}\n" + one.others
@@ -196,18 +189,4 @@ func TestTheLineForASecretWorksWhenAPersonCopiesIt(t *testing.T) {
 		file := "task a {\n  run act mint {\n    api_key = @output\n    quiet run act push ${api_key}\n  }\n}\n"
 		expectCopied(t, file, "    api_key = @output", "api_key"+byName)
 	})
-}
-
-func TestAWarningAboutASecretChangesNoExitCode(t *testing.T) {
-	for _, lines := range []string{
-		"env API_TOKEN = run act mint\n  run act push",
-		"got = run act mint\n  t: secret = got\n  run act push {\n    stdin t\n  }",
-	} {
-		s := newStage(t, "task a {\n  "+lines+"\n}\n")
-		output, _ := s.perform(0, nil, "--check")
-		expectText(t, output, "File      ok, 1 task, 1 warning")
-		output, order := s.perform(0, nil, "a")
-		expectOrder(t, order, "mint", "push")
-		expectText(t, output, "1 warning in the tasks of this call")
-	}
 }

@@ -30,20 +30,28 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == process.GuardianArg {
 		os.Exit(process.GuardianMain())
 	}
-	os.Exit(dale(os.Args[1:], newMachine))
+	end(dale(os.Args[1:], newMachine))
 }
 
-// dale does one call of the command line and gives its exit code.
-func dale(args []string, newMachine machineMaker) int {
+func end(code int, byCtrlC bool) {
+	if byCtrlC {
+		endByCtrlC()
+	}
+	os.Exit(code)
+}
+
+// dale does one call of the command line and gives its exit code. byCtrlC tells whether a Ctrl-C stopped it.
+func dale(args []string, newMachine machineMaker) (code int, byCtrlC bool) {
 	ignoreBrokenPipe()
 	restoreTerminal = process.KeepTerminal(os.Stdin)
 	call, err := readCall(args)
 	view := terminal.Open(terminal.Options{
 		In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Env: os.Environ(), Plain: call.plain, Now: time.Now,
 	})
-	code := answer(view, call, err, newMachine)
+	call.byCtrlC = &byCtrlC
+	code = answer(view, call, err, newMachine)
 	view.Close()
-	return withOutput(code, view.OutputError())
+	return withOutput(code, view.OutputError()), byCtrlC
 }
 
 // withOutput gives the code of a call whose output could not be written, or could. The end of its reader, as in
@@ -53,7 +61,7 @@ func withOutput(code int, err error) int {
 		return code
 	}
 	d := diagnostic.Make(diagnostic.SystemRefused, diagnostic.Place{}, outputOf(err), diagnostic.Say("written"), diagnostic.Reason(reasonOf(err)))
-	fmt.Fprintln(os.Stderr, d.Shown(""))
+	fmt.Fprintln(os.Stderr, d.Shown())
 	return max(code, 1)
 }
 
@@ -88,21 +96,19 @@ func answer(view terminal.Screen, call call, err error, newMachine machineMaker)
 	if err != nil {
 		return show(view, err, nil)
 	}
+	if call.mode == checkAll {
+		return p.checkAll(view)
+	}
+	if problems := p.problemsOf(call.task); len(problems) > 0 {
+		return p.showProblems(view, problems)
+	}
 	switch call.mode {
 	case showHelp, listOnly:
-		if len(p.problems) > 0 {
-			return p.showProblems(view)
-		}
 		printLines(view, p.help())
 		if call.mode == listOnly && !view.CanAsk() {
 			return show(view, p.nothingRan(), nil)
 		}
 		return 0
-	case checkAll:
-		return p.checkAll(view)
-	}
-	if len(p.problems) > 0 {
-		return p.showProblems(view)
 	}
 	if task := p.check.Task(call.task); task != nil {
 		call = call.withEquals(task)
@@ -141,13 +147,13 @@ func withoutFile(view terminal.Screen, chosen mode, d diagnostic.Problem) int {
 }
 
 // show writes an error and gives its exit code.
-func show(view terminal.Screen, err error, sources map[string]string) int {
+func show(view terminal.Screen, err error, sources map[string]diagnostic.Source) int {
 	var d diagnostic.Problem
 	if !errors.As(err, &d) {
 		view.Error(diagnostic.Say("error: <cause>", diagnostic.Reason(err)))
 		return 2
 	}
-	view.Error(d.Shown(sources[d.Place.File]))
+	view.Error(sources[d.Place.File].Show(d))
 	return d.Code
 }
 
@@ -219,7 +225,7 @@ func endByForce(forced <-chan struct{}, view terminal.Screen) {
 	case <-time.After(time.Second): // nobody reads the output
 	}
 	restoreTerminal()
-	os.Exit(ctrlC.Code)
+	end(ctrlC.Code, true)
 }
 
 func (s *signals) stoppedBy() run.Stop {
@@ -229,6 +235,15 @@ func (s *signals) stoppedBy() run.Stop {
 		return ctrlC // a program with the keyboard got it, and dale did not
 	}
 	return s.first
+}
+
+func (s *signals) gotCtrlC() bool {
+	select {
+	case <-s.interrupted:
+		return s.first == ctrlC
+	default:
+		return false
+	}
 }
 
 func (s *signals) interrupt(why run.Stop) {

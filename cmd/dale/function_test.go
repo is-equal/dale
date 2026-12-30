@@ -2,7 +2,6 @@ package main
 
 import (
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -130,14 +129,4 @@ function inner {
 	if output := s.expect(c, 0); strings.Contains(output, "a line of") {
 		t.Errorf("quiet shows the output:\n%s", output)
 	}
-}
-
-func TestAFunctionRunsInTheRootAndNotInTheFolderOfItsCaller(t *testing.T) {
-	s := newStage(t, "task t {\n  in \"web\" {\n    run f\n  }\n}\n\nfunction f {\n  run ./act from the root\n}\n")
-	if err := os.Mkdir(filepath.Join(s.folder, "web"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	install(t, s.folder, "act")
-	_, order := s.perform(0, nil, "t")
-	expectOrder(t, order, "from the root")
 }

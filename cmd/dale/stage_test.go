@@ -48,14 +48,35 @@ func TestMain(m *testing.M) {
 		})
 		// Not in the same function, because the write can wait for a reader for ever.
 		time.AfterFunc(stageLimit+time.Second, func() { os.Exit(stageLimitCode) })
-		os.Exit(dale(os.Args[1:], func(func() time.Time) schedule.Machine {
+		end(dale(os.Args[1:], func(func() time.Time) schedule.Machine {
 			return stageMachine{schedule.Fixed{Cores: stageCores, Total: 16 << 30, Free: 8 << 30}}
 		}))
 	}
 	if name == "act" {
 		os.Exit(act(os.Args[1:]))
 	}
-	os.Exit(m.Run())
+	os.Exit(runTests(m))
+}
+
+// stageProgram is the dale of each stage. All the stages share it and its act, because macOS checks a program at each
+// new path, and under load the check can fail and kill the program at its start ("Malware rejection" of syspolicyd).
+var stageProgram string
+
+func runTests(m *testing.M) int {
+	bin, err := os.MkdirTemp("", "dale-test-bin")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer os.RemoveAll(bin)
+	if stageProgram, err = placeSelf(bin, "dale"); err == nil {
+		_, err = placeSelf(bin, "act")
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	return m.Run()
 }
 
 // hangFile in the folder of the project hangs the own work of dale: it reads the machine at the start and the end of
@@ -137,18 +158,13 @@ func (r *running) end(code int, output string) { fmt.Fprintf(r.conn, "%d %q\n", 
 func newStage(t *testing.T, file string, env ...string) *stage {
 	t.Helper()
 	base := t.TempDir()
-	s := &stage{t: t, folder: filepath.Join(base, "app"), began: make(chan *running, 100)}
-	bin := filepath.Join(base, "bin")
-	for _, folder := range []string{s.folder, bin} {
-		if err := os.Mkdir(folder, 0o700); err != nil {
-			t.Fatal(err)
-		}
+	s := &stage{t: t, folder: filepath.Join(base, "app"), program: stageProgram, began: make(chan *running, 100)}
+	if err := os.Mkdir(s.folder, 0o700); err != nil {
+		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(s.folder, "tasks.dale"), []byte(file), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	s.program = install(t, bin, "dale")
-	install(t, bin, "act")
 
 	var err error
 	if s.listener, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
@@ -157,34 +173,39 @@ func newStage(t *testing.T, file string, env ...string) *stage {
 	t.Cleanup(func() { s.listener.Close() })
 	go s.listen()
 	s.env = append([]string{
-		"PATH=" + bin, stageVariable + "=" + s.listener.Addr().String(), "DALE_RESOURCES=off", "LANG=C.UTF-8",
+		"PATH=" + filepath.Dir(stageProgram), stageVariable + "=" + s.listener.Addr().String(), "DALE_RESOURCES=off", "LANG=C.UTF-8",
 		"HOME=" + base, "XDG_CACHE_HOME=" + base, "LOCALAPPDATA=" + base, "USERPROFILE=" + base,
-		"GORACE=atexit_sleep_ms=0", "TMPDIR=" + base, "TMP=" + base, "TEMP=" + base, "SystemRoot=" + os.Getenv("SystemRoot"),
+		// A race ends dale at once, because after a Ctrl-C dale ends by a signal, and the detector then gives no code.
+		"GORACE=atexit_sleep_ms=0 halt_on_error=1", "TMPDIR=" + base, "TMP=" + base, "TEMP=" + base, "SystemRoot=" + os.Getenv("SystemRoot"),
 	}, env...)
 	return s
 }
 
-func install(t *testing.T, folder, name string) string {
+func install(t *testing.T, folder, name string) {
 	t.Helper()
+	if _, err := placeSelf(folder, name); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// placeSelf puts the test binary in the folder with the name, and gives its path.
+func placeSelf(folder, name string) (string, error) {
 	self, err := os.Executable()
 	if err != nil {
-		t.Fatal(err)
+		return "", err
 	}
 	file := filepath.Join(folder, name)
 	if runtime.GOOS == "windows" {
 		file += ".exe"
 	}
 	if os.Link(self, file) == nil {
-		return file
+		return file, nil
 	}
 	data, err := os.ReadFile(self)
 	if err != nil {
-		t.Fatal(err)
+		return "", err
 	}
-	if err := os.WriteFile(file, data, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	return file
+	return file, os.WriteFile(file, data, 0o700)
 }
 
 // listen keeps each connection until the end of the test, because the garbage collector closes one that nothing uses.
@@ -269,7 +290,7 @@ func (s *stage) expect(c *startedDale, code int) string {
 		s.t.Fatal(c.result)
 	}
 	output := c.out.String() + c.errs.String()
-	if got := c.cmd.ProcessState.ExitCode(); got != code {
+	if got := codeOf(c.cmd.ProcessState); got != code {
 		s.t.Errorf("the exit code is %d, want %d\n%s", got, code, output)
 	}
 	if s.showsToken == "" && hasToken(output) {

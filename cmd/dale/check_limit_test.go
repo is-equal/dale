@@ -167,15 +167,19 @@ func TestAnOnExitThatFailsInEachTryOfACheckIsSaidOnce(t *testing.T) {
 }
 
 // A failure that the function handled is of the try that worked, so its on exit still says what it left.
-func TestATryThatWorksSaysTheErrorOfAnOnExitInIt(t *testing.T) {
-	s := newStage(t, "task t {\n  check up {\n    interval 1ms\n    timeout 1m\n  }\n}\n\nfunction up {\n  run g {\n    on error {\n      print \"handled\"\n    }\n  }\n  run act last\n}\n\nfunction g {\n  on exit {\n    fail \"the port stays open\"\n  }\n  run act first\n}\n")
-	c := s.start("t")
-	for _, code := range []int{3, 4, 3, 0} { // first and last of two tries
-		s.next().end(code, "")
-	}
-	output := s.expect(c, 0)
-	if got := strings.Count(output, "the port stays open"); got != 1 {
-		t.Errorf("the error of the on exit appears %d times, want 1:\n%s", got, output)
+func TestATryThatWorksSaysTheErrorOfAnOnExitInItBeforeTheNextStep(t *testing.T) {
+	s := newStage(t, besides("task t {\n  check up {\n    interval 1ms\n    timeout 1m\n  }\n  print \"next step\"\n}\n\nfunction up {\n  run g {\n    on error {\n      print \"handled\"\n    }\n  }\n  run act last\n}\n\nfunction g {\n  on exit {\n    fail \"the port stays open\"\n  }\n  run act first\n}\n\ntask other {\n  print \"other\"\n}\n", "t"))
+	s.joined = true
+	for _, call := range []string{"t", "with-t"} {
+		c := s.start(call)
+		for _, code := range []int{3, 4, 3, 0} { // first and last of two tries
+			s.next().end(code, "")
+		}
+		output := s.expect(c, 0)
+		above, _, _ := strings.Cut(output, "next step\n")
+		if strings.Count(output, "the port stays open") != 1 || !strings.Contains(above, "the port stays open") {
+			t.Errorf("%s: the error of the on exit is not there once, before the next step:\n%s", call, output)
+		}
 	}
 }
 

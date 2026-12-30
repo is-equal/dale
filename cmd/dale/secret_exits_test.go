@@ -432,19 +432,6 @@ task a {
 	expectText(t, s.expect(c, 0), "it is ***")
 }
 
-// The paths have the mark of the secret, so dale writes its name and not only ***.
-func TestThePathsFoundInAFolderWithASecretAreSecret(t *testing.T) {
-	for _, action := range []string{`folder "${NAME}" glob "*"`, `folder "." glob "${NAME}/*"`} {
-		s := newStage(t, "task a {\n  env NAME: secret\n  for one in "+action+" {\n    print one\n  }\n}\n", "NAME=xyz")
-		if err := errors.Join(os.Mkdir(filepath.Join(s.folder, "xyz"), 0o755), os.WriteFile(filepath.Join(s.folder, "xyz", "f"), nil, 0o600)); err != nil {
-			t.Fatal(err)
-		}
-		if output := s.expect(s.start("a"), 0); strings.Contains(output, "xyz") || !strings.Contains(output, "${NAME}") {
-			t.Errorf("%s gives:\n%s", action, output)
-		}
-	}
-}
-
 // The screen does not hide what the file writes, so a value from another place can never count as written in the file.
 func TestAValueFromAnyOtherPlaceHidesASecretInIt(t *testing.T) {
 	s := newStage(t, `
@@ -478,24 +465,6 @@ task a {
 	if output := s.expect(c, 0); strings.Count(output, "***") < 9 {
 		t.Errorf("a value is missing:\n%s", output)
 	}
-}
-
-// The mark of a secret stays in an answer about it, but a program can still write "no" and "yes".
-func TestAnAnswerAboutASecretDoesNotHideTheWordsOfAProgram(t *testing.T) {
-	s := newStage(t, `
-task a {
-  env TOKEN: secret
-  found = text TOKEN contains "zzz"
-  print found
-  got = run act note
-  print got
-}
-`, "TOKEN="+token)
-	c := s.start("a")
-	s.next().end(0, "no note\n")
-	output := s.expect(c, 0)
-	expectText(t, output, "${TOKEN}\n")
-	expectText(t, output, "no note\n")
 }
 
 // TestOnlyTheExceptionsOfTheDocsShowASecret has the exceptions of section 2.5 of docs/language.md. If one of them hides

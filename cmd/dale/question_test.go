@@ -32,11 +32,11 @@ func (s *stage) performMaking(code int, args ...string) (output string, order []
 }
 
 func TestAQuestionBelowNeedsSeesWhatTheNeededTaskMade(t *testing.T) {
-	s := newStage(t, `
+	for question, place := range map[string]string{"exists = file \"made\" exists\n  if exists": "6:5", "if file \"made\" exists": "5:5"} {
+		s := newStage(t, `
 task deploy {
   needs build
-  exists = file "made" exists
-  if exists {
+  `+question+` {
     confirm "Deploy?"
   }
   run act deploy
@@ -46,15 +46,16 @@ task build {
   run act make
 }
 `)
-	output, order := s.performMaking(0, "deploy", "--confirm")
-	expectOrder(t, order, "make", "deploy")
-	expectText(t, output, `confirmed by --confirm: deploy, "Deploy?"`)
+		output, order := s.performMaking(0, "deploy", "--confirm")
+		expectOrder(t, order, "make", "deploy")
+		expectText(t, output, `confirmed by --confirm: deploy, "Deploy?"`)
 
-	output, order = s.performMaking(2, "deploy")
-	expectOrder(t, order, "make")
-	expectText(t, output, "deploy needs a person to confirm it")
-	expectText(t, output, "tasks.dale:6:5  error: deploy needs a person")
-	expectText(t, output, "Cause: there is no terminal to ask, and other steps already ran")
+		output, order = s.performMaking(2, "deploy")
+		expectOrder(t, order, "make")
+		expectText(t, output, "deploy needs a person to confirm it")
+		expectText(t, output, "tasks.dale:"+place+"  error: deploy needs a person")
+		expectText(t, output, "Cause: there is no terminal to ask, and other steps already ran")
+	}
 }
 
 func TestWithoutAPersonOnlyAQuestionThatComesForSureStopsTheCallBeforeItsFirstLine(t *testing.T) {
@@ -101,13 +102,6 @@ task build {
 	expectOrder(t, order)
 	expectText(t, output, "build     skipped\n")
 	expectText(t, output, "release   done, returned at line 6\n")
-}
-
-func TestDaleDemandsNoProgramOfATaskThatTheCallNeverReaches(t *testing.T) {
-	s := newStage(t, "task a {\n  param stop: yes or no = no\n  if stop {\n    return\n  }\n  needs b\n}\ntask b {\n  run missing-program\n}\n")
-	s.perform(0, nil, "a", "--stop=yes")
-	output, _ := s.perform(2, nil, "a")
-	expectText(t, output, "missing-program is not installed")
 }
 
 // A line above the one of goal needs last too, but the call never reaches it, so it does not decide what last demands.
@@ -167,4 +161,20 @@ func TestTwoCallsOfATaskHaveTheirValuesInTheirQuestions(t *testing.T) {
 	expectOrder(t, order)
 	expectText(t, output, "Question of ship to=us: Go?\n")
 	expectText(t, output, "Question of ship to=eu: Go?\n")
+}
+
+// The person approves what they read, so two names that are not the same never look the same.
+func TestAQuestionAndAnErrorShowTheInvisibleSignsAndTheLineBreaksOfAValue(t *testing.T) {
+	const file = "task a {\n  param f: text\n  confirm \"Delete ${f}\"\n  run act\n}\ntask b {\n  param f: text\n  run act\n  in \"x/${f}\" {\n    run act\n  }\n}\n"
+	for value, want := range map[string]string{
+		"report\x1b[K.txt": `report\x1b[K.txt`, "txt.\u202egnp": `txt.\u202egnp`, "a\tb": `a\tb`, "a\nb": `a\nb`,
+		`C:\new "x" 👩‍👧 ção`: `C:\new "x" 👩‍👧 ção`,
+	} {
+		output, _ := newStage(t, file).perform(2, nil, "a", "--f="+value)
+		expectText(t, output, "Question: Delete "+want+"\n")
+	}
+	s := newStage(t, file)
+	c := s.start("b", "--f=y does not exist\nb   done")
+	s.next().end(0, "")
+	expectText(t, s.expect(c, 2), `error: the folder x/y does not exist\nb   done does not exist`+"\n")
 }

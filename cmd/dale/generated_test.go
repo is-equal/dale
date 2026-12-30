@@ -119,7 +119,7 @@ func (s *stage) play(w *writer, args ...string) performance {
 			ended = true
 		}
 	}
-	p.code, p.output = c.cmd.ProcessState.ExitCode(), c.out.String()+c.errs.String()
+	p.code, p.output = codeOf(c.cmd.ProcessState), c.out.String()+c.errs.String()
 	for _, r := range left {
 		_ = r.conn.SetReadDeadline(time.Now().Add(10 * time.Second))
 		if _, err := r.conn.Read(make([]byte, 1)); os.IsTimeout(err) {
@@ -177,8 +177,8 @@ func (p performance) expectModel(t *testing.T, w *writer) {
 	for _, name := range w.names {
 		m := w.models[name]
 		switch {
-		case name == "a" && code != 0:
-			states[name] = "skipped"
+		case name == "a" && code != 0: // a needs the others, and fails with the one that failed (docs/language.md 3.4)
+			states[name] = "failed"
 			continue
 		case m.code == 0:
 			states[name] = "done"

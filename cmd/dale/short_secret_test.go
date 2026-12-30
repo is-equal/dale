@@ -238,8 +238,8 @@ task e3 {
   env KIND: dev or staging1
   env PIN: secret
   env MISSING1: text
-  env API1_KEY: text = ""
-  run act ${KIND} ${MISSING1} ${API1_KEY}
+  env API_KEY: text = ""
+  run act ${KIND} ${MISSING1} ${API_KEY}
   if file "1e" exists and file "a line that is too long has a warning with its columns" exists {
     run act
   }

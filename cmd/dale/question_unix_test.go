@@ -123,13 +123,25 @@ func TestAQuestionComesAtItsLineOrAtTheStart(t *testing.T) {
 		"in a needed task, below a value":    {steps: "tag = run act yes\nprint tag\nneeds ask\nrun act end", want: "yes ? asked end"},
 		"in a task that two others need":     {steps: "needs late\nneeds ask\nrun act end", want: "yes ? asked end"},
 		"in a needed task that needs others": {steps: "needs version\nrun act end", want: "yes ? make end"},
+		"in a function":                      {steps: "needs b\nrun ship to=eu\nrun act end", want: "? make shipped end"},
+		"in a function below a step":         {steps: "run act one\nrun ship to=eu\nrun act end", want: "one ? shipped end"},
+		"in a function that another calls":   {steps: "needs b\nrun deploy\nrun act end", want: "? make shipped end"},
+		"in a function that gives a value":   {steps: "x = run chosen\nneeds b\nrun act ${x}", want: "? make picked"},
+		"below a step of a function":         {steps: "run plans\nrun act end", want: "plan ? end"},
+		"two in a function":                  {steps: "needs b\nrun twice\nrun act end", want: "? make shipped end"},
+		"in a function with an on error":     {steps: "needs b\nrun ship to=eu {\non error {\nrun act never\n}\n}\nrun act end", want: "? make shipped end"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			s := newStage(t, "task a {\n"+one.steps+"\n}\n"+tasksBAndC+
 				"task ask {\nconfirm \"Asks?\"\nrun act asked\n}\n"+
 				"task late {\ntag = run act yes\nprint tag\nneeds ask\n}\n"+
-				"task version {\ntag = run act yes\nconfirm \"${tag}?\"\nneeds b\n}\n")
+				"task version {\ntag = run act yes\nconfirm \"${tag}?\"\nneeds b\n}\n"+
+				"function ship {\nparam to: text\nconfirm \"To ${to}?\"\nrun act shipped\n}\n"+
+				"function deploy {\nrun ship to=us\n}\n"+
+				"function twice {\nconfirm \"Go?\"\nto = \"eu\"\nconfirm \"Sure?\"\nrun act shipped\nprint to\n}\n"+
+				"function chosen {\nconfirm \"Pick?\"\nreturn \"picked\"\n}\n"+
+				"function plans {\nrun act plan\nconfirm \"Apply?\"\n}\n")
 			answers := slices.Repeat([]string{"y"}, strings.Count(one.want, "?"))
 			args := append([]string{"a"}, strings.Fields(one.args)...)
 			_, trace := s.converse(0, answers, args...)
@@ -156,10 +168,16 @@ func TestNothingBelowAQuestionRunsWithoutAYes(t *testing.T) {
 		"in an in":                  {"in \".\" {\nrun act above\nconfirm \"Go?\"\nrun act below\n}\nrun act below", "above"},
 		"in the block of a command": {"run act above {\non error {\nrun act never\n}\nconfirm \"Go?\"\nrun act below\n}\nrun act below", "above"},
 		"above needs":               {"v = run act above\nprint v\nconfirm \"Go?\"\nneeds c\nrun act below", "above"},
+		"in a function":             {"run f\nrun act below", "above"},
+		"in a function with an on error": {
+			"run f {\non error {\nrun act below\n}\nrun act below\n}\nrun act below", "above",
+		},
+		"in a function that gives a value": {"x = run g {\non error {\nx = \"below\"\n}\n}\nrun act ${x}", "above"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			s := newStage(t, "task a {\n"+one.steps+"\n}\n"+tasksBAndC)
+			s := newStage(t, "task a {\n"+one.steps+"\n}\n"+tasksBAndC+
+				"function f {\nrun act above\nconfirm \"Go?\"\nrun act below\n}\nfunction g {\nrun f\nreturn \"below\"\n}\n")
 			_, trace := s.converse(1, []string{"n"}, "a")
 			expectOrder(t, trace, one.above, "?")
 			_, trace = s.converse(interruptedCode, []string{ctrlCKey}, "a")
@@ -220,7 +238,7 @@ func TestTheTaskBesideAQuestionGoesOnAfterANo(t *testing.T) {
 	output := ansi.Strip(s.expect(c, 1))
 	expectText(t, output, "error: a stopped at this question")
 	expectText(t, output, "b    done")
-	expectText(t, output, "all  skipped")
+	expectText(t, output, "all  failed   because a failed")
 	if len(s.began) > 0 {
 		t.Errorf("%s began after the no", s.next().words)
 	}

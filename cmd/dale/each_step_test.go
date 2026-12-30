@@ -76,7 +76,7 @@ var proofs = map[string]proof{
 		shown: "\n       list names add \"b${x}\"\n", ran: []string{"one", "a b"},
 	},
 
-	"EnvDecl": {never: "it is a declaration before the steps"},
+	"EnvDecl": {never: "it changes nothing, and the plan names a variable that is missing"},
 
 	"EnvPath":                     {later: syntax.FormEnvPathPrepend},
 	"Spawn":                       {later: syntax.FormSpawn},

@@ -8,8 +8,10 @@ import (
 func TestAnErrorOfTheFileOrOfTheCallSaysWhatToDo(t *testing.T) {
 	for name, one := range map[string]struct{ file, call, want string }{
 		"env after a step": {"task a {\n  run act\n  env X: text\n  run act ${X}\n}\n", "a", "error: env comes after a step\n"},
-		"confirm in a function": {"task a {\n  run ship\n}\nfunction ship {\n  confirm \"Go?\"\n}\n", "a",
-			"  Cause: a question goes in the steps of a task\n  Next: put confirm in the task, before run ship\n"},
+		"a function that asks, in an on error": {"task a {\n  run act {\n    on error {\n      run undo\n    }\n  }\n}\nfunction undo {\n  confirm \"Go?\"\n}\n", "a",
+			"error: undo asks with confirm, and confirm does not go inside on error\n\n        run undo\n            ^^^^\n  Cause: nobody may be there to answer\n"},
+		"a function that asks, in a check": {"task a {\n  check ready {\n    timeout 1m\n  }\n}\nfunction ready {\n  confirm \"Go?\"\n}\n", "a",
+			"  Cause: check repeats its command, so the same question could come many times\n"},
 		"source":          {"task a {\n  source .env\n}\n", "a", "  Cause: source changes a shell, and dale has none. env NAME = value changes a variable for the programs of the task"},
 		"-h":              {"task a {\n  run act\n}\n", "-h", "error: dale has no option -h\n  did you mean: --help"},
 		"-v":              {"task a {\n  run act\n}\n", "-v", "error: dale has no option -v\n  did you mean: --version"},

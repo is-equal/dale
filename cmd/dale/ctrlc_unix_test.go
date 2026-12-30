@@ -109,6 +109,63 @@ task t {
 	}
 }
 
+// A stopped task has no error, so an output at the end would explain nothing. The error of an on exit is another thing.
+func TestACtrlCDuringAnOnErrorOfAParallelTaskLeavesNoHandledOutputAtTheEnd(t *testing.T) {
+	const file = `
+task hidden {
+  quiet run act {
+    on error {
+      run act
+    }
+  }
+}
+
+task visible {
+  run act {
+    on error {
+      run act
+    }
+  }
+}
+
+task leaves {
+  run act {
+    on error {
+      run g
+    }
+  }
+}
+
+function g {
+  on exit {
+    fail "the port stays open"
+  }
+  run act
+}
+
+task other {
+  print "other"
+}
+`
+	s := newStage(t, besides(file, "hidden", "visible", "leaves"))
+	s.joined = true
+	for _, task := range []string{"hidden", "visible", "leaves"} {
+		c := s.start("with-" + task)
+		s.next().end(3, keptLine+"\n")
+		s.next()
+		if err := c.cmd.Process.Signal(os.Interrupt); err != nil {
+			t.Fatal(err)
+		}
+		output := s.expect(c, interruptedCode)
+		if strings.Count(output, keptLine) != 1 {
+			t.Errorf("%s: the output is not there once:\n%s", task, output)
+		}
+		if task == "leaves" {
+			expectText(t, output, "From leaves\ntasks.dale:28:5  error: the port stays open\n")
+		}
+	}
+}
+
 func TestTheResultNamesTheSignalThatStoppedDale(t *testing.T) {
 	s := newStage(t, "task t {\n  run act\n}\n")
 	for sent, want := range map[syscall.Signal]struct {
@@ -116,6 +173,7 @@ func TestTheResultNamesTheSignalThatStoppedDale(t *testing.T) {
 		code   int
 	}{
 		syscall.SIGINT: {"by Ctrl-C", 130}, syscall.SIGTERM: {"by SIGTERM", 143}, syscall.SIGHUP: {"by SIGHUP", 129},
+		syscall.SIGQUIT: {"by SIGQUIT", 131}, // Go ends a program at once here, if it does not ask for the signal
 	} {
 		c := s.start("t")
 		s.next()
@@ -202,5 +260,41 @@ func TestThreeQuickCtrlCEndEverythingAndSayWhatOnExitDid(t *testing.T) {
 				t.Errorf("on exit did not end:\n%s", output)
 			}
 		})
+	}
+}
+
+func TestACtrlCDuringTheCleaningAfterGoodStepsIsNoDone(t *testing.T) {
+	s := newStage(t, "task a {\non exit {\nrun act clean\n}\nrun act work\n}\n")
+	c, keyboard := s.startInTerminal("a")
+	s.next().end(0, "")
+	clean := s.next()
+	press(t, keyboard)
+	s.await(c, "On exit: running")
+	clean.end(0, "")
+	output := s.expect(c, interruptedCode)
+	expectText(t, output, "by Ctrl-C")
+	if strings.Contains(output, "a   done") {
+		t.Errorf("the code is 130, and the line says done:\n%s", output)
+	}
+}
+
+// Only this end tells a script such as "dale test; dale deploy" that it must stop too.
+func TestDaleEndsByTheSignalOfTheCtrlCSoThatAScriptAroundItStops(t *testing.T) {
+	s := newStage(t, "task a {\non exit {\nrun act clean\n}\nquiet run act work\n}\ntask b {\nrun act alone\n}\n")
+	c := s.start("a")
+	s.next()
+	if err := c.cmd.Process.Signal(syscall.SIGINT); err != nil {
+		t.Fatal(err)
+	}
+	s.next().end(0, "")
+	expectText(t, s.expect(c, interruptedCode), "On exit: done")
+	if status := c.cmd.ProcessState.Sys().(syscall.WaitStatus); !status.Signaled() || status.Signal() != syscall.SIGINT {
+		t.Errorf("dale ended with %v", c.cmd.ProcessState)
+	}
+	c = s.start("b")
+	s.next().end(130, "")
+	s.expect(c, 130)
+	if c.cmd.ProcessState.Sys().(syscall.WaitStatus).Signaled() {
+		t.Error("nobody pressed Ctrl-C, and dale ended by a signal")
 	}
 }

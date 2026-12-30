@@ -3,10 +3,12 @@ package main
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/system"
+	"github.com/is-equal/dale/internal/terminal"
 )
 
 // nextStep tells how to repeat the call of the person, with a question before it. If a value cannot be
@@ -30,8 +32,18 @@ func nextStep(goos string, task *check.Task, c call, usesPipe bool, hasSecret fu
 	for _, word := range c.args {
 		after = append(after, diagnostic.Say(" <word>", shellWord(goos, "", word)))
 	}
-	return diagnostic.Say("show the person \"<call> --dry-run<args>\".\nIf they agree, run \"<call> --confirm<args>\"",
+	next := diagnostic.Say("show the person \"<call> --dry-run<args>\".\nIf they agree, run \"<call> --confirm<args>\"",
 		diagnostic.Concat(append([]diagnostic.Text{before}, given...)...), diagnostic.Concat(after...))
+	if !fitsInError(next) {
+		return repeatByHand(c, usesPipe, []diagnostic.Text{diagnostic.Say("Give each value again as in this call, because the command is too long to show")})
+	}
+	return next
+}
+
+// fitsInError tells whether the screen shows each line of a Next whole, because a part of a command is another command.
+func fitsInError(next diagnostic.Text) bool {
+	room := terminal.MaxLine - len("  Next: ")
+	return !slices.ContainsFunc(next.Split('\n'), func(line diagnostic.Text) bool { return utf8.RuneCountInString(line.String()) > room })
 }
 
 // givenParam is a word such as --env=dev. Its option is the name of a param, and only the rest can be from outside.

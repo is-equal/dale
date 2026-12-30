@@ -7,9 +7,10 @@ import (
 	"testing"
 )
 
-// maxStart is how many allocations the packages of dale and its libraries can make before main. They make 1318 on
-// macOS, and each dale, guardian and copy pays for them. The room is for a new version of a library.
-const maxStart = 1600
+// maxStart is how many allocations the packages of dale and its libraries can make before main. They make 550 on
+// macOS, half of them for these tests, and each dale, guardian and copy pays for them. The room is for a new version of
+// a library.
+const maxStart = 700
 
 // packageStart is a line of GODEBUG=inittrace=1. Only a package outside of the standard library has a dot in the first
 // part of its path. The others are left out, because they change with the system and with the packages of the test.

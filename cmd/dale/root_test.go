@@ -69,7 +69,12 @@ func TestATasksDaleThatCannotBeUsedNeverGivesWayToTheOneAbove(t *testing.T) {
 		expectText(t, output, "error: tasks.dale ")
 		expectText(t, output, want)
 
-		bad := filepath.ToSlash(s.folder) + "/tasks.dale"
+		// dale names the folder without links, and on Windows with the case of the disk: C:/Windows for a TEMP of C:\WINDOWS.
+		folder, err := filepath.EvalSymlinks(s.folder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		bad := filepath.ToSlash(folder) + "/tasks.dale"
 		s.from("src")
 		output, _ = s.perform(2, nil, "t")
 		expectText(t, output, want)
@@ -86,7 +91,7 @@ func TestTheErrorOfAFileOfAnotherOwnerNamesTheUsersAndSaysWhatToDo(t *testing.T)
 	problem := fileProblem(&system.Error{
 		ID: diagnostic.SystemRefused, Path: "/tmp/tasks.dale", Err: &system.OtherOwnerError{File: "eve", Folder: "root"},
 	}, "/tmp/work")
-	text := problem.Shown("").Raw()
+	text := problem.Shown().Raw()
 	expectText(t, text, "error: /tmp/tasks.dale cannot be used")
 	expectText(t, text, "it belongs to eve, and its folder belongs to root")
 	expectText(t, text, "if you trust the file, call dale in its folder")

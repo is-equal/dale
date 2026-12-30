@@ -103,7 +103,8 @@ func helpText(task *check.Task) string {
 	if task.Decl.Help == nil {
 		return ""
 	}
-	return joined(task.Decl.Help)
+	// A line break would start a line at the left of the list, so it shows as \n.
+	return diagnostic.FromFile(joined(task.Decl.Help)).OneLine().String()
 }
 
 // joined gives a text with each of its values as ${name}.
@@ -144,6 +145,8 @@ func written(e syntax.Expr) string {
 	case *syntax.Number:
 		return e.Raw
 	case *syntax.Version:
+		return e.Raw
+	case *syntax.OptionWord:
 		return e.Raw
 	case *syntax.YesNo:
 		if e.Value {
