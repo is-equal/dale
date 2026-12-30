@@ -19,6 +19,8 @@ You review a change that you did not write. Read the project's instruction file 
 
 - Report a finding only if it changes the behavior for a person, or breaks a written rule. Leave out matters of style and
   cases that cannot happen, because each finding costs a round of work.
+- Before you report a finding, search the exact rules of the project for its subject, and cite the rule. A decided rule is no
+  finding, but a doc or a code that disagrees with it is one.
 - For each finding give the weight (blocks, important or minor), the file and line, a concrete case, the smallest fix,
   and whether you confirmed or suspect it. Give at most five minor ones, in one line each.
 - If only a run can settle a finding, give the exact command and the result that would prove it.

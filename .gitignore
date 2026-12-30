@@ -9,6 +9,10 @@ editors/zed/grammars/
 editors/zed/extension.wasm
 .astro/
 
+# The whole output of each run of bench/, before publish.py
+bench/raw/
+__pycache__/
+
 # Secrets: never commit
 .env
 .env.*
@@ -22,4 +26,5 @@ secrets/
 # Local to one machine or one agent session
 .claude/settings.local.json
 .claude/local/
+.claude/worktrees/
 HANDOFF.md

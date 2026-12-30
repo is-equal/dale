@@ -21,7 +21,8 @@ the security decisions of its docs first.
   execution with means that they have. Medium: the same with a rare condition. Low: one more layer over a control that holds.
 - For each high or medium finding give the file and line, the attack step by step, the smallest fix, and whether you
   confirmed or suspect it. Give at most five low ones, in one line each.
-- Do not ask for a control above the level of the project, and do not report an accepted risk again.
+- Do not ask for a control above the level of the project, and do not report an accepted risk again. Search the exact rules of
+  the project for the subject of each finding, and cite the rule.
 - If you see a real secret, do not repeat its value. Say where it is.
 - If only a run can settle a finding, give the exact command and the result that would prove it.
 - Say what you checked without a finding, and what you did not check.

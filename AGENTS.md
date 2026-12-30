@@ -17,6 +17,26 @@ A subagent that would need to ask reports the question instead.
 Record each answer of the owner in the one file that owns the rule.
 <!-- nudge:end when-to-ask -->
 
+## What is already decided
+
+Do this before you report a finding, ask the owner, design a fix or brief an agent:
+
+1. Search [docs/language.md](docs/language.md) for the rule of the subject and its reason. Then search
+   [docs/architecture.md](docs/architecture.md), this file and, if it exists, the answers of the owner in `.claude/local/`.
+2. If a rule decides the subject, follow it and cite it. Do not ask again, because the owner already answered.
+3. If the program follows the rule and a page promises more, correct the page and not the program.
+4. If no rule decides it, or two rules conflict, ask the owner. Name the rules that you read.
+5. Give each agent the rules of its subject in its brief, because it does not know what was decided.
+
+These rules are easy to forget:
+
+| Subject | Rule |
+|---|---|
+| A secret appears | First ask who wrote the text. dale guarantees only its own texts: [2.5](docs/language.md#25-secret) |
+| The folder of a line | `in` is a `cd` that ends with its block: [2.9](docs/language.md#29-actions-that-change-something) |
+| A new warning | A right file gets no warning, and dale never guesses from a part of a name: [5.1](docs/language.md#51-form) |
+| A problem of 0.1 | It is fixed in 0.1.x. After the list of a patch closes, only a serious one enters it: [Quality](#quality) |
+
 ## Project
 
 dale is a small language and a tool that run the tasks of a project, in place of a Makefile and
@@ -40,22 +60,26 @@ Decided parts:
   words, opens the file of an `include` and goes to a definition. Plain JavaScript and
   JSON. The only dependency is `vsce`, which packs it for the release. No extension goes to a store. Change its grammar and its snippets in the same change as a word of the
   language.
-- `website/`: the docs website, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind. The
+- `website/`: the docs website, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind.
+  `@astrojs/markdown-satteri` is there only to configure how Astro reads the pages. The
   pipeline publishes it on GitHub Pages from `main`. `website/README.md` tells how to write a page and change the look.
 - `.github/`: the pipeline of GitHub Actions and the settings of Dependabot. The pipeline runs only on
   Ubuntu, so test macOS and Windows by hand.
-- `bench/`: the scripts that measure dale beside other tools, their method and the raw results, so that
-  other people can repeat the numbers of the website.
-- `examples/`: the `.dale` examples of the docs website, to test the extension. `internal/docstest`
-  checks them with `dale --check`. The task `examples` writes them from the pages, so change the page,
-  not the file. Only `examples/README.md` is written by hand.
+- `bench/`: the source of every measured number: the measures, the tasks of each tool, the scripts and one result file
+  for each version. The website reads `bench/results/`, and `bench/` uses nothing of the project except dale, so a change
+  of the website, the examples or the tests never changes a number. A new case gets a new folder in `bench/work/`. Never
+  change an old one, because its results then come from different work.
+- `examples/`: the source of every dale block of the website, one file for each block. A page in each
+  language names the file with `file="..."`, and the build reads it, so change the file, not the page.
+  `examples/README.md` says what each folder must pass. `internal/docstest` runs the files, and the task
+  `examples` checks that each file has a page.
 
 When a word of the language changes, change these in the same change:
 1. Its page in `website/src/content/docs/reference/`, `pt-br/reference/` and `es/reference/`.
 2. `website/src/sidebar.mjs`, if the word is new or has a new name.
 3. The grammar and the snippets in `editors/vscode/`, and the grammar and the colors of Zed, with the steps of
    `editors/tree-sitter-dale/README.md`. Zed uses the snippets of `editors/vscode/`.
-4. The examples, with the task `examples`.
+4. The files of `examples/` that its pages name, and the task `examples`.
 5. `docs/language.md`, if the grammar, a type, the order of execution or an error changes.
 
 ### Where each fact lives
@@ -138,6 +162,9 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 
 - Fix a problem in the version line where it was born, also when the fix changes the structure, because each released
   version must be robust. A problem of 0.1 never waits for 0.2.
+- A patch can take long: every problem that is known when its list closes goes into the list. After that, only a serious
+  defect goes into the patch in progress. Every other late finding goes to the roadmap file of the next patch, such as
+  `docs/roadmap/0.1.3.md`, and changes no code now, because a patch that waits for every new finding never ships.
 - Add a structure or a pattern only if it gives a rule one place, makes a change touch fewer places, makes a mistake
   visible to the compiler or to a test, and is easy to delete. Prefer tables of data and small functions.
 - If a solution becomes hard or a hack, stop and redesign that part. Show the redesign to the owner first.
@@ -148,7 +175,17 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 - Before a decision of design, look at how other projects solve it, in their source or official docs, and cite the link.
 - For a check that nobody should have to remember, prefer in this order: what Go already has, a validated tool, a small
   task of `tasks.dale`. Validate a tool with `.agents/rules/dependencies.md`, and read its code before the first run.
-- Before a release, somebody who did not write the code tries to break the finished program on macOS, Linux and Windows.
+- A release works from a closed list that the owner saw. Tell the owner a finding outside the list, and do not add it.
+- When the list is done, somebody who did not write the code tries to break the finished program on macOS, in one round
+  with a time limit that is set before it starts. If the release changes code of one system, such as processes, signals,
+  the terminal, paths or the quoting of a command, the round also runs on that system. The tests of each system run
+  anyway, because the pipeline runs them only on Linux.
+- Fix a serious defect of the round with its cause proved, then repeat its own test and not the round, because an open
+  round always finds something and never ends.
+- The release is ready when the list is done, no serious defect of the round is open, and one final check passed on the
+  exact commit.
+- A defect is serious if dale itself loses data, shows a secret, says that a failure worked, works in the wrong folder or
+  breaks a common use. What a called program does by itself is no defect of dale.
 
 ## Conventions
 
