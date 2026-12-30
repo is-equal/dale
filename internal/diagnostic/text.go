@@ -2,7 +2,6 @@ package diagnostic
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -20,55 +19,62 @@ const (
 	hiddenValue   = "***"
 )
 
-// Text gives the lines of the diagnostic, with no color and no line break at the end. source is the text of
-// the file of the place, and shows the line with ^^^ under the piece. An empty source leaves these lines out,
-// as for the failure of a command.
-func (d Problem) Text(source string) string { return d.Shown(source).String() }
+// Text gives the lines of the diagnostic, with no color and no line break at the end, and without the line of the file.
+func (d Problem) Text() string { return d.Shown().String() }
 
-// Shown is Text for the screen, which has to know what came from outside.
-func (d Problem) Shown(source string) Text {
-	var file []string
-	if source != "" {
-		file = strings.Split(source, "\n")
-	}
-	return d.text(file, writtenSecrets([]Problem{d}))
+// Shown is Text for the screen, which has to know what came from outside. Only Source.Show adds the line of the file,
+// because only a Source knows the secrets that the line can hold.
+func (d Problem) Shown() Text { return d.text(nil) }
+
+// Source is a file whose lines a problem can show. Hide gives the problem that dale shows in place of one about the file,
+// such as the error of a written secret in its statement, so that no excerpt shows the value.
+type Source struct {
+	Text string
+	Hide func(Problem) Problem
 }
 
-// Texts is Shown for all the problems of a check of the file. files has the lines of each file, because a file can have
-// thousands of errors.
-func Texts(problems []Problem, files map[string][]string) []Text {
-	secrets := writtenSecrets(problems)
-	texts := make([]Text, len(problems))
+// Show is Shown with the line of the file under the piece, after the hiding of the file. A source without Hide shows no
+// line, because nothing then knows its secrets.
+func (s Source) Show(d Problem) Text {
+	return Texts([]Problem{d}, map[string]Source{d.Place.File: s})[0]
+}
+
+// Texts is Show for all the problems of a check, which can be thousands, so each file is split in lines once.
+func Texts(problems []Problem, sources map[string]Source) []Text {
+	files := map[string][]string{}
+	shown := make([]Problem, len(problems))
 	for i, d := range problems {
-		texts[i] = d.OfFile().text(files[d.Place.File], secrets)
+		shown[i] = d
+		source, found := sources[d.Place.File]
+		if !found || source.Hide == nil || source.Text == "" {
+			continue
+		}
+		shown[i] = source.Hide(d)
+		if _, split := files[d.Place.File]; !split {
+			files[d.Place.File] = strings.Split(source.Text, "\n")
+		}
+	}
+	texts := make([]Text, len(shown))
+	for i, d := range shown {
+		texts[i] = d.text(files[d.Place.File])
 	}
 	return texts
 }
 
-type row struct {
-	file string
-	line int
-}
-
-// writtenSecrets gives the place of each secret that a file has, because another error can show the same line.
-func writtenSecrets(problems []Problem) map[row]Place {
-	secrets := map[row]Place{}
-	for _, d := range problems {
-		if d.ID == BadDefault {
-			secrets[row{d.Place.File, d.Place.Line}] = d.Place
-		}
-	}
-	return secrets
-}
-
-func (d Problem) text(file []string, secrets map[row]Place) Text {
+func (d Problem) text(file []string) Text {
 	lines := []Text{d.headline()}
-	if excerpt := excerptOf(file, d.Place, secrets); excerpt != nil {
+	if d.lineHidden {
+		file = nil
+	}
+	if excerpt := excerptOf(file, d.Place); excerpt != nil {
 		lines = append(lines, FromFile("\n"+strings.Join(excerpt, "\n")))
 	}
 	lines = append(lines, labeled("  Cause: ", d.CauseText())...)
 	for _, question := range d.questionTexts() {
 		lines = append(lines, Say("  <question>", question))
+	}
+	if d.lineHidden {
+		return Join(append(lines, labeled("  Note: ", from(FromDale, string(lineNotShown)))...), "\n")
 	}
 	lines = append(lines, labeled("  Next: ", originOf(d.Next, d.origins.next))...)
 	lines = append(lines, labeled("  did you mean: ", originOf(d.Suggestion, d.origins.suggestion))...)
@@ -107,39 +113,11 @@ func goesOn(lines []string, line int) bool {
 	return strings.HasSuffix(strings.TrimRight(lines[line-1], " \t\r"), `\`)
 }
 
-// isAfterSecret tells whether a secret of the file begins in a line above that goes on in this one.
-func isAfterSecret(lines []string, at Place, secrets map[row]Place) bool {
-	if len(secrets) == 0 {
-		return false
-	}
-	for line := at.Line - 1; line > 0 && goesOn(lines, line); line-- {
-		if _, found := secrets[row{at.File, line}]; found {
-			return true
-		}
-	}
-	return false
-}
-
-// lastShown is LastLine, but stops before a secret below the place and after the first line of one at the place, because
-// a secret can go on in any of the next lines.
-func lastShown(lines []string, at Place, secrets map[row]Place) int {
-	last := LastLine(lines, at.Line)
-	for line := at.Line; line <= last; line++ {
-		if _, found := secrets[row{at.File, line}]; found {
-			return max(line-1, at.Line)
-		}
-	}
-	return last
-}
-
-func excerptOf(lines []string, at Place, secrets map[row]Place) []string {
-	if at.Line < 1 || at.Line > len(lines) || at.Column < 1 || isAfterSecret(lines, at, secrets) {
+func excerptOf(lines []string, at Place) []string {
+	if at.Line < 1 || at.Line > len(lines) || at.Column < 1 {
 		return nil
 	}
 	line := []rune(printable(strings.TrimSuffix(lines[at.Line-1], "\r")))
-	if secret, found := secrets[row{at.File, at.Line}]; found {
-		line, at = withoutSecret(line, at, secret)
-	}
 	start := min(at.Column-1, len(line))
 	end := min(start+max(at.Width, 1), len(line))
 	before, piece, rest := string(line[:start]), string(line[start:end]), string(line[start:])
@@ -151,24 +129,12 @@ func excerptOf(lines []string, at Place, secrets map[row]Place) []string {
 	marked := max(1, min(ansi.StringWidth(piece), ansi.StringWidth(rest)))
 	marks := strings.Repeat(" ", ansi.StringWidth(before)) + strings.Repeat("^", marked)
 	excerpt := []string{"  " + strings.TrimRight(before+rest, " "), "  " + marks}
-	for _, next := range lines[at.Line:lastShown(lines, at, secrets)] {
+	for _, next := range lines[at.Line:LastLine(lines, at.Line)] {
 		if next = strings.TrimRight(printable(next), " "); next != "" {
 			excerpt = append(excerpt, "  "+ansi.Truncate(next, maxColumns, cut))
 		}
 	}
 	return excerpt
-}
-
-// withoutSecret hides the value, and moves a place that is in it or after it.
-func withoutSecret(line []rune, at, secret Place) ([]rune, Place) {
-	start := min(secret.Column-1, len(line))
-	end := min(start+secret.Width, len(line))
-	if at.Column > end {
-		at.Column += len(hiddenValue) - (end - start)
-	} else if at.Column > start {
-		at.Column, at.Width = secret.Column, len(hiddenValue)
-	}
-	return slices.Concat(line[:start], []rune(hiddenValue), line[end:]), at
 }
 
 // printable puts a space in the place of each tab and control character, because a terminal gives a tab a
@@ -197,11 +163,32 @@ func Quoted(text string) string {
 
 // Clear gives a value as it is, or in quotes if a reader could not see where it ends or all that it has.
 func Clear(text string) string {
-	unclear := func(r rune) bool { return r == ' ' || r != joiner && !strconv.IsPrint(r) }
-	if text == "" || !utf8.ValidString(text) || strings.ContainsFunc(text, unclear) {
+	if text == "" || strings.Contains(text, " ") || hasUnclear(text) {
 		return Quoted(text)
 	}
 	return text
+}
+
+func hasUnclear(text string) bool {
+	return !utf8.ValidString(text) || strings.ContainsFunc(text, isUnclear)
+}
+
+func isUnclear(r rune) bool { return r != joiner && !strconv.IsPrint(r) }
+
+// visible writes only the unclear letters as escapes, as Quoted does.
+func visible(text string) string {
+	var out strings.Builder
+	for text = cutCodes(text); text != ""; {
+		r, size := utf8.DecodeRuneInString(text)
+		if letter := text[:size]; isUnclear(r) || r == utf8.RuneError && size == 1 {
+			quoted := strconv.Quote(letter)
+			out.WriteString(quoted[1 : len(quoted)-1])
+		} else {
+			out.WriteString(letter)
+		}
+		text = text[size:]
+	}
+	return out.String()
 }
 
 // cutCodes leaves only the start of a code that holds a text, such as a title, because one without an

@@ -221,18 +221,18 @@ var allowed = map[string]string{
 	`folder temporary has no path, because dale chooses one`:       writtenBefore,
 	`list <name> join "\n"`:                                        writtenBefore,
 	`line <line> has default nil. Ask first with if <name> is nil`: writtenBefore,
-	`…. Ask first with if … is nil`:                                writtenBefore,
+	`<cause>. Ask first with if <name> is nil`:                     writtenBefore,
 	`no line gives it default nil`:                                 writtenBefore,
 	`nil comes from default nil, from @system_version or from the prerelease of a version`: writtenBefore,
-	`line %d can give it nil`:                      writtenBefore,
-	`line %d has default nil`:                      writtenBefore,
-	`a program has no nil`:                         writtenBefore,
-	`a list of dale has no nil`:                    writtenBefore,
-	`default nil`:                                  writtenBefore,
-	`latest needs a list of version`:               writtenBefore,
-	`version <name> bump patch with "rc"`:          writtenBefore,
-	`a type comes before =, like …: version = …`:   writtenBefore,
-	`read a text, and then write …_json: json = …`: writtenBefore,
+	`line %d can give it nil`:                               writtenBefore,
+	`line %d has default nil`:                               writtenBefore,
+	`a program has no nil`:                                  writtenBefore,
+	`a list of dale has no nil`:                             writtenBefore,
+	`default nil`:                                           writtenBefore,
+	`latest needs a list of version`:                        writtenBefore,
+	`version <name> bump patch with "rc"`:                   writtenBefore,
+	`a type comes before =, like <name>: version = <value>`: writtenBefore,
+	`read a text, and then write …_json: json = …`:          writtenBefore,
 }
 
 func TestNoTextOfTheCodeAdvisesAWordOfALaterVersion(t *testing.T) {
@@ -352,7 +352,7 @@ func expectAdviceOfToday(t *testing.T, words map[*regexp.Regexp]syntax.LanguageV
 				isLater = isLater || look.MatchString(text) && !look.MatchString(source)
 			}
 			if isLater {
-				t.Errorf("%q names a word of a later version\n%s", text, d.Text(source))
+				t.Errorf("%q names a word of a later version\n%s", text, diagnostic.Source{Text: source, Hide: func(d diagnostic.Problem) diagnostic.Problem { return d }}.Show(d))
 			}
 		}
 	}

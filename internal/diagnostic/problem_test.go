@@ -116,16 +116,19 @@ func TestEachPartOfAnErrorHasItsLine(t *testing.T) {
   Question: Updates the live site
   Next: show the person "dale publish --dry-run".
         If they agree, run "dale publish --confirm"`
-	if got := d.Text(""); got != want {
+	if got := d.Text(); got != want {
 		t.Errorf("got\n%s", got)
 	}
 }
 
 func TestNearestFindsATypingMistakeAndNothingElse(t *testing.T) {
-	known := []string{"build", "staging", "production", "image"}
+	known := []string{"build", "staging", "production", "image", "i", "os", "install", "enable-tls", "include-db", "umount"}
 	for word, want := range map[string]string{
 		"biuld": "build", "stagin": "staging", "prod": "production", "imge": "image", "IMAGE": "image",
-		"deploy": "", "x": "", "": "",
+		"I": "i", "oss": "os",
+		"nuild": "build", "ubild": "build", "instal": "install",
+		"uninstall": "", "disable-tls": "", "exclude-db": "", "mount": "", // the opposite of a word is no typing mistake
+		"deploy": "", "x": "", "": "", "ab": "", "o": "", "is": "", // one letter that is the same is no likeness
 	} {
 		if got := Nearest(word, known); got != want {
 			t.Errorf("Nearest(%q) = %q, want %q", word, got, want)
@@ -133,19 +136,32 @@ func TestNearestFindsATypingMistakeAndNothingElse(t *testing.T) {
 	}
 }
 
+// An output of megabytes can be the value of a param.
+func TestNearestDoesNotReadAValueThatIsFarLongerThanEachWord(t *testing.T) {
+	long, known := strings.Repeat("a", 100000), []string{"staging", "production"}
+	if got := testing.AllocsPerRun(1, func() { Nearest(long, known) }); got > 100 {
+		t.Errorf("a value of 100,000 letters takes %v pieces of memory", got)
+	}
+}
+
 func FuzzTextNeverPanics(f *testing.F) {
 	f.Add("run\tx\n", 1, 1, 3)
 	f.Add("語\xff\r\n", 1, 2, 90)
 	f.Fuzz(func(t *testing.T, source string, line, column, width int) {
-		New(NoValue, Place{File: "f", Line: line, Column: column, Width: width}, "x").Text(source)
+		withLines(New(NoValue, Place{File: "f", Line: line, Column: column, Width: width}, "x"), source)
 	})
+}
+
+// withLines gives the text of a problem with the line of a file that has no secret.
+func withLines(d Problem, source string) Text {
+	return Source{Text: source, Hide: func(d Problem) Problem { return d }}.Show(d)
 }
 
 func excerpt(t *testing.T, line, piece string) (shown, marks string) {
 	t.Helper()
 	column := len([]rune(line[:strings.Index(line, piece)])) + 1
 	at := Place{File: "tasks.dale", Line: 2, Column: column, Width: len([]rune(piece))}
-	lines := strings.Split(New(NoValue, at, "x").Text("first\n"+line+"\r\n"), "\n")
+	lines := strings.Split(withLines(New(NoValue, at, "x"), "first\n"+line+"\r\n").String(), "\n")
 	if len(lines) < 4 {
 		t.Fatalf("no excerpt in %q", lines)
 	}
