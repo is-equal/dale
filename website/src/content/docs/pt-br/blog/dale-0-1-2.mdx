@@ -167,6 +167,7 @@ Duas chamadas da `dale` também respondem de outro jeito:
 - Para `print CI` sem uma linha como `env CI: text`, o erro diz que a dale só lê uma variável depois dessa linha.
 - Para `run export A=b`, o erro diz que `export` é uma palavra do shell, e o que a dale tem no lugar dela. O mesmo vale para `exit`, `source` e `set`.
 - Para um script sem uma primeira linha como `#!/bin/sh`, o erro diz isso. Para um script vazio, ele diz que o arquivo está vazio.
+- Quando um arquivo existe e o sistema não o inicia no meio de uma tarefa, a dale sai com [126](/pt-br/reference/exit-code/), como o Bash. Exemplos são um arquivo sem a permissão de execução, uma pasta e um binário de outra CPU.
 - O erro de um `./tool` que falta dentro de um `in` diz de qual pasta o caminho começa, como em `it starts from the folder web`.
 - `run ${p}` com um `p` vazio diz que o nome do programa está vazio.
 - Para um `in` com uma pasta em que a dale não consegue entrar, o erro diz isso. Antes, ele dizia que o programa não conseguia começar.

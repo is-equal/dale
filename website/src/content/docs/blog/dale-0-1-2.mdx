@@ -183,6 +183,7 @@ Two calls of `dale` also answer in another way:
 - For `print CI` without a line such as `env CI: text`, the error says that dale reads a variable only after that line.
 - For `run export A=b`, the error says that `export` is a word of the shell, and what dale has in its place. The same goes for `exit`, `source` and `set`.
 - For a script without a first line such as `#!/bin/sh`, the error says so. For an empty script, it says that the file is empty.
+- When a file is there and the system does not start it in the middle of a task, dale ends with [126](/reference/exit-code/), as Bash does. Examples are a file without the permission to run, a folder, and a binary of another CPU.
 - The error of a missing `./tool` inside an `in` says from which folder the path starts, as in `it starts from the folder web`.
 - `run ${p}` with an empty `p` says that the name of the program is empty.
 - For an `in` with a folder that dale cannot enter, the error says so. Before, it said that the program cannot start.

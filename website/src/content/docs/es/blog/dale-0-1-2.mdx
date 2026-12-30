@@ -167,6 +167,7 @@ Dos llamadas de `dale` también responden de otra manera:
 - Para `print CI` sin una línea como `env CI: text`, el error dice que dale solo lee una variable después de esa línea.
 - Para `run export A=b`, el error dice que `export` es una palabra del shell, y qué tiene dale en su lugar. Lo mismo vale para `exit`, `source` y `set`.
 - Para un script sin una primera línea como `#!/bin/sh`, el error lo dice. Para un script vacío, dice que el archivo está vacío.
+- Cuando un archivo existe y el sistema no lo inicia en medio de una tarea, dale termina con [126](/es/reference/exit-code/), como Bash. Ejemplos son un archivo sin el permiso de ejecución, una carpeta y un binario de otra CPU.
 - El error de un `./tool` que falta dentro de un `in` dice desde qué carpeta empieza la ruta, como en `it starts from the folder web`.
 - `run ${p}` con un `p` vacío dice que el nombre del programa está vacío.
 - Para un `in` con una carpeta en la que dale no puede entrar, el error lo dice. Antes, decía que el programa no podía empezar.
