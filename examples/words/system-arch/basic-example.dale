@@ -1,0 +1,3 @@
+task hello {
+  print "This computer is ${@system_arch}"
+}

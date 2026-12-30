@@ -1,0 +1,1 @@
+extension = ".exe" if os is "windows" else ""

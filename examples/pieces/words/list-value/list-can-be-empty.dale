@@ -1,0 +1,4 @@
+files = folder "src" glob "*.ts"
+if files is not [] {
+  run npx eslint ${files...}
+}

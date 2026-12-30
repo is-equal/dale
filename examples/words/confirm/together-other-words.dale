@@ -1,0 +1,5 @@
+task clean-backup {
+  param month: text
+  confirm "Deletes the backup of one month"
+  file "backups/${month}.dump" delete
+}

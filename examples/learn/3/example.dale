@@ -1,0 +1,8 @@
+task test {
+  run npm test
+}
+
+task build {
+  param target: staging or production = staging
+  run docker build --tag my-app:${target} .
+}

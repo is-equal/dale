@@ -1,0 +1,6 @@
+task setup {
+  if not file ".env" exists {
+    fail "Copy .env.example to .env"
+  }
+  run npm ci
+}

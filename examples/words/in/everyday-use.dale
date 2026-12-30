@@ -1,0 +1,6 @@
+task build-admin {
+  in "web/admin" {
+    run npm ci
+    run npm run build
+  }
+}

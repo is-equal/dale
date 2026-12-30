@@ -1,0 +1,4 @@
+task logs {
+  param service: text
+  run docker compose logs ${service}
+}

@@ -1,0 +1,6 @@
+task release {
+  env GH_TOKEN: secret
+  app_version = run git describe --tags
+  confirm "Publishes ${app_version}"
+  run gh release create ${app_version} --generate-notes
+}

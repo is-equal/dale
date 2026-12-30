@@ -1,15 +1,5 @@
-# Brings the tasks and functions from another file into this one.
-
 include "release.dale"
-include "tasks/web.dale"
-include "tasks/api.dale"
-include "tasks/docker.dale"
 
 task test {
   run npm test
-}
-
-task publish {
-  needs image
-  run docker push registry.example/my-app:latest
 }

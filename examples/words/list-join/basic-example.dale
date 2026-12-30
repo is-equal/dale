@@ -1,0 +1,5 @@
+task deploy {
+  param apps: list of text
+  names = list apps join ", "
+  print "Deploying ${names}"
+}

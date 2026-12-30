@@ -1,0 +1,5 @@
+task start {
+  param watch: yes or no = no
+  mode = "dev" if watch else "build"
+  run npm run ${mode}
+}

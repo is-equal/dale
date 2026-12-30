@@ -1,0 +1,6 @@
+task publish {
+  run git describe --tags {
+    run docker tag my-app registry.example/my-app:${@output}
+    run docker push registry.example/my-app:${@output}
+  }
+}

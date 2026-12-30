@@ -1,0 +1,3 @@
+task count-users {
+  run psql my-app --command """SELECT count(*) FROM "user";"""
+}

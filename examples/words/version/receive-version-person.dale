@@ -1,0 +1,8 @@
+task deploy {
+  param release: version
+  current: version = json file "package.json" get "version"
+  if release < current {
+    fail "${release} is older than ${current}"
+  }
+  run ./deploy.sh ${release}
+}

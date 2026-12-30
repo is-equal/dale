@@ -1,0 +1,5 @@
+task build {
+  pieces = ["build", "--tag", "my-app"]
+  list pieces add "--quiet"
+  run docker ${pieces...} .
+}

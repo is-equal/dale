@@ -1,0 +1,5 @@
+task install {
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm ci
+  }
+}

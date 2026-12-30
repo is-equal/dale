@@ -1,0 +1,8 @@
+task lint {
+  if program shellcheck exists {
+    run shellcheck deploy.sh
+  } else {
+    print "Install shellcheck to check the script"
+  }
+  run npx eslint src
+}

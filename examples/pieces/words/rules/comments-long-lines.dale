@@ -1,0 +1,5 @@
+# The image that goes to the server
+run docker build \
+  --file web/Dockerfile \
+  --tag my-app .
+run docker push my-app # Needs a login

@@ -1,0 +1,5 @@
+task rename {
+  param from: text
+  param name: text
+  folder "apps/${from}" move to "apps/${name}"
+}

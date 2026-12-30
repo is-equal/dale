@@ -1,0 +1,10 @@
+task apply {
+  param target: staging or production
+  manifest = run kubectl kustomize infra/${target}
+  run kubectl apply --filename - {
+    stdin manifest
+    on error {
+      fail "The cluster refused the change"
+    }
+  }
+}

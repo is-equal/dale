@@ -1,0 +1,4 @@
+task stamp {
+  time = now "utc"
+  file "built.txt" write time
+}

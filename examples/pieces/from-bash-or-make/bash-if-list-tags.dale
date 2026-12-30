@@ -1,0 +1,3 @@
+if list tags contains tag {
+  fail "${tag} already exists"
+}

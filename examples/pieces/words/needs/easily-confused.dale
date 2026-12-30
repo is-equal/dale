@@ -1,0 +1,7 @@
+task publish {
+  run build
+}
+
+task build {
+  run npm run build
+}

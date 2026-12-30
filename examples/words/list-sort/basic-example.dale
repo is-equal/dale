@@ -1,0 +1,6 @@
+task authors {
+  all = run git log --format=%an --max-count=20
+  names = text all lines
+  sorted = list names sort
+  print sorted
+}

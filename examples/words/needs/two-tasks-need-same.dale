@@ -1,0 +1,20 @@
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  needs install
+  run npx eslint src
+}
+
+task test {
+  needs install
+  run npm test
+}
+
+task install {
+  run npm ci
+}

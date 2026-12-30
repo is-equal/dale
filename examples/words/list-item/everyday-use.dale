@@ -1,0 +1,6 @@
+task rollback {
+  all = run git tag --sort=-creatordate
+  tags = text all lines
+  previous = list tags item 1
+  run ./deploy.sh ${previous}
+}

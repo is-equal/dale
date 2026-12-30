@@ -1,0 +1,4 @@
+task kubectl {
+  help "Runs kubectl on the test cluster"
+  run kubectl --context test ${@args...}
+}

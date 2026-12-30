@@ -1,0 +1,10 @@
+task check {
+  needs parallel {
+    lint
+    types
+    test-api
+    test-web
+    build
+    docs
+  }
+}

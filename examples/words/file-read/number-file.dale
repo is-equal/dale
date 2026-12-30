@@ -1,0 +1,5 @@
+task next-build {
+  build: number = file "build.txt" read
+  next = build + 1
+  file "build.txt" write "${next}\n"
+}

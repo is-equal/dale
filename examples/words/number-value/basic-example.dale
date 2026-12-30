@@ -1,0 +1,5 @@
+task release {
+  last: number = run ./last-build.sh
+  next = last + 1
+  run docker build --tag my-app:${next} .
+}

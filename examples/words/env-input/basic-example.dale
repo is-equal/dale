@@ -1,0 +1,4 @@
+task health {
+  env API_URL: text
+  run curl --fail ${API_URL}/health
+}

@@ -1,0 +1,7 @@
+task scripts {
+  names = json file "package.json" keys "scripts"
+  for name in names {
+    command = json file "package.json" get "scripts.${name}"
+    print "${name}: ${command}"
+  }
+}

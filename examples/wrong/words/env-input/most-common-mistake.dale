@@ -1,0 +1,1 @@
+run curl --fail $API_URL/health

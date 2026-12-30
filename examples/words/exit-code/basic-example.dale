@@ -1,0 +1,10 @@
+task test {
+  on exit {
+    if @exit_code is 0 {
+      print "All tests passed"
+    } else {
+      print "Ended with ${@exit_code}"
+    }
+  }
+  run npm test
+}

@@ -1,0 +1,5 @@
+task code {
+  source = file "app.toml" read
+  code = text source extract /code = ([0-9]+)/
+  print "Code ${code}"
+}

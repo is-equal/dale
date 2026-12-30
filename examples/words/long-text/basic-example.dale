@@ -1,0 +1,10 @@
+task notes {
+  param app_version: text
+  notes = """
+  Version ${app_version}
+
+  - The app starts faster
+  - "Save" works on a phone
+  """
+  run gh release create ${app_version} --notes ${notes}
+}

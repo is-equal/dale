@@ -1,0 +1,8 @@
+run grep TODO notes.txt {
+  on error {
+    if @exit_code is not 1 {
+      fail "grep did not work"
+    }
+    print "Nothing to do"
+  }
+}

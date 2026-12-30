@@ -1,0 +1,6 @@
+task publish-all {
+  for app in ["web", "api"] {
+    confirm "Publishes ${app}"
+    run ./publish.sh ${app}
+  }
+}

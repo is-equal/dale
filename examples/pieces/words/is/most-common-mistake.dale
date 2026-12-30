@@ -1,0 +1,3 @@
+if target is production {
+  print "Careful"
+}

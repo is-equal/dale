@@ -1,0 +1,7 @@
+task test {
+  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
+  on exit {
+    run docker rm --force ${id}
+  }
+  run npm test
+}

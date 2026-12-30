@@ -1,0 +1,8 @@
+task build {
+  param fresh: yes or no = no
+  pieces = ["build", "--tag", "my-app"]
+  if fresh {
+    list pieces add "--no-cache"
+  }
+  run docker ${pieces...} .
+}

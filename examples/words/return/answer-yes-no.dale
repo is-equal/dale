@@ -1,0 +1,15 @@
+function is-main {
+  branch = run git branch --show-current
+  if branch is "main" {
+    return yes
+  }
+  return no
+}
+
+task deploy {
+  ready = run is-main
+  if not ready {
+    fail "Go to the branch main first"
+  }
+  run ./deploy.sh
+}

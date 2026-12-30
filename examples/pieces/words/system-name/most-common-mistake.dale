@@ -1,0 +1,3 @@
+if @system_name is ubuntu {
+  run apt-get install --yes git
+}

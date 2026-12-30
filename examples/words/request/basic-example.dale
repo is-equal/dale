@@ -1,0 +1,9 @@
+task notify {
+  env SLACK_WEBHOOK: secret
+  param message: text
+  request POST SLACK_WEBHOOK {
+    body json {
+      text = message
+    }
+  }
+}

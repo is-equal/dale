@@ -1,0 +1,4 @@
+task format {
+  files = folder "src" glob "*.ts"
+  run npx prettier --write ${files...}
+}

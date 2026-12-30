@@ -1,0 +1,8 @@
+task version {
+  run git describe --tags {
+    on error {
+      fail "There is no tag yet"
+    }
+    print "Version ${@output}"
+  }
+}

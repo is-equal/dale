@@ -1,0 +1,6 @@
+task check-node {
+  node: version = run node --version
+  if node < 22.4 or node >= 25 {
+    fail "This project needs Node from 22.4 to 24, and you have ${node}"
+  }
+}

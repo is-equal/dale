@@ -1,0 +1,7 @@
+task assets {
+  release = run gh release view --json tagName,assets
+  tag = json release get "tagName"
+  names = json release get "assets[].name"
+  print "Files of ${tag}:"
+  print names
+}

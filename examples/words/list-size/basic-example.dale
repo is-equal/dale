@@ -1,0 +1,8 @@
+task check-build {
+  files = folder "dist" glob "**/*.html"
+  total = list files size
+  if total < 1 {
+    fail "The build made no page"
+  }
+  print "${total} pages"
+}

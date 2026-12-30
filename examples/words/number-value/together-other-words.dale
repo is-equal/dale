@@ -1,0 +1,6 @@
+task next-tag {
+  tag = run git describe --tags --abbrev=0
+  last: number = text tag extract /v([0-9]+)/
+  next = last + 1
+  run git tag v${next}
+}

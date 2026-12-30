@@ -1,0 +1,12 @@
+task publish {
+  release = json file "package.json" get "version"
+  answer = request GET "https://registry.npmjs.org/my-app/${release}"
+  code = response answer status
+  if code is 404 {
+    run npm publish
+  } else if code is 200 {
+    print "${release} is already on npm"
+  } else {
+    fail "npm answered ${code}"
+  }
+}

@@ -1,0 +1,9 @@
+function build {
+  param app_version: text
+  run docker build --tag my-app:${app_version} .
+}
+
+task publish {
+  app_version = run git describe
+  run build app_version=${app_version}
+}

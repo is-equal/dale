@@ -1,0 +1,4 @@
+env CI: yes or no = no
+if CI {
+  run npx playwright install --with-deps
+}

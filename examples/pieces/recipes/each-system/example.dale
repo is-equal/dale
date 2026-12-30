@@ -1,0 +1,4 @@
+all = file "${work}/checksums.txt" read
+matches = text all find "${archive}"
+line = list matches item 0
+wanted = text line extract /^([0-9a-f]+)/

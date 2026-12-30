@@ -1,0 +1,5 @@
+env PATH prepend "node_modules/.bin"
+
+task lint {
+  run eslint src
+}

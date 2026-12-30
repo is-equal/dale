@@ -1,0 +1,5 @@
+task token {
+  param service: api or web
+  name = text service upper
+  print "Look for TOKEN_${name}"
+}

@@ -1,0 +1,5 @@
+task restore {
+  run docker compose exec -T db psql --username app {
+    stdin @pipe
+  }
+}

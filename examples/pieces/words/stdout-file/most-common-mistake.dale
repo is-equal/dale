@@ -1,0 +1,3 @@
+run pg_dump my-app {
+  stdout file "backup.sql"
+}

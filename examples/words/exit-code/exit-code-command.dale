@@ -1,0 +1,10 @@
+task todos {
+  run grep -rn TODO src {
+    on error {
+      if @exit_code is not 1 {
+        fail "grep could not read the folder src"
+      }
+      print "There are no notes"
+    }
+  }
+}

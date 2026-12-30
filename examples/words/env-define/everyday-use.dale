@@ -1,0 +1,4 @@
+task dev {
+  env API_URL = "http://localhost:8080"
+  in "web" run npm run dev
+}

@@ -1,0 +1,8 @@
+task check-notes {
+  notes = file "notes.txt" read
+  small = text notes lower
+  has_todo = text small contains "todo"
+  if has_todo {
+    fail "Finish the notes first"
+  }
+}

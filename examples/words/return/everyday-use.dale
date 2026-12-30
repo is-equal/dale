@@ -1,0 +1,9 @@
+function app-version {
+  app_version = file "version.txt" read
+  return app_version
+}
+
+task show {
+  app_version = run app-version
+  print app_version
+}

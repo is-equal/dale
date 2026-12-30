@@ -1,0 +1,5 @@
+task images {
+  for image in folder "site" glob "**/*.png" {
+    run ./shrink.sh ${image}
+  }
+}

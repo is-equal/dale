@@ -1,0 +1,5 @@
+task save {
+  param name: text
+  day = now "file"
+  file "${name}-${day}.txt" write "Saved\n"
+}

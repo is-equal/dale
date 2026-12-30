@@ -1,0 +1,12 @@
+function migrate {
+  run npm run migrate
+  run npm run seed
+}
+
+task setup {
+  run migrate {
+    on error {
+      fail "The database is not ready"
+    }
+  }
+}

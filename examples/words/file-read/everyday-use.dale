@@ -1,0 +1,4 @@
+task node {
+  node_version = file ".nvmrc" read
+  print "This project uses Node ${node_version}"
+}

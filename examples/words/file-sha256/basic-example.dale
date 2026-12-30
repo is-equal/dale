@@ -1,0 +1,8 @@
+task verify {
+  published = file "tool.tar.gz.sha256" read
+  wanted = text published extract /^([0-9a-f]+)/
+  hash = file "tool.tar.gz" sha256
+  if hash is not wanted {
+    fail "The download is not the file that the author published"
+  }
+}

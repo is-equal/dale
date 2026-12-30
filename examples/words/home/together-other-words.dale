@@ -1,0 +1,8 @@
+config = "${@home}/.config/my-app/config.toml"
+
+task start {
+  if not file config exists {
+    fail "Create ${config} first"
+  }
+  run ./my-app --config ${config}
+}

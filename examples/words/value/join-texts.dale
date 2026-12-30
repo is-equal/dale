@@ -1,0 +1,6 @@
+task image {
+  param target: staging or production
+  app_version = run git describe --tags
+  tag = "my-app:${target}-${app_version}"
+  run docker build --tag ${tag} .
+}

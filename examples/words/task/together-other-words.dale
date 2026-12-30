@@ -1,0 +1,8 @@
+task release {
+  needs test
+  run ./release.sh
+}
+
+task test {
+  run npm test
+}

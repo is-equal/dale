@@ -1,0 +1,5 @@
+task failed {
+  runs = run gh run list --json name,conclusion
+  names = json runs get "[].name" where "conclusion" is "failure"
+  print names
+}

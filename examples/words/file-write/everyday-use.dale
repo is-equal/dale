@@ -1,0 +1,4 @@
+task version {
+  param value: text
+  file "version.txt" write value
+}

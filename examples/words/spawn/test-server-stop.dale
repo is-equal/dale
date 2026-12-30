@@ -1,0 +1,9 @@
+task e2e {
+  spawn {
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  run npx playwright test
+}

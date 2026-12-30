@@ -1,0 +1,5 @@
+task deploy {
+  app_version = run git describe --tags
+  confirm "Deploys ${app_version} to production"
+  run ./deploy.sh ${app_version}
+}

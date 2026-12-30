@@ -1,0 +1,4 @@
+spawn {
+  run ./web
+}
+run npm run e2e

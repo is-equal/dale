@@ -1,0 +1,4 @@
+task lint {
+  param files: list of text
+  run npx eslint ${files...}
+}

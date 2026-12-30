@@ -1,0 +1,4 @@
+server = json {
+  port = 3000
+}
+json file "config.json" set "server" to server

@@ -1,0 +1,14 @@
+task report {
+  services = []
+  for app in ["site", "admin"] {
+    service = json {
+      name = app
+      port = 80
+    }
+    list services add service
+  }
+  payload = json {
+    services = services
+  }
+  print payload
+}

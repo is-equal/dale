@@ -1,0 +1,3 @@
+if target is staging or target is production {
+  run ./notify.sh
+}

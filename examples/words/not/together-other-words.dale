@@ -1,0 +1,6 @@
+task start {
+  if not file "compose.yaml" exists {
+    fail "Run this in the project folder"
+  }
+  run docker compose up --detach
+}

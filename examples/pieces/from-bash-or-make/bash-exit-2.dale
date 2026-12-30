@@ -1,0 +1,3 @@
+on exit {
+  print "Ended with ${@exit_code}"
+}

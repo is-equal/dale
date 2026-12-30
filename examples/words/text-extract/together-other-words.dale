@@ -1,0 +1,7 @@
+task check {
+  source = file "app.toml" read
+  name = text source extract /name = "([^"]+)"/
+  if name is not "my-app" {
+    fail "This is another app"
+  }
+}

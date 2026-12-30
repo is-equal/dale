@@ -1,0 +1,10 @@
+# Before
+dump = file "backup.sql" read
+run psql {
+  stdin dump
+}
+
+# After
+run psql {
+  stdin file "backup.sql"
+}

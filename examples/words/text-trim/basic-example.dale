@@ -1,0 +1,5 @@
+task greet {
+  param name: text
+  clean = text name trim
+  print "Hello, ${clean}!"
+}

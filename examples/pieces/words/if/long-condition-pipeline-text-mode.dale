@@ -1,0 +1,2 @@
+in_pipeline = text mode contains "ci"
+if file ".env" exists and program npm exists and not in_pipeline {

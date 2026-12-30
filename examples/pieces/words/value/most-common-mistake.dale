@@ -1,0 +1,2 @@
+param image: text
+run docker push ${image}

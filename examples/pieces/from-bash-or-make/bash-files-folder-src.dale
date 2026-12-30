@@ -1,0 +1,2 @@
+files = folder "src" glob "*.ts"
+run prettier ${files...}

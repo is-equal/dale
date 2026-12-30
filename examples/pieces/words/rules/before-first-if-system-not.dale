@@ -1,0 +1,3 @@
+if @system is not windows {
+  run chmod +x bin/my-app
+}

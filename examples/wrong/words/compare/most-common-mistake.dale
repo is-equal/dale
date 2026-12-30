@@ -1,0 +1,2 @@
+failures = file "failures.txt" read
+if failures > 3 {

@@ -1,0 +1,13 @@
+function image-id {
+  run docker image inspect --format "{{.Id}}" my-app {
+    on error {
+      return ""
+    }
+    return @output
+  }
+}
+
+task show-image {
+  id = run image-id
+  print "Image: ${id}"
+}

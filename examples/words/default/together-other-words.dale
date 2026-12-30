@@ -1,0 +1,4 @@
+task open {
+  env BROWSER: text = "firefox"
+  run open -a ${BROWSER} http://localhost:8080
+}

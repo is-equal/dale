@@ -1,0 +1,8 @@
+task branch {
+  param name: text
+  has_space = text name contains " "
+  if has_space {
+    fail "The name of a branch has no spaces"
+  }
+  run git switch --create ${name}
+}

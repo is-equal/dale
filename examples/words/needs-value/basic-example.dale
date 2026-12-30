@@ -1,0 +1,10 @@
+task publish {
+  param target: staging or production
+  needs build target=${target}
+  run docker push registry.example/my-app:${target}
+}
+
+task build {
+  param target: staging or production
+  run docker build --tag registry.example/my-app:${target} .
+}

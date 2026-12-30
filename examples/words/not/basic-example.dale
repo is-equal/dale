@@ -1,0 +1,5 @@
+task send {
+  if not file "notes.txt" exists {
+    fail "Write the notes first"
+  }
+}

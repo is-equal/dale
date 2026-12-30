@@ -1,0 +1,3 @@
+if text tag matches /^v[0-9]+/ {
+  run ./publish.sh
+}

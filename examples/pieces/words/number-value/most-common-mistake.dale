@@ -1,0 +1,2 @@
+last: number = run ./last-build.sh
+next = last + 1

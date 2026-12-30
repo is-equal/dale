@@ -1,0 +1,9 @@
+task changes {
+  run git status --porcelain {
+    if @output is "" {
+      print "Nothing to commit"
+    } else {
+      print @output
+    }
+  }
+}

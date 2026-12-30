@@ -1,0 +1,2 @@
+run cd web
+run npm test

@@ -1,0 +1,6 @@
+task clean-tree {
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "There are changes to commit"
+  }
+}

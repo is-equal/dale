@@ -1,0 +1,11 @@
+task test {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  on exit {
+    run ./server.sh stop
+  }
+  run ./server.sh start
+  run npm test
+}

@@ -1,0 +1,7 @@
+task serve {
+  port: number = json file "config.json" get "port" default nil
+  if port is nil {
+    fail "Set a port in config.json"
+  }
+  run ./serve --port ${port}
+}

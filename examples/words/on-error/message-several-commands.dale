@@ -1,0 +1,12 @@
+function ship {
+  run ./build.sh
+  run ./upload.sh
+}
+
+task ship-site {
+  run ship {
+    on error {
+      fail "The new version is not live"
+    }
+  }
+}

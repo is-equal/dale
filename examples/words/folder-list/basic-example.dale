@@ -1,0 +1,5 @@
+task backups {
+  for backup in folder "backups" list {
+    print backup
+  }
+}

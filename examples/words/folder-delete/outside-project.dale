@@ -1,0 +1,4 @@
+task clean-cache {
+  cache = run npm config get cache
+  folder cache delete
+}

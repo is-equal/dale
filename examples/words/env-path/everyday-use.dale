@@ -1,0 +1,15 @@
+env JAVA_HOME: text = ""
+
+function java-home {
+  if JAVA_HOME is not "" {
+    return JAVA_HOME
+  }
+  java = run /usr/libexec/java_home
+  return java
+}
+
+task release {
+  JAVA_HOME = run java-home
+  env PATH prepend "${JAVA_HOME}/bin"
+  run ./gradlew assembleRelease
+}

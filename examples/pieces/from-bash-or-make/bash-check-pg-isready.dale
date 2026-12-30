@@ -1,0 +1,4 @@
+check pg_isready {
+  interval 1s
+  timeout 1m
+}

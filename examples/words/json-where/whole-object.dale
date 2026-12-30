@@ -1,0 +1,9 @@
+task failed-pods {
+  data = run kubectl get pods --output json
+  pods = json data get "items[]" where "status.phase" is "Failed"
+  for pod in pods {
+    name = json pod get "metadata.name"
+    reason = json pod get "status.reason" default "no reason"
+    print "${name}: ${reason}"
+  }
+}

@@ -1,0 +1,4 @@
+task publish {
+  confirm "Updates the live site"
+  run docker push registry.example/my-app:latest
+}

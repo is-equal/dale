@@ -1,0 +1,9 @@
+task publish {
+  needs test
+  confirm "Updates the live site"
+  run docker push registry.example/my-app:latest
+}
+
+task test {
+  run npm test
+}

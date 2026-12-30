@@ -1,0 +1,7 @@
+run curl --fail --json @- https://api.example.com/pulls {
+  stdin payload
+  on error {
+    fail "The API refused the pull request"
+  }
+  print @output
+}

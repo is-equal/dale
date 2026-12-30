@@ -1,0 +1,4 @@
+run docker compose exec -T db pg_restore --username=app --dbname=my-app \
+  --clean --if-exists --single-transaction {
+  stdin file "backups/my-app-${stamp}.dump"
+}

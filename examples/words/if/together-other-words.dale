@@ -1,0 +1,7 @@
+task publish {
+  param target: staging or production
+  if target is production {
+    run ./notify.sh
+  }
+  run docker push registry.example/my-app:${target}
+}

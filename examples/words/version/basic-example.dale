@@ -1,0 +1,7 @@
+task check-node {
+  node: version = run node --version
+  if node < 22 {
+    fail "Node 22 or newer is needed, and you have ${node}"
+  }
+  run npm ci
+}

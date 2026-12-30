@@ -1,0 +1,5 @@
+task empty {
+  folder "dist" delete
+  folder "dist" create
+  run npm run build
+}

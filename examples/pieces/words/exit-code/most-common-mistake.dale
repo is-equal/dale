@@ -1,0 +1,6 @@
+on exit {
+  if @exit_code is 0 {
+    print "All tests passed"
+  }
+}
+run npm test

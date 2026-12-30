@@ -1,0 +1,4 @@
+task commit-file {
+  id = run git rev-parse HEAD
+  file "dist/commit.txt" write "${id}\n"
+}

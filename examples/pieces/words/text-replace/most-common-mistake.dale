@@ -1,0 +1,2 @@
+config = file "app.toml" read
+updated = text config replace "v1" with "v2"

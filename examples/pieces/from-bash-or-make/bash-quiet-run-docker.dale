@@ -1,0 +1,1 @@
+quiet run docker pull postgres:17

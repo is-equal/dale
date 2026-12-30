@@ -1,0 +1,4 @@
+task publish {
+  param target: staging or demo or production = staging
+  run docker push registry.example/my-app:${target}
+}

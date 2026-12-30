@@ -1,0 +1,2 @@
+answer = request GET "https://dl.k8s.io/release/stable.txt"
+print "Latest: ${answer}"

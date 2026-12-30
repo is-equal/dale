@@ -1,0 +1,5 @@
+found = text source find /code = [0-9]+/
+if found is not [] {
+  code = text source extract /code = ([0-9]+)/
+  print "Code ${code}"
+}

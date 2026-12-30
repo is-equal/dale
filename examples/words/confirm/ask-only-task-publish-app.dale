@@ -1,0 +1,7 @@
+task publish-app {
+  param target: staging or production
+  if target is production {
+    confirm "Updates the live site"
+  }
+  run docker push registry.example/my-app:${target}
+}

@@ -1,0 +1,12 @@
+function download {
+  param url: text
+  work = folder temporary
+  path = "${work}/download"
+  run curl --fail --location --output ${path} ${url}
+  return path
+}
+
+task import-sales {
+  sales = run download url=https://downloads.example/sales.csv
+  run ./import ${sales}
+}

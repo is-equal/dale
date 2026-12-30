@@ -1,0 +1,5 @@
+task image {
+  param systems: list of text = ["linux/amd64", "linux/arm64"]
+  all = list systems join ","
+  run docker buildx build --platform ${all} --tag my-app .
+}

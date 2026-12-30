@@ -1,0 +1,9 @@
+result = "ok"
+for app in ["site", "admin"] {
+  run ./check.sh ${app} {
+    on error {
+      result = "failed"
+    }
+  }
+}
+print "The check: ${result}"

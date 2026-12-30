@@ -1,0 +1,7 @@
+task test {
+  files = folder "test" glob "**/*.test.js"
+  if files is [] {
+    fail "There are no tests in the folder test"
+  }
+  run node --test ${files...}
+}

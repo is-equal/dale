@@ -1,0 +1,14 @@
+task monthly-report {
+  env API_TOKEN: secret
+  answer = request POST "https://api.example.com/reports" {
+    header {
+      Authorization = "Bearer ${API_TOKEN}"
+    }
+    body json {
+      month = "2026-11"
+    }
+  }
+  address = response answer header "Location"
+  left = response answer header "X-RateLimit-Remaining" default "unknown"
+  print "The report will be in ${address}. Requests left: ${left}"
+}

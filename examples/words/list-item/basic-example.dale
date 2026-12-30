@@ -1,0 +1,7 @@
+task tags {
+  param tag: text
+  parts = text tag split "."
+  major = list parts item 0
+  minor = list parts item 1
+  print "Tags: ${major} and ${major}.${minor}"
+}

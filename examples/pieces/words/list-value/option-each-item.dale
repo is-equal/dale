@@ -1,0 +1,5 @@
+options = []
+for app in apps {
+  list options add "--app=${app}"
+}
+run ./deploy.sh ${options...}

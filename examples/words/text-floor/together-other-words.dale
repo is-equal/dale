@@ -1,0 +1,6 @@
+task test {
+  average = file "average-ms.txt" read
+  ms = text average floor
+  limit = ms * 2
+  run npx jest --testTimeout=${limit}
+}

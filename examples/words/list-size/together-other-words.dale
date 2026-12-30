@@ -1,0 +1,8 @@
+task check-todo {
+  notes = file "notes.txt" read
+  found = text notes find "TODO"
+  total = list found size
+  if total > 20 {
+    fail "${total} lines with TODO, and the limit is 20"
+  }
+}

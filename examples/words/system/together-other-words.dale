@@ -1,0 +1,5 @@
+ending = ".exe" if @system is windows else ""
+
+task version {
+  run bin/my-app${ending} --version
+}

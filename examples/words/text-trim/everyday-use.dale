@@ -1,0 +1,8 @@
+task deploy {
+  env APPS: text
+  parts = text APPS split ","
+  for part in parts {
+    app = text part trim
+    run ./deploy.sh ${app}
+  }
+}

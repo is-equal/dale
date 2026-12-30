@@ -1,0 +1,20 @@
+task release {
+  help "Publishes a new version: package.json, commit, tag and push"
+  param part: major or minor or patch = patch
+  confirm "Creates a new version and sends it to everyone"
+  all = run git tag --list "v*"
+  tags: list of version = text all lines
+  last = version tags latest
+  if part is major {
+    next = version last bump major
+  } else if part is minor {
+    next = version last bump minor
+  } else {
+    next = version last bump patch
+  }
+  plain = text next extract /^v?(.+)$/
+  json file "package.json" set "version" to plain
+  run git commit --message "chore: release ${next}" package.json
+  run git tag ${next}
+  run git push --atomic origin HEAD ${next}
+}

@@ -1,0 +1,4 @@
+answer = request GET "https://api.example.com/status" {
+  retry 3
+  timeout 1m
+}

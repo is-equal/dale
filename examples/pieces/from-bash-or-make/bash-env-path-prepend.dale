@@ -1,0 +1,1 @@
+env PATH prepend "node_modules/.bin"

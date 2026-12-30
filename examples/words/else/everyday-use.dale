@@ -1,0 +1,8 @@
+task start {
+  param watch: yes or no = no
+  if watch {
+    run npm run dev
+  } else {
+    run npm start
+  }
+}

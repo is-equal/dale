@@ -1,0 +1,4 @@
+task build {
+  file "dist/app.zip" delete
+  run ./pack --out dist/app.zip
+}

@@ -1,0 +1,4 @@
+task reset-session {
+  file ".session" delete
+  print "Sign in again"
+}

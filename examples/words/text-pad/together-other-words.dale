@@ -1,0 +1,8 @@
+task sizes {
+  files = folder "dist" glob "*.js"
+  for path in files {
+    size = file path size
+    column = text path pad right 24 with " "
+    print "${column}${size}"
+  }
+}

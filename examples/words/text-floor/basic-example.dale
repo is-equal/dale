@@ -1,0 +1,5 @@
+task coverage {
+  total = file "coverage.txt" read
+  percent = text total floor
+  print "Coverage: ${percent}%"
+}

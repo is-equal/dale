@@ -1,0 +1,8 @@
+task test {
+  cores: number = run node --print "os.availableParallelism()"
+  half = cores / 2
+  if half is 0 {
+    half = 1
+  }
+  run npx jest --maxWorkers=${half}
+}

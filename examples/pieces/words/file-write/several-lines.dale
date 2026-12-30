@@ -1,0 +1,1 @@
+file ".env.local" write "PORT=8080\nLOG_LEVEL=debug\n"

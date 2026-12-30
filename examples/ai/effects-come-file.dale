@@ -1,0 +1,4 @@
+task clean {
+  folder "dist" delete
+  run docker image prune --force
+}

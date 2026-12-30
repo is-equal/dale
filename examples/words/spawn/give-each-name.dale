@@ -1,0 +1,10 @@
+task docs {
+  spawn {
+    run npm run docs {
+      name "docs"
+    }
+    run npm run search {
+      name "search"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+include "tasks/lib.dale"
+
+task start {
+  run compose -- up --detach
+}

@@ -1,0 +1,6 @@
+task greet {
+  param names: list of text = []
+  for name in names {
+    print "Hello, ${name}"
+  }
+}

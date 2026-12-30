@@ -1,0 +1,13 @@
+function container-tool {
+  for tool in ["docker", "podman"] {
+    if program ${tool} exists {
+      return tool
+    }
+  }
+  fail "Install Docker or Podman"
+}
+
+task build {
+  tool = run container-tool
+  run ${tool} build --tag my-app .
+}

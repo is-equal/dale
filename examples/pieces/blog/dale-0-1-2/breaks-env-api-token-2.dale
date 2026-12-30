@@ -1,0 +1,6 @@
+# Before
+env API_TOKEN = run ./login.sh
+
+# After
+api_token: secret = run ./login.sh
+env API_TOKEN = api_token

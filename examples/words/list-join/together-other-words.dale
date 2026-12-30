@@ -1,0 +1,6 @@
+task todo {
+  notes = file "notes.txt" read
+  found = text notes find "TODO"
+  lines = list found join "\n"
+  file "todo.txt" write "${lines}\n"
+}

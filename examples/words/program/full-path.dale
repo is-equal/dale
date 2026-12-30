@@ -1,0 +1,5 @@
+task versions {
+  where = program node path
+  print "Using ${where}"
+  run node --version
+}

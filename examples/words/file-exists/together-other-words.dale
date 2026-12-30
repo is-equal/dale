@@ -1,0 +1,7 @@
+task note {
+  if file "notes.txt" exists {
+    file "notes.txt" append "One more\n"
+  } else {
+    file "notes.txt" write "First\n"
+  }
+}

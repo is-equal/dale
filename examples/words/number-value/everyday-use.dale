@@ -1,0 +1,5 @@
+task image {
+  commits: number = run git rev-list --count HEAD
+  build = commits + 1000
+  run docker build --tag my-app:${build} .
+}

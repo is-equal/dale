@@ -1,0 +1,4 @@
+task push {
+  image = "registry.example/my-app:latest"
+  run docker push ${image}
+}

@@ -1,0 +1,7 @@
+task open {
+  param target: staging or production
+  if target is production {
+    print "This is the live site"
+  }
+  run open https://${target}.my-app.example
+}

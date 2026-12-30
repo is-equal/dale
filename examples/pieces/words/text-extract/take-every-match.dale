@@ -1,0 +1,3 @@
+log = run git log --format=%s
+issues = text log extract /#([0-9]+)/g
+print issues

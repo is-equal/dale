@@ -1,0 +1,11 @@
+task dev {
+  needs database
+  spawn {
+    run go run ./cmd/api
+    in "web" run npm run dev
+  }
+}
+
+task database {
+  run docker compose up --detach
+}

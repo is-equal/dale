@@ -1,0 +1,38 @@
+# The tasks of my-app
+
+registry = "registry.example"
+
+task test {
+  help "Checks the code"
+  files = folder "src" glob "*.ts"
+  run npx eslint ${files...}
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  check curl --fail localhost:8080 {
+    timeout 1m
+  }
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm test
+  }
+}
+
+task publish {
+  param target: staging or production = staging
+  env DEPLOY_TOKEN: secret
+  needs test
+  confirm "Updates the live site"
+  app_version = run git describe --tags
+  image = "${registry}/my-app:${target}-${app_version}"
+  run docker build --tag ${image} .
+  run docker push ${image} {
+    on error {
+      fail "Sign in first: docker login"
+    }
+  }
+  if target is production {
+    run ./announce.sh ${app_version}
+  }
+  run ./deploy.sh ${image}
+}

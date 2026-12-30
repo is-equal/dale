@@ -1,0 +1,1 @@
+download "https://example.com/app.zip" to "build/app.zip"

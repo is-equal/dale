@@ -1,0 +1,4 @@
+task build {
+  run ./build.sh
+  file "LICENSE" copy to "dist/LICENSE"
+}

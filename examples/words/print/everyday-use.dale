@@ -1,0 +1,4 @@
+task build {
+  run npm run build
+  print "Open dist/index.html"
+}

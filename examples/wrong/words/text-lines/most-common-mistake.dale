@@ -1,0 +1,4 @@
+all = file "people.txt" read
+for name in all {
+  print name
+}

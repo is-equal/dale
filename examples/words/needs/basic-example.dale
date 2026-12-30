@@ -1,0 +1,13 @@
+task publish {
+  needs test
+  needs build
+  run docker push registry.example/my-app:latest
+}
+
+task test {
+  run npm test
+}
+
+task build {
+  run docker build --tag registry.example/my-app .
+}

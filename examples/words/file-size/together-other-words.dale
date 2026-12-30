@@ -1,0 +1,4 @@
+task report {
+  size = file "dist/app.zip" size
+  print "app.zip has ${size} bytes"
+}

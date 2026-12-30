@@ -1,0 +1,8 @@
+task close-notes {
+  notes = file "notes.txt" read
+  has_todo = text notes contains "TODO"
+  if has_todo {
+    updated = text notes replace "TODO" with "DONE"
+    file "notes.txt" write "${updated}\n"
+  }
+}

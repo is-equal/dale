@@ -1,0 +1,5 @@
+run git commit --message "Fix the cart"
+run ./deploy.sh ${target}
+run docker build \
+  --file web/Dockerfile \
+  --tag my-app .

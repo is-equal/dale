@@ -1,0 +1,10 @@
+task dev {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  spawn {
+    run ./api
+    run ./web
+  }
+}

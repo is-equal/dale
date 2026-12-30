@@ -1,0 +1,11 @@
+env JAVA_HOME: text
+
+task build {
+  print "Java: ${JAVA_HOME}"
+  run ./gradlew build
+}
+
+task build-old {
+  JAVA_HOME = "/opt/java-17"
+  run ./gradlew build
+}

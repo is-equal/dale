@@ -1,0 +1,7 @@
+task check {
+  notes = file "CHANGELOG.md" read
+  has_v2 = text notes contains "v2"
+  if not has_v2 {
+    fail "The changelog does not have v2"
+  }
+}

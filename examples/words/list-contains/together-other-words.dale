@@ -1,0 +1,8 @@
+task build-web {
+  all = run git diff --name-only HEAD~1
+  changed = text all lines
+  if list changed contains "package-lock.json" {
+    run npm ci
+  }
+  run npm run build
+}

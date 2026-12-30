@@ -1,0 +1,4 @@
+task find {
+  param word: text
+  run git grep ${word}
+}

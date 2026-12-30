@@ -1,0 +1,8 @@
+task docs {
+  param quick: yes or no = no
+  param offline: yes or no = no
+  if not (quick or offline) {
+    run npx linkinator docs
+  }
+  run npm run docs
+}

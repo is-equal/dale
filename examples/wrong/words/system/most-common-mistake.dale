@@ -1,0 +1,3 @@
+if @system is darwin {
+  run open coverage/index.html
+}

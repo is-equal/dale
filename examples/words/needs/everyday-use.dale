@@ -1,0 +1,8 @@
+task test-web {
+  needs install
+  in "web" run npm test
+}
+
+task install {
+  in "web" run npm ci
+}

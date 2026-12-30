@@ -1,0 +1,5 @@
+task send {
+  if file "notes.txt" size is 0 {
+    fail "Write the notes first"
+  }
+}

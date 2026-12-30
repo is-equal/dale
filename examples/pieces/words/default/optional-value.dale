@@ -1,0 +1,4 @@
+param note: text = ""
+if note is not "" {
+  run ./notify.sh ${note}
+}

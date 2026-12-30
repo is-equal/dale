@@ -1,0 +1,3 @@
+if @system is macos {
+  run open coverage/index.html
+}

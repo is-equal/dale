@@ -1,0 +1,4 @@
+task pack {
+  param format: zip or tar = zip
+  print "Format: ${format}"
+}

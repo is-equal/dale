@@ -1,0 +1,5 @@
+task deploy {
+  start = now "utc"
+  run docker push registry.example/my-app:latest
+  file "history.log" append "${start} published\n"
+}

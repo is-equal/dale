@@ -1,0 +1,7 @@
+task deploy {
+  if not file "config.json" exists {
+    fail "Create the file config.json first"
+  }
+  needs build
+  run ./deploy.sh
+}

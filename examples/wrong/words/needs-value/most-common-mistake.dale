@@ -1,0 +1,4 @@
+task publish {
+  needs build app_version=${app_version}
+  app_version = run git describe
+}

@@ -1,0 +1,14 @@
+task refund {
+  env STRIPE_KEY: secret
+  param charge: text
+  confirm "Refund ${charge}?"
+  request POST "https://api.stripe.com/v1/refunds" {
+    header {
+      Authorization = "Bearer ${STRIPE_KEY}"
+    }
+    body form {
+      charge = charge
+      reason = "requested_by_customer"
+    }
+  }
+}

@@ -1,0 +1,2 @@
+answer = run go version
+go: version = text answer extract /go([0-9.]+)/

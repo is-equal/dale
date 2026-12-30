@@ -1,0 +1,18 @@
+task mark-deploy {
+  env GRAFANA_TOKEN: secret
+  answer = request POST "https://grafana.example.com/api/annotations" {
+    header {
+      Authorization = "Bearer ${GRAFANA_TOKEN}"
+    }
+    body json {
+      text = "New deploy"
+      tags = ["deploy", "production"]
+    }
+  }
+  if response answer status is not 200 {
+    fail "Grafana did not accept the annotation"
+  }
+  annotation = response answer json
+  id = json annotation get "id"
+  print "Annotation ${id}"
+}

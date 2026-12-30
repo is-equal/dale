@@ -1,0 +1,9 @@
+registry = "registry.example"
+
+task push {
+  help "Sends the image"
+  param target: staging or production
+  needs image
+  confirm "Updates the live site"
+  run docker push ${registry}/my-app:${target}
+}

@@ -1,0 +1,4 @@
+task backup {
+  day = now "file"
+  file "app.db" copy to "backups/${day}.db"
+}

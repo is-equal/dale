@@ -1,0 +1,10 @@
+task integration {
+  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
+  on exit {
+    run docker rm --force ${id}
+  }
+  check docker exec ${id} pg_isready --host localhost {
+    timeout 1m
+  }
+  run npm run integration
+}

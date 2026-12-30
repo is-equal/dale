@@ -1,8 +1,0 @@
-# Use the version from package.json
-
-task publish {
-  help "Pushes the image with the version from package.json"
-  app_version = json file "package.json" get "version"
-  run docker tag my-app registry.example/my-app:${app_version}
-  run docker push registry.example/my-app:${app_version}
-}

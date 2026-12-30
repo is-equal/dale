@@ -1,0 +1,6 @@
+task notes {
+  if file "notes.txt" exists {
+    notes = file "notes.txt" read
+    print notes
+  }
+}

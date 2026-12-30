@@ -1,0 +1,2 @@
+mode = "dev" if watch else "prod"
+print mode

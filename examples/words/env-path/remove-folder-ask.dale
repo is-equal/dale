@@ -1,0 +1,7 @@
+task build {
+  env PATH remove "/opt/old-tools"
+  if not env PATH contains "/opt/tools" {
+    env PATH append "/opt/tools"
+  }
+  run make-app
+}

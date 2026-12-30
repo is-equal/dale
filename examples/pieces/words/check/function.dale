@@ -1,0 +1,4 @@
+status = run ./status.sh
+check status {
+  timeout 1m
+}

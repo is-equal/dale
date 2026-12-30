@@ -1,0 +1,3 @@
+total = list tags size
+last = total - 1
+newest = list tags item last

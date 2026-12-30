@@ -1,0 +1,12 @@
+task demo {
+  on exit {
+    run docker compose down
+  }
+  on exit {
+    if @exit_code is not 0 {
+      run docker compose logs
+    }
+  }
+  run docker compose up --detach
+  run ./demo.sh
+}

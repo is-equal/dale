@@ -1,0 +1,5 @@
+port: number = json data get "port"
+app: version = json data get "version"
+draft: yes or no = json data get "draft"
+sizes: list of number = json data get "assets[].size"
+token: secret = json data get "token"

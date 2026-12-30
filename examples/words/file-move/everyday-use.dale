@@ -1,0 +1,5 @@
+task package {
+  param app_version: text
+  run ./build.sh
+  file "dist/app.zip" move to "dist/app-${app_version}.zip"
+}

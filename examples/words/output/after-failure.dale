@@ -1,0 +1,8 @@
+task audit {
+  run npm audit --json {
+    on error {
+      file "audit.json" write @output
+      fail "There are problems: read audit.json"
+    }
+  }
+}

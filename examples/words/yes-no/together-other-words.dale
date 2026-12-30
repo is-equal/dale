@@ -1,0 +1,7 @@
+task restore {
+  param backup: yes or no = yes
+  if not backup {
+    print "No backup: the old data is lost"
+  }
+  run ./restore.sh
+}

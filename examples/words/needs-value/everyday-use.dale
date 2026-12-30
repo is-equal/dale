@@ -1,0 +1,9 @@
+task check-admin {
+  needs lint app=admin
+  in "web/admin" run npm test
+}
+
+task lint {
+  param app: site or admin
+  in "web/${app}" run npm run lint
+}

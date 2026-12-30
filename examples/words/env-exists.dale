@@ -1,8 +1,0 @@
-# Checks whether an environment variable is defined, even when it is empty.
-
-task test {
-  if env CI exists {
-    run npx playwright install --with-deps
-  }
-  run npx playwright test
-}

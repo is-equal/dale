@@ -1,0 +1,7 @@
+task deploy {
+  env APP_LIST: text
+  apps = text APP_LIST split ","
+  for app in apps {
+    run ./deploy.sh ${app}
+  }
+}

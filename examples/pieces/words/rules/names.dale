@@ -1,0 +1,4 @@
+task build-image {
+  image_name = "my-app"
+  run docker build --tag ${image_name} .
+}

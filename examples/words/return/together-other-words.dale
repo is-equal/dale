@@ -1,0 +1,13 @@
+function port {
+  param target: staging or production
+  if target is production {
+    return "443"
+  }
+  return "8080"
+}
+
+task open {
+  param target: staging or production
+  chosen = run port target=${target}
+  print "Port ${chosen}"
+}

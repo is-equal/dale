@@ -1,0 +1,11 @@
+task push-all {
+  for app in ["site", "admin"] {
+    run docker build --tag registry.example/${app} web/${app} {
+      on error {
+        print "${app} did not build"
+        skip
+      }
+    }
+    run docker push registry.example/${app}
+  }
+}

@@ -1,0 +1,1 @@
+run pg_dump my-app > backup.sql

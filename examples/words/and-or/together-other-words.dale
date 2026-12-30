@@ -1,0 +1,5 @@
+task check {
+  if not file "package.json" exists or not file "notes.txt" exists {
+    fail "A file is missing"
+  }
+}

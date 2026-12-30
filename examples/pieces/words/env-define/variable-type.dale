@@ -1,0 +1,2 @@
+env MODE: dev or prod = dev
+env MODE = "prodd"

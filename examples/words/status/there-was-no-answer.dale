@@ -1,0 +1,14 @@
+task announce {
+  env SLACK_WEBHOOK: secret
+  request POST SLACK_WEBHOOK {
+    body json {
+      text = "The deploy ended"
+    }
+    on error {
+      if @status is 0 {
+        fail "Slack did not answer. Look at the network"
+      }
+      fail "Slack answered ${@status}. Look at the webhook"
+    }
+  }
+}

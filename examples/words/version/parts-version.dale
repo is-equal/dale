@@ -1,0 +1,6 @@
+task image {
+  content = file "Dockerfile" read
+  wanted: version = text content extract /FROM node:([0-9.]+)/
+  major = version wanted major
+  run docker build --tag my-app:node${major} .
+}

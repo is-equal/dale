@@ -1,0 +1,2 @@
+clean = text name trim
+print "Hello, ${clean}!"

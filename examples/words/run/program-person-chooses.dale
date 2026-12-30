@@ -1,0 +1,4 @@
+task build {
+  param tool: docker or podman = docker
+  run ${tool} build --tag my-app .
+}

@@ -1,0 +1,5 @@
+task build {
+  for app in folder "apps" list {
+    in app run npm run build
+  }
+}

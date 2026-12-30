@@ -1,0 +1,9 @@
+payload = json {
+  title = title
+  draft = yes
+  labels = ["fix", "site"]
+  "app.version" = 3
+  base {
+    ref = "main"
+  }
+}

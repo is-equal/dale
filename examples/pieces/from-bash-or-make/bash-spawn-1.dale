@@ -1,0 +1,4 @@
+spawn {
+  run ./api
+  run ./web
+}

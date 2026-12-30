@@ -1,0 +1,4 @@
+task rotate {
+  day = now "file"
+  file "app.log" move to "logs/${day}.log"
+}

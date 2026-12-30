@@ -1,0 +1,9 @@
+task open {
+  check curl --fail localhost:8080 {
+    timeout 30s
+    on error {
+      fail "Start the app first: dale start"
+    }
+  }
+  run open http://localhost:8080
+}

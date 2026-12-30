@@ -1,0 +1,7 @@
+task scale {
+  param copies: number
+  if copies is 0 {
+    fail "The app needs at least one copy"
+  }
+  run kubectl scale deploy/my-app --replicas=${copies}
+}

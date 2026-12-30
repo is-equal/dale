@@ -1,0 +1,5 @@
+task label {
+  param build: number
+  tag = text build pad left 4 with "0"
+  print "build-${tag}"
+}

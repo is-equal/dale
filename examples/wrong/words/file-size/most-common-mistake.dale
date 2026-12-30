@@ -1,0 +1,3 @@
+if file "app.zip" size > 10MB {
+  print "Too big"
+}

@@ -1,0 +1,5 @@
+task install {
+  run go build -o dist/my-app .
+  folder "${@home}/bin" create
+  run cp dist/my-app ${@home}/bin/my-app
+}

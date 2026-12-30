@@ -1,0 +1,8 @@
+task publish {
+  branch = run git branch --show-current
+  if text branch matches /^(main|release-[0-9]+)$/ {
+    run npm publish
+  } else {
+    fail "Publish from main or from a release branch"
+  }
+}

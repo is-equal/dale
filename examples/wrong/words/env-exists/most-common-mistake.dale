@@ -1,0 +1,3 @@
+if CI exists {
+  print "In the pipeline"
+}

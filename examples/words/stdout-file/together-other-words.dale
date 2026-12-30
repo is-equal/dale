@@ -1,0 +1,10 @@
+task save-database {
+  day = now "file"
+  run docker compose exec -T db pg_dump --username app my-app {
+    stdout file "backups/${day}.sql"
+    timeout 10m
+    on error {
+      fail "There is no new backup"
+    }
+  }
+}

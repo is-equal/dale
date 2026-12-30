@@ -1,0 +1,1 @@
+has_todo = text notes.txt contains "TODO"

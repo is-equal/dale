@@ -1,0 +1,2 @@
+notes = file "notes.txt" read
+has_todo = text notes contains "TODO"

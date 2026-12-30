@@ -1,0 +1,4 @@
+task clean {
+  help "Deletes the files of the last build"
+  folder "dist" delete
+}

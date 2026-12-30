@@ -1,0 +1,4 @@
+task format {
+  files = ["a.js", "b.js"]
+  run npx prettier --check ${files...}
+}

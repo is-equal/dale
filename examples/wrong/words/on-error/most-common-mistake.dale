@@ -1,0 +1,4 @@
+run terraform validate
+on error {
+  fail "Fix it"
+}

@@ -1,0 +1,7 @@
+task migrate lock my-app-db {
+  run npm run migrate
+}
+
+task test-api lock my-app-db {
+  run npm test
+}

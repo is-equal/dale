@@ -1,0 +1,7 @@
+task release {
+  env GITHUB_REF: text
+  run npm run build
+  if GITHUB_REF is "main" {
+    run npm publish
+  }
+}

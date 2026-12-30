@@ -1,0 +1,7 @@
+task words {
+  content = file "words.txt" read
+  words = text content lines
+  sorted = list words sort
+  lines = list sorted join "\n"
+  file "words.txt" write "${lines}\n"
+}

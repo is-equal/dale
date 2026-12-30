@@ -1,0 +1,7 @@
+function compose {
+  run docker compose --file compose.test.yaml ${@args...}
+}
+
+task stop {
+  run compose -- down --volumes
+}

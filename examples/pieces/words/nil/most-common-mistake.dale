@@ -1,0 +1,4 @@
+port = json data get "port" default nil
+if port is not nil {
+  run ./serve --port ${port}
+}

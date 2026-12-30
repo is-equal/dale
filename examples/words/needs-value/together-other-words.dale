@@ -1,0 +1,11 @@
+task check {
+  needs parallel {
+    lint app=site
+    lint app=admin
+  }
+}
+
+task lint {
+  param app: site or admin
+  in "web/${app}" run npm run lint
+}

@@ -1,0 +1,7 @@
+task deploy {
+  param copies: number = 2
+  if copies > 10 {
+    fail "Use at most 10 copies"
+  }
+  run ./deploy.sh ${copies}
+}

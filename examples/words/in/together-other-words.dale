@@ -1,0 +1,8 @@
+task build-all {
+  for app in ["site", "admin"] {
+    in "web/${app}" {
+      run npm ci
+      run npm run build
+    }
+  }
+}

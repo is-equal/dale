@@ -1,0 +1,8 @@
+download "https://example.com/app.zip" to "build/app.zip" {
+  on error {
+    if @status is 404 {
+      fail "There is no build yet"
+    }
+    fail "The server answered ${@status}"
+  }
+}

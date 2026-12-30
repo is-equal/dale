@@ -1,0 +1,4 @@
+if not file "my-app" exists {
+  fail "Build the app first: dale build"
+}
+run ./my-app

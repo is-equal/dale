@@ -1,0 +1,5 @@
+has_docs = folder "docs" exists
+if not has_docs {
+  skip
+}
+run npm run docs

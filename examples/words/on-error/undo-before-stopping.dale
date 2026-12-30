@@ -1,0 +1,8 @@
+task deploy {
+  run ./deploy.sh {
+    on error {
+      run ./rollback.sh
+      fail "Rolled back to the previous version"
+    }
+  }
+}

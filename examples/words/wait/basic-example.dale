@@ -1,0 +1,7 @@
+task dev {
+  spawn {
+    run ./web
+  }
+  run ./load-examples.sh
+  wait
+}

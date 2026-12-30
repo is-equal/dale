@@ -1,0 +1,4 @@
+download "https://example.com/app.zip" to "build/app.zip"
+if @status is 404 {
+  fail "There is no build yet"
+}

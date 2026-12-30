@@ -1,0 +1,15 @@
+task demo {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  spawn {
+    run ./api
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  print "Open http://localhost:3000"
+  wait
+}

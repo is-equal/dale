@@ -1,0 +1,7 @@
+task start {
+  param watch: yes or no = no
+  param target: staging or production = staging
+  if watch and target is production {
+    fail "Do not watch the live site"
+  }
+}

@@ -1,0 +1,8 @@
+task weight {
+  total = 0
+  for name in ["site.js", "site.css"] {
+    size = file "dist/${name}" size
+    total = total + size
+  }
+  print "${total} bytes"
+}

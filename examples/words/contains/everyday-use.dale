@@ -1,0 +1,6 @@
+task branch {
+  branch = run git branch --show-current
+  if text branch contains "release" {
+    print "This is a release branch"
+  }
+}

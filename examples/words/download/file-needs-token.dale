@@ -1,0 +1,11 @@
+task private-asset {
+  env GITHUB_TOKEN: secret
+  param id: text
+  url = "https://api.github.com/repos/acme/app/releases/assets/${id}"
+  download url to "build/app.zip" {
+    header {
+      Accept = "application/octet-stream"
+      Authorization = "Bearer ${GITHUB_TOKEN}"
+    }
+  }
+}

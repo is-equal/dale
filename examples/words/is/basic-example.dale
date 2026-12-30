@@ -1,0 +1,6 @@
+task publish {
+  param target: staging or production
+  if target is production {
+    print "The live site will change"
+  }
+}

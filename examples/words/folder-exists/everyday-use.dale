@@ -1,0 +1,6 @@
+task publish {
+  if not folder "dist" exists {
+    fail "Run dale build first"
+  }
+  run ./upload dist
+}

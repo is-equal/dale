@@ -1,0 +1,5 @@
+task backup {
+  run docker compose exec -T db pg_dump --username app my-app {
+    stdout file "backup.sql"
+  }
+}

@@ -1,0 +1,6 @@
+task export {
+  run ./export.sh
+  if file "sales.csv" size is 0 {
+    fail "The export is empty"
+  }
+}

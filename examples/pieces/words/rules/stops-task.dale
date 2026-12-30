@@ -1,0 +1,6 @@
+run ./notify.sh {
+  on error {
+    print "The message was not sent"
+  }
+}
+run ./deploy.sh

@@ -1,0 +1,6 @@
+task login {
+  env REGISTRY_TOKEN: secret
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+}

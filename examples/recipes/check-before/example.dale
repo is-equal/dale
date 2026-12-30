@@ -1,0 +1,13 @@
+task ready {
+  help "Checks if the project can be published"
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "Commit your changes first"
+  }
+  notes = file "CHANGELOG.md" read
+  has_todo = text notes contains "TODO"
+  if has_todo {
+    fail "Finish the changelog first"
+  }
+  print "Ready to publish"
+}

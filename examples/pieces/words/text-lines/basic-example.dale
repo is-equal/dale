@@ -1,0 +1,5 @@
+for name in text all lines {
+  if name is not "" {
+    print "Hello, ${name}"
+  }
+}

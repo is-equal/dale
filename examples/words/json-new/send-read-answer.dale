@@ -1,0 +1,15 @@
+task open-ticket {
+  env API_TOKEN: secret
+  payload = json {
+    token = API_TOKEN
+    title = "The disk is full"
+  }
+  run curl --fail --json @- https://api.example/tickets {
+    stdin payload
+    on error {
+      fail "The API refused the ticket"
+    }
+    id = json @output get "number"
+    print "Opened ${id}"
+  }
+}

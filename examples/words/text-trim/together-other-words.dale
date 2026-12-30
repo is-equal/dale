@@ -1,0 +1,8 @@
+task commit {
+  param message: text
+  clean = text message trim
+  if clean is "" {
+    fail "Write a message"
+  }
+  run git commit --message ${clean}
+}

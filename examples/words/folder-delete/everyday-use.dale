@@ -1,0 +1,4 @@
+task fresh {
+  folder "node_modules" delete
+  run npm ci
+}

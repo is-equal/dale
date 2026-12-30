@@ -1,0 +1,14 @@
+apps = ["site", "admin"]
+on exit {
+  for app in apps {
+    run docker rm --force ${app} {
+      on error {
+        print "Could not remove ${app}"
+      }
+    }
+  }
+}
+for app in apps {
+  run docker run --detach --name ${app} ${app}
+}
+run npm test

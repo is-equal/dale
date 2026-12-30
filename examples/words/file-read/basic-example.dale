@@ -1,0 +1,4 @@
+task version {
+  app_version = file "version.txt" read
+  print "Version ${app_version}"
+}

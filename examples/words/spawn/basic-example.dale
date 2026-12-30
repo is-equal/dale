@@ -1,0 +1,6 @@
+task dev {
+  spawn {
+    run ./api
+    run ./web
+  }
+}

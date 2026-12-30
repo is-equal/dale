@@ -1,0 +1,4 @@
+param target: staging or production
+if target is prodution {
+  print "This is the live site"
+}

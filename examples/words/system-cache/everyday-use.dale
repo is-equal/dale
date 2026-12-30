@@ -1,0 +1,5 @@
+task e2e {
+  env PLAYWRIGHT_BROWSERS_PATH = "${@system_cache}/my-app/browsers"
+  run npx playwright install
+  run npx playwright test
+}

@@ -1,0 +1,5 @@
+task setup {
+  if not folder "node_modules" exists {
+    run npm ci
+  }
+}

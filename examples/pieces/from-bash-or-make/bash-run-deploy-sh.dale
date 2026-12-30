@@ -1,0 +1,5 @@
+run ./deploy.sh {
+  on error {
+    fail "The deploy failed"
+  }
+}

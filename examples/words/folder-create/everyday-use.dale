@@ -1,0 +1,4 @@
+task report {
+  folder "reports" create
+  run ./report --out reports/today.html
+}

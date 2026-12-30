@@ -1,0 +1,3 @@
+task clean {
+  file "dist/old.zip" delete
+}

@@ -1,0 +1,2 @@
+commit = run git rev-parse HEAD
+file "version.txt" write commit

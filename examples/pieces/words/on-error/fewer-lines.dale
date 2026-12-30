@@ -1,0 +1,5 @@
+app_version = run git describe --tags {
+  on error {
+    app_version = "dev"
+  }
+}

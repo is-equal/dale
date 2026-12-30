@@ -1,0 +1,13 @@
+task publish-staging {
+  run push target=staging
+}
+
+task publish-production {
+  confirm "Updates the live site"
+  run push target=production
+}
+
+function push {
+  param target: staging or production
+  run docker push registry.example/my-app:${target}
+}

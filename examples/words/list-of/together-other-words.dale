@@ -1,0 +1,6 @@
+task restart {
+  param services: list of text = ["api"]
+  for service in services {
+    run docker compose restart ${service}
+  }
+}

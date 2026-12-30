@@ -1,0 +1,8 @@
+task publish {
+  param target: staging or production
+  param fast: yes or no = no
+  if fast and target is production {
+    fail "The live site always gets the full tests"
+  }
+  run docker push registry.example/my-app:${target}
+}

@@ -1,0 +1,23 @@
+task lint {
+  run npm run lint
+}
+
+task test {
+  run npm test
+}
+
+task build {
+  param target: staging or production = staging
+  needs parallel {
+    lint
+    test
+  }
+  run docker build --tag my-app:${target} .
+}
+
+task publish {
+  param target: staging or production = staging
+  needs build target=${target}
+  run docker tag my-app:${target} registry.example/my-app:${target}
+  run docker push registry.example/my-app:${target}
+}

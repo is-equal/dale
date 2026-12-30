@@ -1,0 +1,6 @@
+task build {
+  param minify: yes or no = no
+  if minify {
+    run npm run build -- --minify
+  }
+}

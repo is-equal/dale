@@ -1,0 +1,10 @@
+task test-all {
+  apps = folder "web" list
+  for app in apps {
+    has_package = file "${app}/package.json" exists
+    if not has_package {
+      skip
+    }
+    in app run npm test
+  }
+}

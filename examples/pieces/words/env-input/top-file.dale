@@ -1,0 +1,13 @@
+env API_URL: text
+
+task lint {
+  run npx eslint src
+}
+
+task smoke {
+  run curl --fail ${API_URL}/health
+}
+
+task load {
+  run npx autocannon ${API_URL}
+}

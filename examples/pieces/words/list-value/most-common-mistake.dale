@@ -1,0 +1,2 @@
+param files: list of text
+run npx prettier ${files...}

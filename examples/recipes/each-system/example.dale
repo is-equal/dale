@@ -1,0 +1,19 @@
+task install-tool {
+  help "Downloads the tool to the folder bin"
+  os = "darwin" if @system is macos else "${@system}"
+  cpu = "x86_64" if @system_arch is amd64 else "${@system_arch}"
+  libc = "-musl" if @system_name is alpine else ""
+  kind = "zip" if @system is windows else "tar.gz"
+  archive = "tool-${os}-${cpu}${libc}.${kind}"
+  url = "https://downloads.example/1.4.0/${archive}"
+  work = folder temporary
+  run curl --fail --location --output ${work}/${archive} ${url}
+  run curl --fail --location --output ${work}/${archive}.sha256 ${url}.sha256
+  published = file "${work}/${archive}.sha256" read
+  wanted = text published extract /^([0-9a-f]+)/
+  if file "${work}/${archive}" sha256 is not wanted {
+    fail "The file is not the one that the author published"
+  }
+  folder "bin" create
+  in "bin" run tar -xf ${work}/${archive}
+}

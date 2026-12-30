@@ -1,0 +1,10 @@
+task start {
+  run docker compose up --detach
+  check curl --fail localhost:8080 {
+    interval 1s
+    timeout 1m
+    on error {
+      fail "The app did not start"
+    }
+  }
+}

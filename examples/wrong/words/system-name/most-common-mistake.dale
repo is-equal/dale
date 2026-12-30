@@ -1,0 +1,3 @@
+if @system_name is ubunto {
+  run apt-get install --yes git
+}

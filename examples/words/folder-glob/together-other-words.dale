@@ -1,0 +1,6 @@
+task clean-logs {
+  confirm "Deletes all the logs"
+  for log in folder "logs" glob "*.log" {
+    file log delete
+  }
+}

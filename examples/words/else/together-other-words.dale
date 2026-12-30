@@ -1,0 +1,7 @@
+task notes {
+  if file "notes.txt" exists {
+    print "There are notes"
+  } else {
+    print "No notes yet"
+  }
+}

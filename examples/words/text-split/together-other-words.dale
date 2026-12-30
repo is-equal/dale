@@ -1,0 +1,7 @@
+task test {
+  env APP_LIST: text = "site,admin"
+  apps = text APP_LIST split ","
+  names = list apps join " and "
+  print "Testing ${names}"
+  run npx jest ${apps...}
+}

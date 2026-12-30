@@ -1,0 +1,19 @@
+task prepare {
+  needs parallel {
+    install
+    seed-users
+    seed-orders
+  }
+}
+
+task install {
+  run npm ci
+}
+
+task seed-users lock my-app-db {
+  run ./seed.sh users
+}
+
+task seed-orders lock my-app-db {
+  run ./seed.sh orders
+}

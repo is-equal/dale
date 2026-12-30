@@ -1,0 +1,8 @@
+function kubectl {
+  tool = "kubectl"
+  run ${tool} --context production ${@args...}
+}
+
+task publish {
+  run kubectl -- apply --filename k8s/app.yaml
+}

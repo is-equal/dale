@@ -1,0 +1,3 @@
+tags = run git ls-remote --tags origin {
+  timeout 30s
+}

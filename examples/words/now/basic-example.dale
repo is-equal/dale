@@ -1,0 +1,4 @@
+task start {
+  time = now "utc"
+  print "Started at ${time}"
+}

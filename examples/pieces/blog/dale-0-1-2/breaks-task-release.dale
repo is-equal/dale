@@ -1,0 +1,9 @@
+task release {
+  in "web" {
+    run clean
+  }
+}
+
+function clean {
+  run rm -rf dist
+}

@@ -1,0 +1,18 @@
+function has-content {
+  param path: text
+  if not file path exists {
+    return no
+  }
+  if file path size is 0 {
+    return no
+  }
+  return yes
+}
+
+task send-notes {
+  ready = run has-content path=notes.txt
+  if not ready {
+    fail "Write the notes first"
+  }
+  run ./send.sh notes.txt
+}

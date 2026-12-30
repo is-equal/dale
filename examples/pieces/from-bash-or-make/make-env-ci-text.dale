@@ -1,0 +1,2 @@
+env CI: text = ""
+if CI is not "" {

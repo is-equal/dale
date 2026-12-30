@@ -1,0 +1,3 @@
+if folder "dist" exists {
+  print "Found"
+}

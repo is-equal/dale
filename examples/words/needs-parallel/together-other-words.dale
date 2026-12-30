@@ -1,0 +1,11 @@
+task check {
+  needs parallel {
+    test app=api
+    test app=web
+  }
+}
+
+task test {
+  param app: api or web
+  in app run ./test.sh
+}

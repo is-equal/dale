@@ -1,0 +1,9 @@
+task test {
+  run npm test
+}
+
+task publish {
+  param target: staging or production
+  needs test
+  run docker push registry.example/my-app:${target}
+}

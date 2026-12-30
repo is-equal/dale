@@ -1,0 +1,4 @@
+task test {
+  run npm test
+  help "Checks the code"
+}

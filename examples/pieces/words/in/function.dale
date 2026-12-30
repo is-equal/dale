@@ -1,0 +1,13 @@
+task build-all {
+  in "site" {
+    run build
+  }
+  in "admin" {
+    run build
+  }
+}
+
+function build {
+  run npm ci
+  run npm run build
+}

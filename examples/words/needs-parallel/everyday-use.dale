@@ -1,0 +1,15 @@
+task check-web {
+  help "Checks every web app"
+  needs parallel {
+    check-site
+    check-admin
+  }
+}
+
+task check-site {
+  in "web/site" run npm test
+}
+
+task check-admin {
+  in "web/admin" run npm test
+}

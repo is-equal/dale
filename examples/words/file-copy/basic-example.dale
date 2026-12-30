@@ -1,0 +1,6 @@
+task setup {
+  has_env = file ".env" exists
+  if not has_env {
+    file ".env.example" copy to ".env"
+  }
+}

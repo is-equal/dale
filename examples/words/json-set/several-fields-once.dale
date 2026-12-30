@@ -1,0 +1,6 @@
+task latest-packages {
+  names = json file "package.json" keys "dependencies"
+  for name in names {
+    json file "package.json" set "dependencies.${name}" to "latest"
+  }
+}

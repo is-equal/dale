@@ -1,0 +1,5 @@
+task app-list {
+  apps = folder "apps" list
+  lines = list apps join "\n"
+  file "apps.txt" write "${lines}\n"
+}

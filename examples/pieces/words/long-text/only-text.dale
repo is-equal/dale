@@ -1,0 +1,6 @@
+run ssh web.example sh {
+  stdin """
+  ./server --port ${port} &
+  echo "The process is \$!, and the user is \$USER"
+  """
+}

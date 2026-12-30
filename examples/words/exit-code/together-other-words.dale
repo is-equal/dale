@@ -1,0 +1,8 @@
+task import {
+  on exit {
+    if @exit_code is not 0 {
+      file "import.log" append "ended with ${@exit_code}\n"
+    }
+  }
+  run ./import.sh
+}

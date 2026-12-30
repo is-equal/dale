@@ -1,0 +1,6 @@
+task titles {
+  for app in ["site", "admin"] {
+    title = text app upper
+    print title
+  }
+}

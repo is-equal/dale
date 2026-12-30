@@ -1,0 +1,4 @@
+task image {
+  platform = "linux/amd64" if @system_arch is amd64 else "linux/arm64"
+  run docker build --platform ${platform} --tag my-app:latest .
+}

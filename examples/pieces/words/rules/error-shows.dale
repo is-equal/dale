@@ -1,0 +1,8 @@
+function build {
+  param image: text
+  in "api" run docker build --tag ${image} .
+}
+
+task publish {
+  run build image=my-app:latest
+}

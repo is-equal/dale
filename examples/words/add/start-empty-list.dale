@@ -1,0 +1,14 @@
+task check-apps {
+  failed = []
+  for app in ["site", "admin"] {
+    run ./check.sh ${app} {
+      on error {
+        list failed add app
+      }
+    }
+  }
+  if failed is not [] {
+    names = list failed join ", "
+    fail "Failed: ${names}"
+  }
+}

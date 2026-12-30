@@ -1,0 +1,6 @@
+task last-tag {
+  all = run git tag --list "v*"
+  tags: list of version = text all lines
+  last = version tags latest
+  print last
+}

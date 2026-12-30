@@ -1,0 +1,7 @@
+task infra {
+  run terraform validate {
+    on error {
+      fail "Fix the infra files first"
+    }
+  }
+}

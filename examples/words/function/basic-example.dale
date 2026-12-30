@@ -1,0 +1,9 @@
+function commit {
+  id = run git rev-parse --short HEAD
+  return id
+}
+
+task show {
+  id = run commit
+  print id
+}

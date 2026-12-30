@@ -1,0 +1,6 @@
+task build {
+  param target: staging or production
+  image = "registry.example/my-app:${target}"
+  run docker build --tag ${image} .
+  run docker push ${image}
+}

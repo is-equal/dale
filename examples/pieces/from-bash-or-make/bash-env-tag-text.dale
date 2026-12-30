@@ -1,0 +1,2 @@
+env TAG: text = "latest"
+print TAG

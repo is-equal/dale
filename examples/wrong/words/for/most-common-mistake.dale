@@ -1,0 +1,4 @@
+apps = ["site", "admin"]
+for ${app} in apps {
+  print app
+}

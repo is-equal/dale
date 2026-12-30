@@ -1,0 +1,3 @@
+function commit {
+  return "a1b2"
+}

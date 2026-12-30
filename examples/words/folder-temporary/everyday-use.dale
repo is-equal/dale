@@ -1,0 +1,7 @@
+task bundle {
+  work = folder temporary
+  run npx esbuild src/app.js --bundle --outfile=${work}/app.js
+  run ./check-bundle ${work}/app.js
+  file "public/app.js" delete
+  file "${work}/app.js" copy to "public/app.js"
+}

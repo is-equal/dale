@@ -1,0 +1,4 @@
+if watch {
+  mode = "dev"
+}
+print mode

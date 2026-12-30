@@ -1,0 +1,9 @@
+task tag {
+  param name: text
+  all = run git tag
+  tags = text all lines
+  if list tags contains name {
+    fail "The tag ${name} already exists"
+  }
+  run git tag ${name}
+}

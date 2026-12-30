@@ -1,0 +1,5 @@
+task load-test {
+  run docker run --rm \
+    --volume ${@root}/tests/load:/scripts \
+    grafana/k6 run /scripts/cart.js
+}

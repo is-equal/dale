@@ -1,0 +1,13 @@
+function is-healthy {
+  status = run docker inspect --format "{{.State.Health.Status}}" db
+  if status is not "healthy" {
+    fail "The database is ${status}"
+  }
+}
+
+task start {
+  run docker compose up --detach
+  check is-healthy {
+    timeout 1m
+  }
+}

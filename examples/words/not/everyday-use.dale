@@ -1,0 +1,5 @@
+task prepare {
+  if not file ".env" exists {
+    fail "Create the file .env first"
+  }
+}

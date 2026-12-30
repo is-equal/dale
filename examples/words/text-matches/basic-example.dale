@@ -1,0 +1,7 @@
+task release {
+  param tag: text
+  if not text tag matches /^v[0-9]+\.[0-9]+\.[0-9]+$/ {
+    fail "Write the tag as v1.4.0"
+  }
+  run git tag ${tag}
+}

@@ -1,0 +1,5 @@
+if @system_version is nil {
+  print "This Linux has no version"
+} else {
+  print "This is version ${@system_version}"
+}

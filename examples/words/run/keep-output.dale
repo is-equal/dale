@@ -1,0 +1,4 @@
+task version {
+  app_version = run git describe --tags
+  print "Version ${app_version}"
+}

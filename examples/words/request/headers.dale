@@ -1,0 +1,16 @@
+task deployed {
+  env GITHUB_TOKEN: secret
+  param id: text
+  api = "https://api.github.com/repos/acme/app"
+  request POST "${api}/deployments/${id}/statuses" {
+    header {
+      Accept = "application/vnd.github+json"
+      Authorization = "Bearer ${GITHUB_TOKEN}"
+    }
+    body json {
+      state = "success"
+      environment = "production"
+    }
+    timeout 30s
+  }
+}

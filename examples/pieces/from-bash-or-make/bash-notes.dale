@@ -1,0 +1,5 @@
+notes = """
+Version ${app_version}
+See the site.
+"""
+file "notes.md" write "${notes}\n"

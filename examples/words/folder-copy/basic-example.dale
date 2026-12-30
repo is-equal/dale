@@ -1,0 +1,4 @@
+task build {
+  folder "dist" delete
+  folder "public" copy to "dist"
+}

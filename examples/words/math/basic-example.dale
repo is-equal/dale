@@ -1,0 +1,6 @@
+task plan {
+  param tests: number
+  param machines: number
+  each = tests / machines
+  print "${each} tests on each machine"
+}

@@ -1,0 +1,6 @@
+task check {
+  param mode: text = "dev"
+  if file ".env" exists and program npm exists and not text mode contains "ci" {
+    run npm test
+  }
+}

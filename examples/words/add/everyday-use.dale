@@ -1,0 +1,8 @@
+task lint {
+  param strict: yes or no = no
+  pieces = ["src"]
+  if strict {
+    list pieces add "--max-warnings=0"
+  }
+  run npx eslint ${pieces...}
+}

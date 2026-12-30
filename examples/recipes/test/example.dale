@@ -1,0 +1,15 @@
+task check {
+  help "Runs every check"
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  run npx eslint src
+}
+
+task test {
+  run npm test
+}

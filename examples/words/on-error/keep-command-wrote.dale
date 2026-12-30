@@ -1,0 +1,8 @@
+task types {
+  run npx tsc --noEmit {
+    on error {
+      file "types.log" write @output
+      fail "The errors are in types.log"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+run docker compose up --detach
+run npm test
+on exit {
+  run docker compose down
+}

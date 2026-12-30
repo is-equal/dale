@@ -1,0 +1,15 @@
+task invoice {
+  env API_TOKEN: secret
+  param order: text
+  download "https://api.example.com/invoices" to "build/invoice.pdf" {
+    method POST
+    header {
+      Authorization = "Bearer ${API_TOKEN}"
+    }
+    body form {
+      order = order
+      format = "pdf"
+    }
+    timeout 2m
+  }
+}

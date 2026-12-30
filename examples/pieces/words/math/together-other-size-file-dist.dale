@@ -1,0 +1,3 @@
+size = file "dist/app.zip" size
+kb = size / 1024
+mb = kb / 1024

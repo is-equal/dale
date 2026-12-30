@@ -1,0 +1,7 @@
+task setup {
+  if @system_name is not ubuntu or @system_version < 22.04 {
+    fail "This task needs Ubuntu 22.04 or newer"
+  }
+  major = version @system_version major
+  run ./setup.sh ${major}
+}

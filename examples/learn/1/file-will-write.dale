@@ -1,0 +1,43 @@
+task lint {
+  run npm run lint
+}
+
+task test {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  check docker compose exec db pg_isready --host localhost {
+    timeout 1m
+    on error {
+      fail "The database did not start"
+    }
+  }
+  run npm test
+}
+
+task build {
+  param target: staging or production = staging
+  needs parallel {
+    lint
+    test
+  }
+  run docker build --tag my-app:${target} .
+}
+
+task publish {
+  param target: staging or production = staging
+  env REGISTRY_TOKEN: secret
+  needs build target=${target}
+  if target is production {
+    confirm "Updates the live site"
+  }
+  app_version = run git describe --tags
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+  for tag in ["${target}", "${target}-${app_version}"] {
+    run docker tag my-app:${target} registry.example/my-app:${tag}
+    run docker push registry.example/my-app:${tag}
+  }
+}

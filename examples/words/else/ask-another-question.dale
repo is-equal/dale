@@ -1,0 +1,10 @@
+task deploy {
+  param target: local or staging or production = local
+  if target is production {
+    run ./deploy.sh
+  } else if target is staging {
+    run ./deploy-staging.sh
+  } else {
+    print "Nothing to deploy"
+  }
+}

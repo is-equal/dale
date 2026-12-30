@@ -1,0 +1,4 @@
+task report {
+  param days: number = 7
+  print "Days: ${days}"
+}

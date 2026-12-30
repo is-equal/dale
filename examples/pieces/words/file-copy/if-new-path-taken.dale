@@ -1,0 +1,2 @@
+file "dist/LICENSE" delete
+file "LICENSE" copy to "dist/LICENSE"

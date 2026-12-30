@@ -1,0 +1,7 @@
+task publish {
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "Commit your changes first"
+  }
+  run docker push registry.example/my-app:latest
+}

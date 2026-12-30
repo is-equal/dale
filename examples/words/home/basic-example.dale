@@ -1,0 +1,3 @@
+task reset {
+  folder "${@home}/.my-app" delete
+}

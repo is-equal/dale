@@ -1,0 +1,6 @@
+task fixes {
+  log = run git log --oneline
+  for line in text log find "fix" {
+    print line
+  }
+}

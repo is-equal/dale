@@ -1,0 +1,5 @@
+task update-site {
+  run ./build.sh
+  folder "site" delete
+  folder "dist" move to "site"
+}

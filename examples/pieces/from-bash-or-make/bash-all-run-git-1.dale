@@ -1,0 +1,4 @@
+all = run git branch --format "%(refname:short)"
+names = text all lines
+sorted = list names sort
+print sorted

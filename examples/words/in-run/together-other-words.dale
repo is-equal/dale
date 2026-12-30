@@ -1,0 +1,4 @@
+task test-web {
+  param app: site or admin
+  in "web/${app}" run npm test
+}

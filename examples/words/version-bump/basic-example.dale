@@ -1,0 +1,6 @@
+task next {
+  param last: version
+  final = version last bump minor
+  test = version last bump minor with "rc"
+  print "Next: ${final}, or ${test} to try it first"
+}

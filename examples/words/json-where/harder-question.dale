@@ -1,0 +1,10 @@
+task linux-files {
+  release = run gh release view --json assets
+  names = json release get "assets[].name"
+  for name in names {
+    for_linux = text name contains "linux"
+    if for_linux {
+      print name
+    }
+  }
+}

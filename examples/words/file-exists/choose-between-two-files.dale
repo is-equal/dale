@@ -1,0 +1,5 @@
+task start {
+  local = "config.local.json"
+  config = local if file local exists else "config.json"
+  run ./serve --config ${config}
+}

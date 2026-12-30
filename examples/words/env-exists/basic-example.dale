@@ -1,0 +1,6 @@
+task test {
+  if env CI exists {
+    run npx playwright install --with-deps
+  }
+  run npx playwright test
+}

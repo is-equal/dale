@@ -1,0 +1,7 @@
+task publish {
+  items = folder "dist" list
+  if items is [] {
+    fail "Run the build first"
+  }
+  run ./publish.sh
+}

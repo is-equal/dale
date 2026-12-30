@@ -1,0 +1,3 @@
+if @system_arch is amd64 {
+  run ./build-intel.sh
+}

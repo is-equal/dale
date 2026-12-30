@@ -1,0 +1,6 @@
+param watch: yes or no = no
+options = []
+if watch {
+  list options add "--watch"
+}
+run npx vitest ${options...}

@@ -1,0 +1,3 @@
+param port: number = 3000
+env PORT = "${port}"
+run npm run dev

@@ -1,0 +1,5 @@
+task push {
+  param target: staging or production
+  tag = "latest" if target is production else target
+  run docker push registry.example/my-app:${tag}
+}

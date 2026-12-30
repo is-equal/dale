@@ -1,0 +1,9 @@
+task safe-update {
+  run ./build.sh
+  has_dist = folder "dist" exists
+  if not has_dist {
+    fail "build.sh did not create the folder dist"
+  }
+  folder "site" delete
+  folder "dist" move to "site"
+}

@@ -1,0 +1,8 @@
+task start {
+  run docker image inspect my-app:latest {
+    on error {
+      run docker pull my-app:latest
+    }
+  }
+  run docker compose up --detach
+}

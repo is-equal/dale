@@ -1,0 +1,1 @@
+if not env CI exists {

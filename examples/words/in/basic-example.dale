@@ -1,0 +1,6 @@
+task test-web {
+  in "web" {
+    run npm ci
+    run npm test
+  }
+}

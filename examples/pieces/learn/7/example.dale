@@ -1,0 +1,16 @@
+task publish {
+  param target: staging or production = staging
+  env REGISTRY_TOKEN: secret
+  needs build target=${target}
+  if target is production {
+    confirm "Updates the live site"
+  }
+  app_version = run git describe --tags
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+  for tag in ["${target}", "${target}-${app_version}"] {
+    run docker tag my-app:${target} registry.example/my-app:${tag}
+    run docker push registry.example/my-app:${tag}
+  }
+}

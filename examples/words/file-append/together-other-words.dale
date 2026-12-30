@@ -1,0 +1,5 @@
+task visit {
+  for page in ["home", "cart"] {
+    file "pages.txt" append "${page}\n"
+  }
+}

@@ -1,0 +1,4 @@
+task audit {
+  env APP_URL: text = "http://localhost:8080"
+  run npx lighthouse ${APP_URL}
+}

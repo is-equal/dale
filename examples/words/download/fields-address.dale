@@ -1,0 +1,9 @@
+task report {
+  param city: text
+  download "https://api.example.com/reports" to "build/report.csv" {
+    query {
+      city = city
+      format = "csv"
+    }
+  }
+}

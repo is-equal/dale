@@ -1,0 +1,15 @@
+# Asked before the build in 0.1.0, and asks after it now
+task publish {
+  needs build
+  app_version = run git describe --tags
+  confirm "Publishes ${app_version}"
+  run ./publish.sh
+}
+
+# Asks before the build
+task publish {
+  app_version = run git describe --tags
+  confirm "Publishes ${app_version}"
+  needs build
+  run ./publish.sh
+}

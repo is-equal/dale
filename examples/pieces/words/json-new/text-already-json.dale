@@ -1,0 +1,4 @@
+config: json = file "config.json" read
+payload = json {
+  config = config
+}

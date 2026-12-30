@@ -1,0 +1,9 @@
+task release {
+  needs install
+  needs parallel {
+    lint
+    test
+  }
+  needs build
+  run ./release.sh
+}

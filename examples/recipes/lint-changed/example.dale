@@ -1,0 +1,10 @@
+task lint-changed {
+  help "Looks for mistakes only in the files that changed"
+  param since: text = "HEAD"
+  all = run git diff --name-only --diff-filter=d --merge-base ${since} \
+    -- "*.js" "*.ts"
+  files = text all lines
+  if files is not [] {
+    run npx eslint ${files...}
+  }
+}

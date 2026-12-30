@@ -1,0 +1,5 @@
+task migrate {
+  for migration in folder "migrations" glob "*.sql" {
+    run psql --file ${migration}
+  }
+}

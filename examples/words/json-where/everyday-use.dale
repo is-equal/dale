@@ -1,0 +1,7 @@
+task download {
+  release = run gh release view --json assets
+  urls = json release get "assets[].url" where "name" is "tool.tar.gz"
+  for url in urls {
+    run curl --fail --location --remote-name ${url}
+  }
+}

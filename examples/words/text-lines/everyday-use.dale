@@ -1,0 +1,6 @@
+task changed {
+  all = run git diff --name-only --diff-filter=d
+  for file_name in text all lines {
+    print file_name
+  }
+}

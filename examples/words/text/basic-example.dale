@@ -1,0 +1,4 @@
+task greet {
+  param name: text
+  print "Hello, ${name}"
+}

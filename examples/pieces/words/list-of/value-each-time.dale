@@ -1,0 +1,5 @@
+param names: text
+items = text names split ","
+for item in items {
+  print "Hello, ${item}"
+}

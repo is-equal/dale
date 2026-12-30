@@ -1,0 +1,2 @@
+content = file "pyproject.toml" read
+app_version = text content extract /^version = "([^"]+)"/m

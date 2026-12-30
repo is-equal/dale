@@ -1,0 +1,6 @@
+task people {
+  all = file "people.txt" read
+  for name in text all lines {
+    print "Hello, ${name}"
+  }
+}

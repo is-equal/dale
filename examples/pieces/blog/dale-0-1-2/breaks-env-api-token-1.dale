@@ -1,0 +1,5 @@
+# Before
+env API_TOKEN: text
+
+# After
+env API_TOKEN: secret

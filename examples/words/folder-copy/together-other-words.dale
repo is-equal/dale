@@ -1,0 +1,4 @@
+task start-project {
+  param name: text
+  folder "template" copy to "apps/${name}"
+}

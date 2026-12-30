@@ -1,0 +1,10 @@
+task preview {
+  spawn {
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  run open http://localhost:3000
+  wait
+}

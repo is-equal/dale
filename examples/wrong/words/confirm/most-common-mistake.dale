@@ -1,0 +1,8 @@
+task publish {
+  run ./publish.sh {
+    on error {
+      confirm "Brings back the last version"
+      run ./rollback.sh
+    }
+  }
+}

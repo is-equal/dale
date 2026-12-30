@@ -1,0 +1,10 @@
+task notify {
+  param message: text
+  payload = json {
+    text = message
+    username = "deploy"
+  }
+  run curl --fail --json @- https://chat.example/hooks/deploy {
+    stdin payload
+  }
+}

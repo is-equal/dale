@@ -1,0 +1,5 @@
+task start {
+  param port: number = 8080
+  admin_port = port + 1
+  run docker run --publish ${port}:8080 --publish ${admin_port}:8081 my-app
+}

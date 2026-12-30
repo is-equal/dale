@@ -1,0 +1,4 @@
+task test {
+  env CONFIG = "${@root}/config/test.toml"
+  in "api" run go test ./...
+}

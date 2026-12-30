@@ -1,0 +1,4 @@
+task backup {
+  stamp = now "file"
+  run pg_dump --file backup-${stamp}.sql my-app
+}

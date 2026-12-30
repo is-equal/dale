@@ -1,0 +1,4 @@
+task sources {
+  files = folder "src" glob "*.ts"
+  print files
+}

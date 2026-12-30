@@ -1,0 +1,5 @@
+task report {
+  run ./report.sh --output=new.html
+  file "report.html" delete
+  file "new.html" move to "report.html"
+}

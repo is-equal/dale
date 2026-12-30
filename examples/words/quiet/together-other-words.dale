@@ -1,0 +1,7 @@
+task build {
+  quiet run docker build --tag my-app . {
+    on error {
+      fail "The image did not build"
+    }
+  }
+}

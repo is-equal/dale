@@ -1,0 +1,7 @@
+spawn {
+  run ./web
+}
+check curl --fail localhost:3000 {
+  timeout 1m
+}
+run npm test

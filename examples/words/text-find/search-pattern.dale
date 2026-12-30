@@ -1,0 +1,6 @@
+task check-log {
+  log = file "server.log" read
+  if text log find /^ERROR [0-9]+/ is not [] {
+    fail "The log has errors"
+  }
+}

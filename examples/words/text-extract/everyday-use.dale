@@ -1,0 +1,5 @@
+task image {
+  answer = run go version
+  go = text answer extract /go([0-9.]+)/
+  run docker build --build-arg GO_VERSION=${go} .
+}

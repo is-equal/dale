@@ -1,0 +1,9 @@
+task publish {
+  param target: staging or production = staging
+  needs build target=${target}
+  app_version = run git describe --tags
+  for tag in ["${target}", "${target}-${app_version}"] {
+    run docker tag my-app:${target} registry.example/my-app:${tag}
+    run docker push registry.example/my-app:${tag}
+  }
+}

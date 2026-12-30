@@ -1,0 +1,15 @@
+task end-to-end {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  check request GET "http://localhost:3000/health" {
+    interval 1s
+    timeout 1m
+    on error {
+      run docker compose logs
+      fail "The app did not start"
+    }
+  }
+  run npm run test:e2e
+}

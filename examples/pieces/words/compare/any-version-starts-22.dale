@@ -1,0 +1,3 @@
+if node is not 22.x {
+  fail "This project needs Node 22, and you have ${node}"
+}

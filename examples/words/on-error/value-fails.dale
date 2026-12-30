@@ -1,0 +1,9 @@
+task show-version {
+  run git describe --tags {
+    on error {
+      app_version = "dev"
+    }
+    app_version = @output
+  }
+  print "Version ${app_version}"
+}

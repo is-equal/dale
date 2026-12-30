@@ -1,0 +1,7 @@
+task publish {
+  has_version = file "version.txt" exists
+  if not has_version {
+    fail "Create version.txt first"
+  }
+  run docker push registry.example/my-app:latest
+}

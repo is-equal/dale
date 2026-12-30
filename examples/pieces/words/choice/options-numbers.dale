@@ -1,0 +1,5 @@
+param node: 18 or 20 = 20
+param size: t3.micro or t3.large
+if node is 18 {
+  print "Node 18 gets no more updates"
+}

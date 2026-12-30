@@ -1,0 +1,12 @@
+task deploy-all {
+  for region in ["us", "eu"] {
+    run deploy region=${region}
+  }
+}
+
+function deploy {
+  param region: text
+  run ./plan.sh ${region}
+  confirm "Applies the plan of ${region}"
+  run ./apply.sh ${region}
+}

@@ -1,0 +1,4 @@
+task serve {
+  param port: text = "8080"
+  run npx http-server --port ${port}
+}

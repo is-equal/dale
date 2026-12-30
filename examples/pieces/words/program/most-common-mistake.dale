@@ -1,0 +1,3 @@
+if program docker exists {
+  run docker compose pull
+}

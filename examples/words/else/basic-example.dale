@@ -1,0 +1,8 @@
+task mode {
+  param watch: yes or no = no
+  if watch {
+    print "Development"
+  } else {
+    print "Production"
+  }
+}

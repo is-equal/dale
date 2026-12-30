@@ -1,0 +1,10 @@
+param target: staging or demo or production
+host = ""
+if target is production {
+  host = "shop.example"
+} else if target is staging {
+  host = "staging.shop.example"
+} else {
+  fail "There is no host for ${target}"
+}
+run ./deploy.sh ${host}

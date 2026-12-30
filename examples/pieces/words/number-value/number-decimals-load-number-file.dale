@@ -1,0 +1,1 @@
+load: number = file "load.txt" read

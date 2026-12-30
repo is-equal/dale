@@ -1,0 +1,2 @@
+env PATH prepend "node_modules/.bin"
+env PATH prepend "tools"

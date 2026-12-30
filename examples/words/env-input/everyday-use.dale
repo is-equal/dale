@@ -1,0 +1,4 @@
+task release {
+  env GH_TOKEN: secret
+  run gh release create v1.0.0 --generate-notes
+}

@@ -1,0 +1,6 @@
+task check-size {
+  size = file "dist/app.js" size
+  if size > 500000 {
+    fail "dist/app.js has ${size} bytes, and the limit is 500000"
+  }
+}

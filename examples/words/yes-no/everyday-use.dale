@@ -1,0 +1,7 @@
+task build {
+  param fresh: yes or no = no
+  if fresh {
+    folder "dist" delete
+  }
+  run npm run build
+}

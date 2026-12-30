@@ -1,0 +1,2 @@
+total = file "coverage.txt" read
+percent = text total floor

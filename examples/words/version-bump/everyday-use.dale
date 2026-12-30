@@ -1,0 +1,13 @@
+task release {
+  help "Raises the version, commits it and creates the tag"
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "Commit your changes first"
+  }
+  last: version = json file "package.json" get "version"
+  next = version last bump minor
+  json file "package.json" set "version" to next
+  run npm install --package-lock-only
+  run git commit --all --message "chore: release ${next}"
+  run git tag v${next}
+}

@@ -1,0 +1,5 @@
+has_notes = file "notes.txt" exists
+if not has_notes {
+  fail "Write the notes first"
+}
+run npm test

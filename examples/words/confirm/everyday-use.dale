@@ -1,0 +1,5 @@
+task reset {
+  help "Starts again with no data"
+  confirm "Deletes the local database"
+  run docker compose down --volumes
+}

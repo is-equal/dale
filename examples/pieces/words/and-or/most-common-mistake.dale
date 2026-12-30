@@ -1,0 +1,3 @@
+if (fast and staging) or force {
+  print "Tests skipped"
+}

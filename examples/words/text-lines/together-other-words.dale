@@ -1,0 +1,7 @@
+task format {
+  all = run git diff --name-only --diff-filter=d
+  files = text all lines
+  if files is not [] {
+    run npx prettier --write ${files...}
+  }
+}

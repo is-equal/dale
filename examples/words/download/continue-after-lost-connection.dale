@@ -1,0 +1,6 @@
+task dataset {
+  download "https://example.com/dataset.zip" to "data/dataset.zip" {
+    retry 5
+    timeout 30m
+  }
+}

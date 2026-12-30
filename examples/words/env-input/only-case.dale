@@ -1,0 +1,8 @@
+task publish {
+  param target: staging or production
+  if target is production {
+    env DEPLOY_TOKEN: secret
+    run ./login.sh
+  }
+  run ./publish.sh ${target}
+}

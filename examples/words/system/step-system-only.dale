@@ -1,0 +1,6 @@
+task install-hook {
+  file ".git/hooks/pre-push" write "#!/bin/sh\nnpm test\n"
+  if @system is not windows {
+    run chmod +x .git/hooks/pre-push
+  }
+}

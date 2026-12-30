@@ -1,0 +1,6 @@
+task safe {
+  config = run kubectl config current-context
+  if not text config contains "test" {
+    fail "This is not the test cluster"
+  }
+}

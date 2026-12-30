@@ -1,0 +1,4 @@
+task test {
+  env LOG_LEVEL = "error"
+  run npm test
+}

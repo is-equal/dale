@@ -1,0 +1,8 @@
+task list-pods {
+  data = run kubectl get pods --output json
+  for pod in json data get "items[]" {
+    name = json pod get "metadata.name"
+    phase = json pod get "status.phase"
+    print "${name}: ${phase}"
+  }
+}

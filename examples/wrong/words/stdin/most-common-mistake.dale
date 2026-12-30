@@ -1,0 +1,1 @@
+REGISTRY_TOKEN | run docker login --password-stdin

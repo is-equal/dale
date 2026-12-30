@@ -1,0 +1,13 @@
+task ship {
+  branch = run git branch --show-current
+  if branch is not "main" {
+    fail "Go to the branch main first"
+  }
+  confirm "Ships the branch main"
+  needs bundle
+  run ./ship.sh
+}
+
+task bundle {
+  run npm run build
+}

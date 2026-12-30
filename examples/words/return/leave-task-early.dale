@@ -1,0 +1,12 @@
+task release {
+  if not file "changes.txt" exists {
+    print "Nothing to release"
+    return
+  }
+  needs build
+  run ./release.sh
+}
+
+task build {
+  run npm run build
+}

@@ -1,0 +1,7 @@
+task check-sites {
+  content = file "sites.txt" read
+  sites = text content lines
+  for site in sites {
+    run curl --fail ${site}
+  }
+}

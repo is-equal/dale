@@ -1,0 +1,1 @@
+run LOG_LEVEL=error npm test

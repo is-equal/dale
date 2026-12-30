@@ -1,0 +1,5 @@
+task chart {
+  work = folder temporary
+  run ./export-sales --out ${work}/sales.csv
+  run ./draw ${work}/sales.csv --out chart.png
+}

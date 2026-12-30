@@ -1,0 +1,7 @@
+task test-apps {
+  for item in folder "apps" list {
+    if folder item exists {
+      in item run npm test
+    }
+  }
+}

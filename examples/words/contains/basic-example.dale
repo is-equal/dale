@@ -1,0 +1,6 @@
+task send {
+  notes = file "notes.txt" read
+  if text notes contains "TODO" {
+    fail "Finish the notes first"
+  }
+}

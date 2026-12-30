@@ -1,0 +1,7 @@
+task apply {
+  in "infra" {
+    run terraform plan -out=plan.tfplan
+    confirm "Applies this plan"
+    run terraform apply plan.tfplan
+  }
+}

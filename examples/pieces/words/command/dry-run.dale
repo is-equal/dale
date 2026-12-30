@@ -1,0 +1,29 @@
+task ship {
+  param target: staging or production
+  env API_TOKEN: secret
+  needs parallel {
+    test
+    lint
+  }
+  app_version = run git describe --tags
+  run push tag=${app_version}
+  if target is production {
+    run ./announce.sh --token ${API_TOKEN}
+  }
+  if app_version is not "" {
+    run git tag ${target}-${app_version}
+  }
+}
+
+task test {
+  run npm test
+}
+
+task lint {
+  run npm run lint
+}
+
+function push {
+  param tag: text
+  run docker push my-app:${tag}
+}

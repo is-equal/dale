@@ -1,0 +1,4 @@
+where = program node path default nil
+if where is nil {
+  print "Node is not installed"
+}

@@ -1,0 +1,11 @@
+function image-name {
+  param target: staging or production
+  app_version = run git describe --tags
+  return "registry.example/my-app:${target}-${app_version}"
+}
+
+task push {
+  param target: staging or production
+  image = run image-name target=${target}
+  run docker push ${image}
+}

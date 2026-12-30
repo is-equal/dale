@@ -1,0 +1,5 @@
+task screenshot {
+  run adb exec-out screencap -p {
+    stdout file "screen.png"
+  }
+}

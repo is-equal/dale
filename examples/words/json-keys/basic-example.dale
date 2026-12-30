@@ -1,0 +1,6 @@
+task packages {
+  names = json file "package.json" keys "dependencies"
+  total = list names size
+  print "${total} packages:"
+  print names
+}

@@ -1,0 +1,4 @@
+task test {
+  run npm ci
+  run npm test
+}

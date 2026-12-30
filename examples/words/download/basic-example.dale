@@ -1,0 +1,7 @@
+task hadolint {
+  base = "https://github.com/hadolint/hadolint/releases/download/v2.14.0"
+  download "${base}/hadolint-linux-x86_64" to "bin/hadolint" {
+    sha256 "6bf226944684f56c84dd014e8b979d27425c0148f61b3bd99bcc6f39e9dc5a47"
+    executable
+  }
+}

@@ -1,5 +1,3 @@
-# Split a large file
-
 include "tasks/api.dale"
 include "tasks/web.dale"
 

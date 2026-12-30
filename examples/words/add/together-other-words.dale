@@ -1,0 +1,8 @@
+task labels {
+  param names: list of text
+  pieces = ["build", "."]
+  for name in names {
+    list pieces add "--label=${name}"
+  }
+  run docker ${pieces...}
+}

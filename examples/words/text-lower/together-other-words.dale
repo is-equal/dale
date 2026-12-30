@@ -1,0 +1,5 @@
+task package-name {
+  branch = run git branch --show-current
+  small = text branch lower
+  print "my-app-${small}"
+}

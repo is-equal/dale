@@ -1,0 +1,5 @@
+task image {
+  param name: text
+  small = text name lower
+  run docker build --tag ${small} .
+}

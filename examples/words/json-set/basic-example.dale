@@ -1,0 +1,4 @@
+task set-version {
+  param release: version
+  json file "package.json" set "version" to release
+}

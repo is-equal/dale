@@ -1,0 +1,4 @@
+task backup {
+  day = now "file"
+  folder "uploads" copy to "backups/${day}"
+}

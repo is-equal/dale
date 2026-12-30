@@ -1,0 +1,5 @@
+task branch {
+  current = run git branch --show-current
+  name = text current upper
+  print "Branch ${name}"
+}

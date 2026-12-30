@@ -1,0 +1,4 @@
+task image {
+  app_version = json file "package.json" get "version"
+  run docker build --tag my-app:${app_version} .
+}

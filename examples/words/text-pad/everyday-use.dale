@@ -1,0 +1,7 @@
+task release {
+  last: number = file "build.txt" read
+  next = last + 1
+  tag = text next pad left 4 with "0"
+  run docker build --tag my-app:build-${tag} .
+  file "build.txt" write "${next}\n"
+}

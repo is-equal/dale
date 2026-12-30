@@ -1,0 +1,3 @@
+log = run git log --oneline
+fixes = text log find "fix"
+print fixes

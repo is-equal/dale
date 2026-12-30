@@ -1,0 +1,4 @@
+task build {
+  env APP_VERSION = run git describe --tags
+  run npm run build
+}

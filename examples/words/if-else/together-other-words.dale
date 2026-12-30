@@ -1,0 +1,4 @@
+task report {
+  source = "sales.csv" if file "sales.csv" exists else "sample.csv"
+  run ./report ${source}
+}

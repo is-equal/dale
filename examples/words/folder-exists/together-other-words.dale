@@ -1,0 +1,8 @@
+task backups {
+  if folder "backups" exists {
+    files = folder "backups" list
+    print files
+  } else {
+    print "No backups yet"
+  }
+}

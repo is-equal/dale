@@ -1,0 +1,6 @@
+task stop {
+  param services: list of text
+  for service in services {
+    run docker compose stop ${service}
+  }
+}
