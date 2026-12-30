@@ -369,6 +369,7 @@ The limits of "Stop", "Silent errors" and "Secret" do not change after we see th
 - "Weight", "Weak machine" and "Speed" are measured at the end of each version of the roadmap, with nothing else running on the computer, because another program changes the number. The website shows the result with the machine, the versions and the script, and also where dale loses.
 - The tests that run tasks in parallel give dale a fixed computer (`schedule.Fixed`), because `DALE_RESOURCES=off` still limits to one task for each core. The website test builds dale with the tag `docstest` for this.
 - The website test (`internal/docstest`) runs only on macOS and Linux. It copies itself with the name of other programs, such as `kubectl.exe`, and so Windows Defender puts the program of the test in quarantine.
+- On macOS, 0.1.2 passes the reference of "Speed" in each task that starts one short program: the empty task takes 9.6 ms, against 6.9 ms in 0.1.1. dale waits about 2.7 ms for the sign of the guardian, because a Ctrl-C at its birth can end it, as [3.2](#32-on-each-system) says. The cost stays, because without the wait dale loses a guardian under load, and a `kill -9` of dale then leaves the programs alive. [The roadmap of 0.1.3](roadmap/0.1.3.md) has a design without the wait.
 - If "Stop" fails on a system, that system does not go out in 0.1.
 - If "Parallel" fails, a limit for each core comes back.
 - If "Silent errors" fails, the version does not go out, because dale exists to never hide a failure.
